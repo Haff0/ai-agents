@@ -31,7 +31,8 @@ worktree/
 /evals/*
 !/evals/.gitkeep
 /Membership/
-/scripts/
+/scripts/*
+!/scripts/.gitkeep
 /prompts/*
 !/prompts/.gitkeep
 /deploy/*
