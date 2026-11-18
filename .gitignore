@@ -32,7 +32,8 @@ worktree/
 !/evals/.gitkeep
 /Membership/
 /scripts/
-/prompts/
+/prompts/*
+!/prompts/.gitkeep
 /Script/
 /Sql/
 /Stock/
