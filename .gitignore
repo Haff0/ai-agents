@@ -36,6 +36,8 @@ worktree/
 !/prompts/.gitkeep
 /deploy/*
 !/deploy/.gitkeep
+/clients/*
+!/clients/.gitkeep
 /Script/
 /Sql/
 /Stock/
