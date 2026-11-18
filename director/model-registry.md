@@ -32,7 +32,6 @@ CLI khác (`codex`, `gemini`) có thể thay trong cùng tier khi cần đa dạ
 
 ## Bằng chứng eval (plan 014)
 
-- Golden suite v1: [`evals/golden`](../evals/golden/README.md), 21 tác vụ C#/Python có nhãn T1–T4 và kiểm chứng hành vi.
 - Nhãn tier là kỳ vọng do tác giả đặt; reference/empty controls kiểm grader, không chứng minh model/tier nào phù hợp.
 - `--live` tạo `router-labels.json/md` (chọn đúng/thấp/cao), `comparison.json/md`, `quality-cost.svg` và `recommendations.md` có dẫn chiếu các run. Chỉ experiment provider hoàn tất, ≥3 lần đạt cho mỗi case/config và biết tổng chi phí mới đủ điều kiện đề xuất cấu hình rẻ nhất trong các cấu hình đã thử.
 - `--calibrate` đối chiếu AI judge với nhãn người: mặc định ≥10 case/config, đồng thuận ≥80%, không bỏ qua nhãn thiếu/response judge lỗi.

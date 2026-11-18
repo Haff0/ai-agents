@@ -1,6 +1,0 @@
-bin/
-obj/
-.eval-check-obj/
-.eval-check-bin/
-__pycache__/
-.ai-run/

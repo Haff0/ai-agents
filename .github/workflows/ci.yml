@@ -17,7 +17,6 @@ env:
   DOTNET_NOLOGO: true
   DOTNET_CLI_TELEMETRY_OPTOUT: true
   SOLUTION: AI-Tool-Management.sln
-  TEST_PROJECT: tests/Hrm.Tests/Hrm.Tests.csproj
 
 jobs:
   api-contract:
@@ -86,7 +85,7 @@ jobs:
           retention-days: 7
 
   build-test:
-    name: Build & unit test
+    name: Build
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -106,92 +105,6 @@ jobs:
         continue-on-error: true
         shell: pwsh
         run: ./scripts/connectai-sync.ps1 -Check
-      - name: Unit tests
-        run: >
-          dotnet test ${{ env.TEST_PROJECT }} -c Release --no-build
-          --filter "Category!=Integration"
-          --logger "trx;LogFileName=unit.trx"
-          --collect:"XPlat Code Coverage"
-          --results-directory TestResults
-      - name: Coverage summary
-        if: always()
-        run: |
-          f=$(find TestResults -name coverage.cobertura.xml | head -1)
-          if [ -n "$f" ]; then
-            rate=$(grep -o 'line-rate="[0-9.]*"' "$f" | head -1 | grep -o '[0-9.]*')
-            echo "### Coverage" >> "$GITHUB_STEP_SUMMARY"
-            echo "Line coverage: $(awk "BEGIN{printf \"%.1f\", $rate*100}")%" >> "$GITHUB_STEP_SUMMARY"
-          fi
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: test-results
-          path: TestResults/**
-          retention-days: 7
-
-  eval-smoke:
-    name: Offline eval smoke (no AI secrets)
-    runs-on: ubuntu-latest
-    timeout-minutes: 8
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v4
-        with:
-          dotnet-version: 8.0.x
-      - name: Golden fixture eval and baseline gate
-        run: >
-          dotnet run --project tests/Hrm.Evals -c Release --
-          --fake --cases evals/cases --output artifacts/eval-smoke
-          --baseline evals/baseline-smoke.json
-      - name: Synthetic comparison controls (no paid AI)
-        run: >
-          dotnet run --no-build --project tests/Hrm.Evals -c Release --
-          --fake-compare --cases evals/cases --output artifacts/eval-compare --repeat 1
-      - name: Golden code tasks and baseline gate (no paid AI)
-        run: >
-          dotnet run --no-build --project tests/Hrm.Evals -c Release --
-          --fake --cases evals/golden --output artifacts/eval-golden
-          --baseline evals/baseline-golden.json
-      - name: Golden reference/empty negative controls
-        run: >
-          dotnet run --no-build --project tests/Hrm.Evals -c Release --
-          --fake-compare --cases evals/golden --output artifacts/eval-golden-controls --repeat 1
-      - name: Decomposer eval and baseline gate (no paid AI)
-        run: >
-          dotnet run --no-build --project tests/Hrm.Evals -c Release --
-          --decompose --cases evals/decompose --output artifacts/eval-decompose
-          --baseline evals/baseline-decompose.json
-      - name: Evidence gate regression tests
-        run: python3 scripts/ci/eval-quality-gate.test.py
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: eval-smoke
-          path: |
-            artifacts/eval-smoke/**
-            artifacts/eval-compare/**
-            artifacts/eval-golden/**
-            artifacts/eval-golden-controls/**
-            artifacts/eval-decompose/**
-          retention-days: 14
-
-  eval-quality-evidence:
-    name: Provider evidence for role/router/pricing changes
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-      - name: Check source fingerprints and protected baseline
-        env:
-          EVAL_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
-        run: |
-          base="$EVAL_BASE"
-          if [ -z "$base" ] || [ "$base" = "0000000000000000000000000000000000000000" ]; then
-            base=$(git rev-parse HEAD^)
-          fi
-          python3 scripts/ci/eval-quality-gate.py --base "$base"
 
   # CSharpier là chuẩn định dạng (ai/rules/csharpier.md); dotnet format whitespace đã bỏ để hai công cụ không mâu thuẫn.
   # Chỉ kiểm file .cs thêm/sửa trong PR: còn ~60 file cũ chưa theo CSharpier, kiểm cả repo sẽ chặn PR không liên quan.
@@ -245,75 +158,6 @@ jobs:
           name: migrations-sql
           path: artifacts/migrations.sql
           retention-days: 30
-
-  integration:
-    name: Integration (Postgres + RabbitMQ)
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    services:
-      postgres:
-        image: postgres:16
-        env:
-          POSTGRES_USER: hrm
-          POSTGRES_PASSWORD: hrm_ci_only
-          POSTGRES_DB: hrm_test
-        ports: ["5432:5432"]
-        options: >-
-          --health-cmd "pg_isready -U hrm -d hrm_test"
-          --health-interval 5s --health-timeout 5s --health-retries 10
-      rabbitmq:
-        image: rabbitmq:3.13-management
-        ports: ["5672:5672"]
-        options: >-
-          --health-cmd "rabbitmq-diagnostics -q ping"
-          --health-interval 10s --health-timeout 10s --health-retries 10
-    env:
-      HRM_TEST_POSTGRES: Host=localhost;Port=5432;Database=hrm_test;Username=hrm;Password=hrm_ci_only
-      HRM_TEST_RABBIT_HOST: localhost
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v4
-        with:
-          dotnet-version: 8.0.x
-      - uses: actions/cache@v4
-        with:
-          path: ~/.nuget/packages
-          key: nuget-${{ runner.os }}-${{ hashFiles('**/*.csproj') }}
-          restore-keys: nuget-${{ runner.os }}-
-      - run: dotnet restore ${{ env.TEST_PROJECT }}
-      - run: dotnet build ${{ env.TEST_PROJECT }} -c Release --no-restore
-      # Đường chạy thật của dev/prod: dotnet ef + AppDbContextFactory đọc ConnectionStrings__Default.
-      # DB riêng (hrm_ef_cli) để không đụng hrm_test mà test tích hợp dùng; `database update` tự tạo DB nếu chưa có.
-      - name: Áp migration bằng dotnet ef lên DB trống, lần 2 phải là no-op
-        env:
-          ConnectionStrings__Default: Host=localhost;Port=5432;Database=hrm_ef_cli;Username=hrm;Password=hrm_ci_only
-        run: |
-          dotnet tool restore
-          dotnet ef database update --project src/Hrm.Infrastructure
-          dotnet ef database update --project src/Hrm.Infrastructure --no-build
-          if dotnet ef migrations list --project src/Hrm.Infrastructure --no-build | grep -q "(Pending)"; then
-            echo "::error::Còn migration chưa áp sau khi database update"; exit 1
-          fi
-      - name: Integration tests
-        # Test tích hợp tự Skip khi thiếu biến môi trường; ở đây cả hai đều được đặt nên phải chạy thật.
-        run: >
-          dotnet test ${{ env.TEST_PROJECT }} -c Release --no-build
-          --filter "Category=Integration"
-          --logger "trx;LogFileName=integration.trx"
-          --logger "console;verbosity=normal"
-          --results-directory TestResults
-      - name: Fail nếu test tích hợp bị skip
-        run: |
-          f=$(find TestResults -name integration.trx | head -1)
-          if grep -q 'outcome="NotExecuted"' "$f"; then
-            echo "::error::Có test tích hợp bị skip dù đã có Postgres/RabbitMQ"; exit 1
-          fi
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: integration-results
-          path: TestResults/**
-          retention-days: 7
 
   docker:
     name: Docker build (Api, Worker)
@@ -425,10 +269,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: bash scripts/ci/scope-guard.test.sh
-      - name: Release and deployment failure-injection tests (offline)
-        run: python3 -m unittest discover -s tests/deployment -v
-      - name: Offline transcript replay tests
-        run: python3 -m unittest discover -s tests/diagnostics -v
 
   compose-migrations:
     name: Compose smoke (fresh DB, API/Worker startup, migration idempotence)

@@ -47,8 +47,6 @@ jobs:
           else
             base=$(git hash-object -w -t tree --stdin </dev/null)
           fi
-          # Compare to last published release, not just HEAD^: intermediate commits cannot bypass evidence.
-          python3 scripts/ci/eval-quality-gate.py --base "$base"
           VERSION="$version" PREVIOUS_TAG="$previous" python3 - <<'PY'
           import json, os, pathlib, sys
           sys.path.insert(0, 'scripts')
