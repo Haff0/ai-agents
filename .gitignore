@@ -38,7 +38,8 @@ worktree/
 /Stock/
 /Ticketing/
 /test/
-/web/
+/web/*
+!/web/.gitkeep
 
 # --- Per-project work records (belong to the project that uses this kit) ---
 # Keep only the README that explains each folder.
