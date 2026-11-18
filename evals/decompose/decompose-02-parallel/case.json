@@ -1,0 +1,1 @@
+{"schemaVersion":1,"planId":"102-parallel","plan":"plan.md","reference":"reference.json","expectations":{"minPackages":3,"requiredDependencies":[["102-03","102-01"],["102-03","102-02"]],"sensitive":[]}}

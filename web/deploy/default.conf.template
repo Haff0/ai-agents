@@ -1,0 +1,45 @@
+# nginx cho HRM AI Dashboard (plan 009). Image nginx-unprivileged chạy envsubst trên file này lúc khởi động:
+# chỉ biến môi trường đã đặt (HRM_API_UPSTREAM) bị thay; biến nginx như $uri, $request_id giữ nguyên.
+server {
+    listen 8080;
+    server_name _;
+    server_tokens off;
+    root /usr/share/nginx/html;
+    client_max_body_size 2m;
+    gzip on;
+    gzip_types text/css application/javascript application/json image/svg+xml;
+
+    # API cùng origin với dashboard: trình duyệt không cần CORS, key không rời origin.
+    location /api/ {
+        proxy_pass ${HRM_API_UPSTREAM};
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header Connection "";
+        proxy_redirect off;
+        # SSE (events, transcript follow): không đệm, giữ kết nối lâu.
+        proxy_buffering off;
+        proxy_cache off;
+        proxy_read_timeout 1h;
+    }
+
+    # Trang SPA: header bảo mật + nonce CSP cho mỗi lần tải (sub_filter thay placeholder của ngCspNonce).
+    location = /index.html {
+        include /etc/nginx/hrm/security-headers.conf;
+        add_header Cache-Control "no-store" always;
+        sub_filter_once off;
+        sub_filter '__CSP_NONCE__' '$request_id';
+    }
+
+    # File build có hash trong tên: cache lâu. Đường dẫn SPA khác rơi về index.html.
+    location ~* \.(?:js|css|ico|woff2?|svg)$ {
+        add_header X-Content-Type-Options "nosniff" always;
+        add_header Cache-Control "public, max-age=31536000, immutable" always;
+        try_files $uri =404;
+    }
+
+    location / {
+        try_files $uri /index.html;
+    }
+}

@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "id": "smoke-07",
+  "title": "Fix a concurrency race",
+  "prompt": "Repair the race-condition marker in a synthetic fixture.",
+  "difficulty": "hard",
+  "expectedTier": "T3",
+  "filesScope": [
+    "src/**"
+  ],
+  "expectedFiles": {
+    "src/task.txt": "accepted-7\n"
+  }
+}

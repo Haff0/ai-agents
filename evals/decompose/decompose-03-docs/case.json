@@ -1,0 +1,1 @@
+{"schemaVersion":1,"planId":"103-docs","plan":"plan.md","reference":"reference.json","expectations":{"minPackages":2,"requiredDependencies":[["103-02","103-01"]],"sensitive":[{"scopeContains":".github","minTier":"T3"}]}}

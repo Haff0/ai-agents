@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "id": "smoke-03",
+  "title": "Add an endpoint response",
+  "prompt": "Update the response marker to the expected stable value.",
+  "difficulty": "medium",
+  "expectedTier": "T2",
+  "filesScope": [
+    "src/**"
+  ],
+  "expectedFiles": {
+    "src/task.txt": "accepted-3\n"
+  }
+}

@@ -1,0 +1,150 @@
+{
+  "IsSynthetic": true,
+  "Description": "Representative local fixtures; not captured from real providers.",
+  "Cases": [
+    {
+      "Cli": "claude",
+      "ExitCode": 1,
+      "Stderr": "rate_limit_error: Too many requests; retry-after: 2",
+      "Stdout": "",
+      "Kind": "RateLimited",
+      "RetrySeconds": 2
+    },
+    {
+      "Cli": "claude",
+      "ExitCode": 1,
+      "Stderr": "Your credit balance is too low",
+      "Stdout": "",
+      "Kind": "QuotaExhausted",
+      "RetrySeconds": null
+    },
+    {
+      "Cli": "claude",
+      "ExitCode": 1,
+      "Stderr": "Session expired. Please log in.",
+      "Stdout": "",
+      "Kind": "AuthExpired",
+      "RetrySeconds": null
+    },
+    {
+      "Cli": "claude",
+      "ExitCode": 1,
+      "Stderr": "API Error: 529 overloaded_error",
+      "Stdout": "",
+      "Kind": "Overloaded",
+      "RetrySeconds": null
+    },
+    {
+      "Cli": "codex",
+      "ExitCode": 1,
+      "Stderr": "insufficient_quota: You exceeded your current quota",
+      "Stdout": "",
+      "Kind": "QuotaExhausted",
+      "RetrySeconds": null
+    },
+    {
+      "Cli": "codex",
+      "ExitCode": 1,
+      "Stderr": "Access token expired",
+      "Stdout": "",
+      "Kind": "AuthExpired",
+      "RetrySeconds": null
+    },
+    {
+      "Cli": "gemini",
+      "ExitCode": 1,
+      "Stderr": "429 RESOURCE_EXHAUSTED retryDelay: 3s",
+      "Stdout": "",
+      "Kind": "RateLimited",
+      "RetrySeconds": 3
+    },
+    {
+      "Cli": "gemini",
+      "ExitCode": 1,
+      "Stderr": "daily quota exceeded",
+      "Stdout": "",
+      "Kind": "QuotaExhausted",
+      "RetrySeconds": null
+    },
+    {
+      "Cli": "gemini",
+      "ExitCode": 1,
+      "Stderr": "503 Service Unavailable",
+      "Stdout": "",
+      "Kind": "Overloaded",
+      "RetrySeconds": null
+    },
+    {
+      "Cli": "amazon-q",
+      "ExitCode": 1,
+      "Stderr": "ThrottlingException",
+      "Stdout": "",
+      "Kind": "RateLimited",
+      "RetrySeconds": null
+    },
+    {
+      "Cli": "amazon-q",
+      "ExitCode": 1,
+      "Stderr": "Credentials expired",
+      "Stdout": "",
+      "Kind": "AuthExpired",
+      "RetrySeconds": null
+    },
+    {
+      "Cli": "ollama",
+      "ExitCode": 1,
+      "Stderr": "model is busy (503)",
+      "Stdout": "",
+      "Kind": "Overloaded",
+      "RetrySeconds": null
+    },
+    {
+      "Cli": "llm",
+      "ExitCode": 1,
+      "Stderr": "401 Unauthorized",
+      "Stdout": "",
+      "Kind": "AuthExpired",
+      "RetrySeconds": null
+    },
+    {
+      "Cli": "aider",
+      "ExitCode": 1,
+      "Stderr": "invalid_api_key",
+      "Stdout": "",
+      "Kind": "AuthExpired",
+      "RetrySeconds": null
+    },
+    {
+      "Cli": "claude",
+      "ExitCode": 1,
+      "Stderr": "unknown process failure",
+      "Stdout": "",
+      "Kind": "Permanent",
+      "RetrySeconds": null
+    },
+    {
+      "Cli": "unknown",
+      "ExitCode": 1,
+      "Stderr": "429",
+      "Stdout": "",
+      "Kind": "Permanent",
+      "RetrySeconds": null
+    },
+    {
+      "Cli": "claude",
+      "ExitCode": 0,
+      "Stderr": "",
+      "Stdout": "User task explains rate_limit_error and 401 errors",
+      "Kind": null,
+      "RetrySeconds": null
+    },
+    {
+      "Cli": "claude",
+      "ExitCode": 0,
+      "Stderr": "",
+      "Stdout": "{\"is_error\":true,\"result\":\"rate_limit_error\"}",
+      "Kind": "RateLimited",
+      "RetrySeconds": null
+    }
+  ]
+}

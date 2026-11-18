@@ -1,0 +1,54 @@
+{
+  "_comment": "Example only. Not loaded automatically and everything is off. Common Haff settings (ContentKey, AiConnection, budget, quota, retention) stay in RocketChat; Slack and Teams require RocketChat:Enabled=true. Secrets are never written here: only the NAME of the environment variable that holds them. CapabilitiesVerified must stay false until an operator has checked the platform behaviour in the target workspace/tenant (see documentation/integrations/chat-channels.md).",
+  "Slack": {
+    "Enabled": false,
+    "PilotAccepted": false,
+    "Connections": [
+      {
+        "Id": "slack-main",
+        "TenantId": "00000000-0000-0000-0000-000000000001",
+        "TeamId": "REPLACE_SLACK_TEAM_ID",
+        "BotUserId": "REPLACE_BOT_USER_ID",
+        "BotTokenEnv": "HAFF_SLACK_BOT_TOKEN",
+        "SigningSecretEnv": "HAFF_SLACK_SIGNING_SECRET",
+        "AppTokenEnv": "HAFF_SLACK_APP_TOKEN",
+        "Transport": "Socket",
+        "ApiBaseUrl": "https://slack.com/api/",
+        "AllowCustomApiHost": false,
+        "MaxMessageChars": 3500,
+        "MaxPages": 20,
+        "ReplayWindowSeconds": 300,
+        "CapabilitiesVerified": false,
+        "CapabilityEvidence": "",
+        "ChannelIds": ["REPLACE_CHANNEL_ID"]
+      }
+    ]
+  },
+  "Teams": {
+    "Enabled": false,
+    "PilotAccepted": false,
+    "Connections": [
+      {
+        "Id": "teams-main",
+        "TenantId": "00000000-0000-0000-0000-000000000001",
+        "AadTenantId": "00000000-0000-0000-0000-000000000000",
+        "AppIdEnv": "HAFF_TEAMS_APP_ID",
+        "SecretEnv": "HAFF_TEAMS_APP_SECRET",
+        "Rooms": [
+          {
+            "TeamId": "REPLACE_TEAM_ID",
+            "ChannelId": "REPLACE_CHANNEL_ID"
+          }
+        ],
+        "ServiceUrl": "https://smba.trafficmanager.net/teams/",
+        "LoginHost": "https://login.microsoftonline.com",
+        "GraphBaseUrl": "https://graph.microsoft.com/v1.0/",
+        "AllowCustomHosts": false,
+        "MaxMessageChars": 3500,
+        "MaxPages": 20,
+        "CapabilitiesVerified": false,
+        "CapabilityEvidence": ""
+      }
+    ]
+  }
+}

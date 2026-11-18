@@ -1,0 +1,1 @@
+{"schemaVersion":1,"planId":"101-widgets","plan":"plan.md","reference":"reference.json","expectations":{"minPackages":3,"requiredDependencies":[["101-02","101-01"],["101-03","101-02"]],"sensitive":[{"scopeContains":"Migrations","minTier":"T3"}]}}

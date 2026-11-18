@@ -1,0 +1,14 @@
+@AI_Tool_Management_HostAddress = http://localhost:5245
+
+POST {{AI_Tool_Management_HostAddress}}/api/code-search/query
+Content-Type: application/json
+Accept: application/json
+
+{
+  "query": "Stripe secret key config o dau",
+  "collectionName": "config_files",
+  "top": 5,
+  "minScore": 0.6
+}
+
+###

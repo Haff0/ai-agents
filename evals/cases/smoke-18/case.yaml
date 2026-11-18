@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "id": "smoke-18",
+  "title": "Handle invalid input",
+  "prompt": "Correct the input-validation marker.",
+  "difficulty": "medium",
+  "expectedTier": "T2",
+  "filesScope": [
+    "src/**"
+  ],
+  "expectedFiles": {
+    "src/task.txt": "accepted-18\n"
+  }
+}

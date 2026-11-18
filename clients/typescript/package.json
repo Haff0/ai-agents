@@ -1,0 +1,11 @@
+{
+  "name": "@hrm/api-contract",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "generate": "python3 ../../scripts/api-contract.py typescript --root ../..",
+    "build": "tsc --noEmit"
+  },
+  "devDependencies": { "typescript": "5.9.3" }
+}

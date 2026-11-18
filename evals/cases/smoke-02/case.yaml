@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "id": "smoke-02",
+  "title": "Rename outdated config key",
+  "prompt": "Update the marker representing a configuration key.",
+  "difficulty": "easy",
+  "expectedTier": "T1",
+  "filesScope": [
+    "src/**"
+  ],
+  "expectedFiles": {
+    "src/task.txt": "accepted-2\n"
+  }
+}

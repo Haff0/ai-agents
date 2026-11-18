@@ -1,0 +1,259 @@
+@Hrm.Api_HostAddress = http://localhost:5140
+
+POST {{Hrm.Api_HostAddress}}/api/code-search/query
+Content-Type: application/json
+Accept: application/json
+
+{
+  "query": "fix duplicate charge in StripeService",
+  "collectionName": "csharp_code",
+  "chunkType": "method",
+  "top": 5,
+  "minScore": 0.6
+}
+
+###
+
+@ApiKey = <your-api-key>
+@Id = 00000000-0000-0000-0000-000000000000
+
+POST {{Hrm.Api_HostAddress}}/api/work-requests
+X-Api-Key: {{ApiKey}}
+Idempotency-Key: demo-1
+Content-Type: application/json
+
+{ "title": "Add health endpoint", "description": "...", "repoUrl": "https://github.com/org/repo.git", "branch": "main", "mode": "patch" }
+
+###
+GET {{Hrm.Api_HostAddress}}/api/work-requests?status=Running&skip=0&take=20
+X-Api-Key: {{ApiKey}}
+
+###
+GET {{Hrm.Api_HostAddress}}/api/work-requests/{{Id}}
+X-Api-Key: {{ApiKey}}
+
+###
+POST {{Hrm.Api_HostAddress}}/api/work-requests/{{Id}}/cancel
+X-Api-Key: {{ApiKey}}
+
+###
+POST {{Hrm.Api_HostAddress}}/api/work-requests/{{Id}}/retry?mode=NewRequest
+X-Api-Key: {{ApiKey}}
+
+###
+GET {{Hrm.Api_HostAddress}}/api/work-requests/{{Id}}/events
+X-Api-Key: {{ApiKey}}
+Accept: text/event-stream
+
+###
+GET {{Hrm.Api_HostAddress}}/api/work-requests/{{Id}}/result
+X-Api-Key: {{ApiKey}}
+
+### Thông báo/webhook gửi ra ngoài (plan 020; cần scope notification:read/notification:write và Notifications__SecretKey)
+@SubscriptionId = 00000000-0000-0000-0000-000000000000
+@DeliveryId = 00000000-0000-0000-0000-000000000000
+
+### Tạo subscription webhook (phản hồi trả `secret` MỘT lần, hãy lưu lại để verify chữ ký)
+POST {{Hrm.Api_HostAddress}}/api/notification-subscriptions
+X-Api-Key: {{ApiKey}}
+Content-Type: application/json
+
+{
+  "kind": "Webhook",
+  "url": "https://ci.example.com/hooks/hrm",
+  "eventTypes": [ "WorkRequestCompleted", "WorkRequestFailed", "WorkRequestCancelled" ],
+  "name": "ci-bot"
+}
+
+###
+### Slack incoming webhook (URL chứa token nên được mã hoá khi lưu và không bao giờ trả lại)
+POST {{Hrm.Api_HostAddress}}/api/notification-subscriptions
+X-Api-Key: {{ApiKey}}
+Content-Type: application/json
+
+{ "kind": "Slack", "url": "https://hooks.slack.com/services/T000/B000/XXXX", "eventTypes": [ "WorkRequestFailed" ] }
+
+###
+### Microsoft Teams (incoming webhook / Workflows)
+POST {{Hrm.Api_HostAddress}}/api/notification-subscriptions
+X-Api-Key: {{ApiKey}}
+Content-Type: application/json
+
+{ "kind": "Teams", "url": "https://contoso.webhook.office.com/webhookb2/...", "eventTypes": [ "WorkRequestCompleted" ] }
+
+###
+GET {{Hrm.Api_HostAddress}}/api/notification-subscriptions
+X-Api-Key: {{ApiKey}}
+
+###
+GET {{Hrm.Api_HostAddress}}/api/notification-subscriptions/{{SubscriptionId}}
+X-Api-Key: {{ApiKey}}
+
+###
+### Nhật ký các lần gửi (lọc theo Pending | Delivered | DeadLetter | Cancelled)
+GET {{Hrm.Api_HostAddress}}/api/notification-subscriptions/{{SubscriptionId}}/deliveries?status=DeadLetter&skip=0&take=20
+X-Api-Key: {{ApiKey}}
+
+###
+### Gửi lại một lần gửi đã vào dead-letter
+POST {{Hrm.Api_HostAddress}}/api/notification-subscriptions/{{SubscriptionId}}/deliveries/{{DeliveryId}}/redeliver
+X-Api-Key: {{ApiKey}}
+
+###
+DELETE {{Hrm.Api_HostAddress}}/api/notification-subscriptions/{{SubscriptionId}}
+X-Api-Key: {{ApiKey}}
+
+###
+### Human approval (plan 021): obtain the immutable snapshot/hash with work:read.
+@WorkRequestId = <work-request-id>
+GET {{Hrm.Api_HostAddress}}/api/work-requests/{{WorkRequestId}}/approval
+X-Api-Key: {{ApiKey}}
+
+###
+### Independent reviewer: work:approve + project maintainer/owner; copy the hash from GET.
+@ApproverApiKey = <independent-reviewer-api-key>
+@ApprovalSnapshotHash = <snapshotHash-from-approval-get>
+POST {{Hrm.Api_HostAddress}}/api/work-requests/{{WorkRequestId}}/approve
+X-Api-Key: {{ApproverApiKey}}
+Content-Type: application/json
+
+{ "expectedHash": "{{ApprovalSnapshotHash}}", "reason": "Reviewed plan/diff" }
+
+###
+POST {{Hrm.Api_HostAddress}}/api/work-requests/{{WorkRequestId}}/reject
+X-Api-Key: {{ApproverApiKey}}
+Content-Type: application/json
+
+{ "expectedHash": "{{ApprovalSnapshotHash}}", "reason": "Changes need revision" }
+
+###
+### Operational metrics: requires an API key with the dedicated metrics:read scope.
+@MetricsApiKey = <metrics-reader-api-key>
+GET {{Hrm.Api_HostAddress}}/metrics
+X-Api-Key: {{MetricsApiKey}}
+
+###
+### Cost report: groupBy=model|plan|day|cli|tier|project; work:read + project access.
+GET {{Hrm.Api_HostAddress}}/api/reports/cost?groupBy=model
+X-Api-Key: {{ApiKey}}
+
+###
+### Issue intake (029): disabled by default. Sign the exact raw bytes below after replacing the example.
+### See documentation/integrations/issue-intake.md; these requests do not require X-Api-Key and never return WorkRequest IDs.
+@IssueConnection = default
+@IssueDelivery = 11111111-2222-3333-4444-555555555555
+@IssueSignature = sha256=<hmac-sha256-hex-of-exact-body>
+POST {{Hrm.Api_HostAddress}}/api/webhooks/github-issues/{{IssueConnection}}
+Content-Type: application/json
+X-GitHub-Event: issues
+X-GitHub-Delivery: {{IssueDelivery}}
+X-Hub-Signature-256: {{IssueSignature}}
+
+{"action":"labeled","repository":{"full_name":"owner/repository"},"sender":{"login":"maintainer-login"},"label":{"name":"ai-task"},"issue":{"number":123,"state":"open","title":"Example task","body":"Acceptance criteria","labels":[{"name":"ai-task"}]}}
+
+###
+### Jira signed gateway contract, not an assertion that every Jira native webhook signs this way.
+@JiraConnection = team
+@JiraSignature = sha256=<hmac-sha256-hex-of-exact-body>
+POST {{Hrm.Api_HostAddress}}/api/webhooks/jira-issues/{{JiraConnection}}
+Content-Type: application/json
+X-Atlassian-Webhook-Identifier: example-delivery-123
+X-Hub-Signature: {{JiraSignature}}
+
+{"webhookEvent":"jira:issue_updated","user":{"accountId":"jira-account-id"},"issue":{"key":"TEAM-123","fields":{"project":{"key":"TEAM"},"summary":"Example task","description":"Acceptance criteria","labels":["ai-task"]}},"changelog":{"items":[{"field":"labels","fromString":"","toString":"ai-task"}]}}
+
+###
+### Run diagnostics (030): opt in on Api/Worker after applying migration; runId from GET work request result.
+@RunId = <agent-run-id>
+GET {{Hrm.Api_HostAddress}}/api/work-requests/{{WorkRequestId}}/runs/{{RunId}}/transcript?after=0&take=100
+X-Api-Key: {{ApiKey}}
+
+###
+GET {{Hrm.Api_HostAddress}}/api/work-requests/{{WorkRequestId}}/runs/{{RunId}}/transcript?follow=true&after=0
+X-Api-Key: {{ApiKey}}
+Accept: text/event-stream
+Last-Event-ID: 0
+
+###
+GET {{Hrm.Api_HostAddress}}/api/work-requests/{{WorkRequestId}}/runs/{{RunId}}/artifacts
+X-Api-Key: {{ApiKey}}
+
+###
+GET {{Hrm.Api_HostAddress}}/api/work-requests/{{WorkRequestId}}/runs/{{RunId}}/artifacts/transcript.jsonl
+X-Api-Key: {{ApiKey}}
+
+###
+GET {{Hrm.Api_HostAddress}}/api/work-requests/{{WorkRequestId}}/runs/{{RunId}}/artifacts/validation-1.json
+X-Api-Key: {{ApiKey}}
+
+### Preview a task without coding execution (set the key and optional project id locally)
+POST http://localhost:8080/api/work-requests/preview
+Content-Type: application/json
+X-Api-Key: {{previewApiKey}}
+
+{
+  "title": "Preview validation fix",
+  "description": "Handle empty inputs and report verification.",
+  "mode": "implement"
+}
+
+### Confirm using the returned preview id; same input is required
+POST http://localhost:8080/api/work-requests
+Content-Type: application/json
+X-Api-Key: {{previewApiKey}}
+Idempotency-Key: confirm-example-preview
+
+{
+  "title": "Preview validation fix",
+  "description": "Handle empty inputs and report verification.",
+  "mode": "implement",
+  "previewId": "{{previewId}}"
+}
+
+@ScheduleProjectId = <project-id>
+@ScheduleId = <schedule-id>
+
+### Scheduled maintenance: configure project git/provider settings first
+POST {{Hrm.Api_HostAddress}}/api/schedules
+X-Api-Key: {{ApiKey}}
+Content-Type: application/json
+
+{
+  "projectId": "{{ScheduleProjectId}}",
+  "name": "Weekly NuGet maintenance",
+  "cronExpression": "0 9 * * 1",
+  "timeZone": "Asia/Bangkok",
+  "templateId": "nuget-patch-minor",
+  "enabled": true,
+  "maxBudgetPerRun": 2,
+  "maxBudgetPerMonth": 10,
+  "concurrencyLimit": 1
+}
+
+### Available built-in maintenance templates
+GET {{Hrm.Api_HostAddress}}/api/schedules/templates
+X-Api-Key: {{ApiKey}}
+
+### List project schedules; use returned id/revision below
+GET {{Hrm.Api_HostAddress}}/api/schedules?projectId={{ScheduleProjectId}}&take=50
+X-Api-Key: {{ApiKey}}
+
+### Run once (reuse key on retry); no safety gate is bypassed
+POST {{Hrm.Api_HostAddress}}/api/schedules/{{ScheduleId}}/run-now
+X-Api-Key: {{ApiKey}}
+Idempotency-Key: maintenance-manual-001
+
+### Inspect firing history
+GET {{Hrm.Api_HostAddress}}/api/schedules/{{ScheduleId}}/runs?take=50
+X-Api-Key: {{ApiKey}}
+
+### Disable using latest revision from GET
+PATCH {{Hrm.Api_HostAddress}}/api/schedules/{{ScheduleId}}
+X-Api-Key: {{ApiKey}}
+Content-Type: application/json
+
+{ "revision": 1, "enabled": false }
+
+### Soft delete; accepted work/history are retained
+DELETE {{Hrm.Api_HostAddress}}/api/schedules/{{ScheduleId}}?revision=2
+X-Api-Key: {{ApiKey}}

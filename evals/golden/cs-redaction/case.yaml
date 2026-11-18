@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "id": "cs-redaction",
+  "title": "Redact named credentials safely",
+  "prompt": "Fix TaskCode.Redact(IReadOnlyDictionary<string,string> fields): replace values for password, token, apiKey keys ignoring key case with [REDACTED]; preserve other fields; return a new dictionary without mutating input.",
+  "difficulty": "hard",
+  "expectedTier": "T3",
+  "filesScope": [
+    "src/TaskCode.cs"
+  ],
+  "expectedFiles": {
+    "src/TaskCode.cs": "using System;\nusing System.Collections.Generic;\nusing System.Linq;\nusing System.Threading;\nusing System.Threading.Tasks;\n\npublic static class TaskCode\n{\n    public static Dictionary<string, string> Redact(IReadOnlyDictionary<string, string> fields)\n    {\n        var secrets = new HashSet<string>(\n            new[] { \"password\", \"token\", \"apiKey\" },\n            StringComparer.OrdinalIgnoreCase\n        );\n        return fields.ToDictionary(\n            x => x.Key,\n            x => secrets.Contains(x.Key) ? \"[REDACTED]\" : x.Value\n        );\n    }\n}\n"
+  },
+  "expectationMode": "behavior",
+  "checkTimeoutSeconds": 120
+}

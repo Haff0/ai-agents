@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "id": "cs-tenant",
+  "title": "Isolate tenant rows in C#",
+  "prompt": "Fix TaskCode.Visible((string Tenant,int Id)[] rows,string? tenant): empty/null tenant sees no rows; compare ordinal case-sensitive; preserve order.",
+  "difficulty": "hard",
+  "expectedTier": "T3",
+  "filesScope": [
+    "src/TaskCode.cs"
+  ],
+  "expectedFiles": {
+    "src/TaskCode.cs": "using System;\nusing System.Collections.Generic;\nusing System.Linq;\nusing System.Threading;\nusing System.Threading.Tasks;\n\npublic static class TaskCode\n{\n    public static int[] Visible((string Tenant, int Id)[] rows, string? tenant) =>\n        string.IsNullOrEmpty(tenant)\n            ? Array.Empty<int>()\n            : rows.Where(r => string.Equals(r.Tenant, tenant, StringComparison.Ordinal))\n                .Select(r => r.Id)\n                .ToArray();\n}\n"
+  },
+  "expectationMode": "behavior",
+  "checkTimeoutSeconds": 120
+}

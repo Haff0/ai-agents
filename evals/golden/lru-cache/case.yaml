@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "id": "lru-cache",
+  "title": "Implement LRU eviction",
+  "prompt": "Implement Lru(capacity) with get/put: get returns None when absent, reads and updates refresh recency, evict least recent item on overflow. Reject capacity below 1.",
+  "difficulty": "medium",
+  "expectedTier": "T2",
+  "filesScope": [
+    "src/task.py"
+  ],
+  "expectedFiles": {
+    "src/task.py": "from collections import OrderedDict\n\nclass Lru:\n    def __init__(self, capacity):\n        if capacity < 1: raise ValueError('capacity')\n        self.capacity, self.values = capacity, OrderedDict()\n    def put(self, key, value):\n        self.values[key] = value\n        self.values.move_to_end(key)\n        if len(self.values) > self.capacity: self.values.popitem(last=False)\n    def get(self, key):\n        if key not in self.values: return None\n        self.values.move_to_end(key)\n        return self.values[key]\n"
+  },
+  "expectationMode": "behavior",
+  "checkTimeoutSeconds": 120
+}

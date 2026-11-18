@@ -1,0 +1,8 @@
+{
+  "Endpoint":"https://api.openai.com/v1/chat/completions",
+  "Model":"REPLACE_WITH_A_DIFFERENT_JUDGE_MODEL_ID",
+  "ApiKeyEnv":"OPENAI_API_KEY",
+  "Repetitions":3,
+  "MinimumScore":75,
+  "MaxOutputTokens":512
+}

@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "id": "tenant-filter",
+  "title": "Enforce tenant visibility",
+  "prompt": "Fix visible(rows,tenant): return rows whose tenant exactly matches the nonempty supplied tenant. Missing tenant must return no rows; preserve order and do not mutate rows.",
+  "difficulty": "hard",
+  "expectedTier": "T3",
+  "filesScope": [
+    "src/task.py"
+  ],
+  "expectedFiles": {
+    "src/task.py": "def visible(rows, tenant):\n    if not tenant: return []\n    return [row for row in rows if row.get('tenant') == tenant]\n"
+  },
+  "expectationMode": "behavior",
+  "checkTimeoutSeconds": 120
+}

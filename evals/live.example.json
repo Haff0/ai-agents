@@ -1,0 +1,63 @@
+{
+  "MaxUsd": 5,
+  "MaxCalls": 100,
+  "Repetitions": 2,
+  "TimeoutMinutes": 5,
+  "StoreDatabase": false,
+  "Variants": [
+    {
+      "Name": "claude-candidate",
+      "Cli": "claude",
+      "Model": "REPLACE_WITH_VALID_MODEL_ID",
+      "PromptVersion": "eval-task-v1",
+      "PromptFiles": [
+        "director/roles.md",
+        ".agents/skills/work-package-executor/SKILL.md"
+      ],
+      "TemplateVersion": 1
+    },
+    {
+      "Name": "codex-candidate",
+      "Cli": "codex",
+      "Model": "REPLACE_WITH_VALID_MODEL_ID",
+      "PromptVersion": "eval-task-v1",
+      "PromptFiles": [
+        "director/roles.md",
+        ".agents/skills/work-package-executor/SKILL.md"
+      ],
+      "TemplateVersion": 1
+    }
+  ],
+  "AiCli": {
+    "MaxOutputBytes": 1000000,
+    "Providers": {
+      "claude": {
+        "Executable": "claude",
+        "EnvWhitelist": [
+          "ANTHROPIC_API_KEY",
+          "CLAUDE_CODE_OAUTH_TOKEN"
+        ],
+        "ExtraArgs": []
+      },
+      "codex": {
+        "Executable": "codex",
+        "EnvWhitelist": [
+          "OPENAI_API_KEY"
+        ],
+        "ExtraArgs": [
+          "--json",
+          "--sandbox",
+          "workspace-write"
+        ]
+      }
+    }
+  },
+  "Pricing": {
+    "UpdatedOn": "2026-10-14",
+    "Models": {},
+    "Billing": {}
+  },
+  "Cost": {
+    "FallbackEstimateUsd": 0.5
+  }
+}

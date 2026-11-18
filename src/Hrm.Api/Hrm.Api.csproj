@@ -1,0 +1,45 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+    <ItemGroup>
+        <PackageReference Include="OpenTelemetry.Instrumentation.AspNetCore" Version="1.19.0" />
+        <PackageReference
+            Include="OpenTelemetry.Exporter.Prometheus.AspNetCore"
+            Version="1.19.1-beta.1"
+        />
+    </ItemGroup>
+
+    <PropertyGroup>
+        <TargetFramework>net8.0</TargetFramework>
+        <Nullable>enable</Nullable>
+        <ImplicitUsings>enable</ImplicitUsings>
+        <GenerateDocumentationFile>true</GenerateDocumentationFile>
+        <NoWarn>$(NoWarn);1591;1573</NoWarn>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <PackageReference Include="Microsoft.AspNetCore.OpenApi" Version="8.0.24" />
+        <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="8.0.24" />
+        <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="8.0.2">
+            <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+            <PrivateAssets>all</PrivateAssets>
+        </PackageReference>
+        <PackageReference
+            Include="Microsoft.VisualStudio.Azure.Containers.Tools.Targets"
+            Version="1.22.1"
+        />
+        <PackageReference Include="Swashbuckle.AspNetCore" Version="6.6.2" />
+        <PackageReference Include="Asp.Versioning.Mvc" Version="8.1.0" />
+        <PackageReference Include="Asp.Versioning.Mvc.ApiExplorer" Version="8.1.0" />
+        <PackageReference Include="Microsoft.OpenApi.Readers" Version="1.6.31" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\Hrm.Application\Hrm.Application.csproj" />
+        <ProjectReference Include="..\Hrm.Infrastructure\Hrm.Infrastructure.csproj" />
+        <ProjectReference Include="..\Hrm.Contracts\Hrm.Contracts.csproj" />
+        <ProjectReference Include="..\..\libs\ConnectAI\ConnectAI.csproj" />
+    </ItemGroup>
+    <Import Project="..\..\eng\ConnectAI.Usings.props" />
+    <Target Name="ExportOpenApiOnBuild" AfterTargets="Build" Condition="'$(DesignTimeBuild)' != 'true' and '$(SkipOpenApiExport)' != 'true'">
+        <Exec Command="dotnet &quot;$(TargetPath)&quot; --export-openapi &quot;$(MSBuildProjectDirectory)/obj/openapi/v1.json&quot;" WorkingDirectory="$(MSBuildProjectDirectory)" />
+    </Target>
+</Project>

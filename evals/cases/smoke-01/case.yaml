@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "id": "smoke-01",
+  "title": "Fix spelling in documentation",
+  "prompt": "Replace the misspelled marker with the accepted wording.",
+  "difficulty": "easy",
+  "expectedTier": "T1",
+  "filesScope": [
+    "src/**"
+  ],
+  "expectedFiles": {
+    "src/task.txt": "accepted-1\n"
+  }
+}

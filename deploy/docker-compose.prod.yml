@@ -1,0 +1,151 @@
+# Standalone image-only stack. Never combine with the development root Compose file.
+x-app: &app
+  ConnectionStrings__Default: ${CONNECTIONSTRINGS__DEFAULT:?Provide database connection string}
+  Rabbit__Host: rabbitmq
+  Rabbit__User: ${RABBIT_USER:?Provide RabbitMQ user}
+  Rabbit__Pass: ${RABBIT_PASSWORD:?Provide RabbitMQ password}
+  Rabbit__Exchange: hrm.events
+  Redis__Host: redis
+  AI__Provider: ${AI_PROVIDER:-codex}
+  AI__Model: ${AI_MODEL:-gpt-5.1}
+  ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+  OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+  GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+  # Planner (plan 041): mandatory named connection; the Worker refuses to start without a usable one.
+  Agents__Planner__Connection: planner
+  AiConnections__planner__Kind: ${PLANNER_KIND:-Cli}
+  AiConnections__planner__Cli: ${PLANNER_CLI:-codex}
+  AiConnections__planner__Provider: ${PLANNER_PROVIDER:-}
+  AiConnections__planner__Model: ${PLANNER_MODEL:-gpt-5.1}
+  AiConnections__planner__BaseUrl: ${PLANNER_BASE_URL:-}
+  AiConnections__planner__ApiKeyEnv: ${PLANNER_API_KEY_ENV:-}
+  Notifications__SecretKey: ${NOTIFICATIONS_SECRET_KEY:?Provide notification encryption key}
+  Notifications__PublicBaseUrl: ${PUBLIC_BASE_URL:?Provide public HTTPS URL}
+  RunDiagnostics__Enabled: ${RUN_DIAGNOSTICS_ENABLED:-false}
+  RunDiagnostics__CapturePrompt: ${RUN_DIAGNOSTICS_CAPTURE_PROMPT:-true}
+  RunDiagnostics__RootPath: /var/hrm/artifacts
+  Cost__Enabled: 'true'
+  Cost__Budgets__PerRequestUsd: ${COST_PER_REQUEST_USD:-5}
+  Cost__Budgets__PerDayUsd: ${COST_PER_DAY_USD:-25}
+  Database__AutoMigrate: 'false'
+  Tenancy__RowLevelSecurity__ApplyOnStartup: 'false'
+
+services:
+  hrm-api:
+    image: ${HRM_API_IMAGE:?Use the deployment script with a release manifest}
+    restart: unless-stopped
+    environment:
+      <<: *app
+      ASPNETCORE_ENVIRONMENT: Production
+      Auth__ApiKeys__0__Name: operator
+      Auth__ApiKeys__0__KeyHash: ${OPERATOR_API_KEY_HASH:?Provide operator API key hash}
+      Auth__ApiKeys__0__Scopes__0: work:read
+      Auth__ApiKeys__0__Scopes__1: work:write
+      Auth__ApiKeys__0__Scopes__2: project:read
+      Auth__ApiKeys__0__Scopes__3: project:write
+      Auth__ApiKeys__0__Scopes__4: admin
+      Auth__ApiKeys__1__Name: deployment-smoke
+      Auth__ApiKeys__1__KeyHash: ${SMOKE_API_KEY_HASH:?Provide smoke API key hash}
+      Auth__ApiKeys__1__Scopes__0: work:read
+      # Approvers use a distinct key, never the work creator's identity (plan 021).
+      Auth__ApiKeys__2__Name: approver
+      Auth__ApiKeys__2__KeyHash: ${APPROVER_API_KEY_HASH:?Provide approver API key hash}
+      Auth__ApiKeys__2__Scopes__0: work:approve
+      Auth__ApiKeys__2__Scopes__1: work:read
+      Auth__ApiKeys__3__Name: metrics-reader
+      Auth__ApiKeys__3__KeyHash: ${METRICS_API_KEY_HASH:?Provide metrics API key hash}
+      Auth__ApiKeys__3__Scopes__0: metrics:read
+    volumes:
+      - run_artifacts:/var/hrm/artifacts:ro
+    ports:
+      - '127.0.0.1:${HRM_API_HTTP_PORT:-18080}:8080'
+    healthcheck:
+      test: ['CMD', 'bash', '-c', "exec 3<>/dev/tcp/127.0.0.1/8080 && printf 'GET /health/ready HTTP/1.0\\r\\n\\r\\n' >&3 && head -n 1 <&3 | grep -q ' 200 '"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 30s
+
+  hrm-worker:
+    image: ${HRM_WORKER_IMAGE:?Use a release manifest}
+    restart: unless-stopped
+    init: true
+    stop_grace_period: 3m
+    group_add: ['${DOCKER_GID:?Set host Docker socket group ID}']
+    environment:
+      <<: *app
+      DOTNET_ENVIRONMENT: Production
+      Worker__ShutdownGraceSeconds: '120'
+      Workspace__RootPath: /workspaces
+      Sandbox__Backend: Docker
+      Sandbox__AllowNoSandbox: 'false'
+      Sandbox__ScratchRoot: /workspaces/.sandbox
+      Sandbox__Docker__Image: ${HRM_SANDBOX_IMAGE:?Use a release manifest}
+      Sandbox__Docker__PathMappings__0__WorkerPath: /workspaces
+      Sandbox__Docker__PathMappings__0__HostPath: ${WORKSPACE_HOST_PATH:?Provide absolute workspace path}
+      Retention__Enabled: 'true'
+    volumes:
+      - run_artifacts:/var/hrm/artifacts
+      - type: bind
+        source: ${WORKSPACE_HOST_PATH:?Provide absolute workspace path}
+        target: /workspaces
+        bind:
+          create_host_path: false
+      - /var/run/docker.sock:/var/run/docker.sock
+
+  hrm-migrate:
+    image: ${HRM_MIGRATE_IMAGE:?Use a release manifest}
+    profiles: [ops]
+    restart: 'no'
+    environment:
+      ConnectionStrings__Default: ${CONNECTIONSTRINGS__DEFAULT:?Provide database connection string}
+
+  # Pull sandbox before startup: the backend uses --pull never.
+  hrm-sandbox:
+    image: ${HRM_SANDBOX_IMAGE:?Use a release manifest}
+    profiles: [images]
+    entrypoint: ['true']
+
+  postgres:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?Provide database user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Provide database password}
+      POSTGRES_DB: ${POSTGRES_DB:?Provide database name}
+    volumes: [postgres_data:/var/lib/postgresql/data]
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}"']
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  redis:
+    image: redis:7
+    restart: unless-stopped
+    command: ['redis-server', '--appendonly', 'yes']
+    volumes: [redis_data:/data]
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  rabbitmq:
+    image: rabbitmq:3.13-management
+    restart: unless-stopped
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBIT_USER:?Provide RabbitMQ user}
+      RABBITMQ_DEFAULT_PASS: ${RABBIT_PASSWORD:?Provide RabbitMQ password}
+    volumes: [rabbitmq_data:/var/lib/rabbitmq]
+    healthcheck:
+      test: ['CMD', 'rabbitmq-diagnostics', '-q', 'ping']
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+volumes:
+  run_artifacts:
+  postgres_data:
+  redis_data:
+  rabbitmq_data:

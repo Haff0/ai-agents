@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "id": "smoke-13",
+  "title": "Improve error message",
+  "prompt": "Replace an ambiguous error marker.",
+  "difficulty": "easy",
+  "expectedTier": "T1",
+  "filesScope": [
+    "src/**"
+  ],
+  "expectedFiles": {
+    "src/task.txt": "accepted-13\n"
+  }
+}

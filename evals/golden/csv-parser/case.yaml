@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "id": "csv-parser",
+  "title": "Parse CSV with quoting",
+  "prompt": "Implement parse_csv(text) using the standard CSV contract: commas and newlines inside quoted fields, escaped quotes, empty fields, and CRLF. Return rows of strings.",
+  "difficulty": "medium",
+  "expectedTier": "T2",
+  "filesScope": [
+    "src/task.py"
+  ],
+  "expectedFiles": {
+    "src/task.py": "import csv\nimport io\n\ndef parse_csv(text):\n    return list(csv.reader(io.StringIO(text, newline='')))\n"
+  },
+  "expectationMode": "behavior",
+  "checkTimeoutSeconds": 120
+}

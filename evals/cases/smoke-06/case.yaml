@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "id": "smoke-06",
+  "title": "Add a unit test assertion",
+  "prompt": "Update the marker in a sample test fixture.",
+  "difficulty": "easy",
+  "expectedTier": "T1",
+  "filesScope": [
+    "src/**"
+  ],
+  "expectedFiles": {
+    "src/task.txt": "accepted-6\n"
+  }
+}

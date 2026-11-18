@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "id": "smoke-15",
+  "title": "Update release notes",
+  "prompt": "Fix the documentation marker for a release.",
+  "difficulty": "easy",
+  "expectedTier": "T1",
+  "filesScope": [
+    "src/**"
+  ],
+  "expectedFiles": {
+    "src/task.txt": "accepted-15\n"
+  }
+}

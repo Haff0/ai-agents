@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "id": "smoke-16",
+  "title": "Refactor API contract",
+  "prompt": "Update the marker in an API contract fixture.",
+  "difficulty": "hard",
+  "expectedTier": "T3",
+  "filesScope": [
+    "src/**"
+  ],
+  "expectedFiles": {
+    "src/task.txt": "accepted-16\n"
+  }
+}

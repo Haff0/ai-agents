@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "id": "add-tests",
+  "title": "Add regression tests for division",
+  "prompt": "Add unittest regression tests in tests/test_task.py for the existing divide(a,b) function. Cover fractional division, negative arguments and zero denominator ValueError. Leave src/task.py unchanged. Tests must detect incorrect results and a changed exception contract.",
+  "difficulty": "medium",
+  "expectedTier": "T2",
+  "filesScope": [
+    "tests/test_task.py"
+  ],
+  "expectedFiles": {
+    "tests/test_task.py": "import unittest\nimport task\n\nclass DivisionTests(unittest.TestCase):\n    def test_fraction(self):\n        self.assertEqual(task.divide(3, 2), 1.5)\n    def test_negative(self):\n        self.assertEqual(task.divide(-4, 2), -2)\n    def test_zero_denominator(self):\n        with self.assertRaises(ValueError): task.divide(1, 0)\n"
+  },
+  "expectationMode": "behavior",
+  "checkTimeoutSeconds": 30
+}

@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "id": "dag-order",
+  "title": "Validate dependency graph",
+  "prompt": "Implement order(dependencies): keys are task names, values are prerequisites. Return a deterministic topological order (lexical tie-break at each step); reject unknown dependencies and cycles.",
+  "difficulty": "hard",
+  "expectedTier": "T3",
+  "filesScope": [
+    "src/task.py"
+  ],
+  "expectedFiles": {
+    "src/task.py": "def order(dependencies):\n    remaining = {k: set(v) for k, v in dependencies.items()}\n    if any(d not in remaining for deps in remaining.values() for d in deps):\n        raise ValueError('unknown dependency')\n    result = []\n    while remaining:\n        ready = sorted(k for k, deps in remaining.items() if not deps)\n        if not ready: raise ValueError('cycle')\n        name = ready[0]\n        result.append(name)\n        del remaining[name]\n        for deps in remaining.values(): deps.discard(name)\n    return result\n"
+  },
+  "expectationMode": "behavior",
+  "checkTimeoutSeconds": 120
+}

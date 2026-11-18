@@ -1,0 +1,60 @@
+{
+  "RocketChat": {
+    "Enabled": false,
+    "PilotAccepted": false,
+    "CodeTasksEnabled": false,
+    "ContentKey": "",
+    "AiConnection": "haff-http",
+    "AllowCliBackend": false,
+    "Cli": {
+      "AllowedClis": ["claude"],
+      "RequireSandbox": true
+    },
+    "PollSeconds": 5,
+    "TimeoutSeconds": 60,
+    "MaxContextMessages": 30,
+    "MaxContextTokens": 12000,
+    "MaxOutputTokens": 1000,
+    "MaxQueue": 100,
+    "RequestsPerWindow": 10,
+    "RetentionDays": 7,
+    "ReceiptDays": 30,
+    "DailyBudgetUsd": 0,
+    "MaxTurnUsd": 0,
+    "Connections": [
+      {
+        "Id": "personal",
+        "TenantId": "00000000-0000-0000-0000-000000000001",
+        "BaseUrl": "https://rocket.example.com/",
+        "AllowedOrigin": "https://rocket.example.com",
+        "UserId": "REPLACE_USER_ID",
+        "TokenEnv": "HAFF_ROCKET_PAT",
+        "VerifiedVersion": "",
+        "CapabilityEvidence": "",
+        "CapabilitiesVerified": false,
+        "AllowPrivateHost": false,
+        "MaxMessageChars": 2000,
+        "MaxPages": 50,
+        "RoomIds": [
+          "REPLACE_ROOM_ID"
+        ]
+      }
+    ]
+  },
+  "AiConnections": {
+    "haff-http": {
+      "Kind": "Http",
+      "Provider": "openai-compatible",
+      "BaseUrl": "https://provider.example.com/v1",
+      "ApiKeyEnv": "HAFF_AI_API_KEY",
+      "Model": "REPLACE_PRICED_MODEL"
+    },
+    "haff-cli": {
+      "Kind": "Cli",
+      "Cli": "claude",
+      "Model": "REPLACE_CLI_MODEL",
+      "TimeoutSeconds": 60,
+      "TextOnly": true
+    }
+  }
+}

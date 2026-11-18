@@ -1,0 +1,5 @@
+# Same Production security/settings, isolated project, secrets, data and host port.
+services:
+  hrm-api:
+    ports: !override
+      - '127.0.0.1:${HRM_API_HTTP_PORT:-18081}:8080'

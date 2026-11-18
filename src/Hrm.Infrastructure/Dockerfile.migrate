@@ -1,0 +1,42 @@
+# syntax=docker/dockerfile:1
+#
+# Job một lần (one-shot) áp EF Core migration lên Postgres (plan 016): build "migration bundle" tự chứa
+# rồi chạy nó. Image không có SDK, nhỏ hơn image SDK + dotnet-ef.
+# Build context = gốc repo:  docker build -f src/Hrm.Infrastructure/Dockerfile.migrate .
+# Chạy: cần biến môi trường ConnectionStrings__Default (bundle dùng AppDbContextFactory để dựng DbContext);
+# thoát mã 0 khi xong hoặc không còn gì để áp, mã khác 0 khi lỗi (compose dựa vào đó để chặn Api/Worker).
+
+FROM mcr.microsoft.com/dotnet/sdk:8.0 AS build
+WORKDIR /src
+ARG VERSION=0.1.0-dev
+ARG REVISION=unknown
+
+# TARGETARCH do BuildKit đặt (amd64 | arm64); chọn RID tương ứng để image chạy native.
+ARG TARGETARCH
+
+COPY . .
+
+# dotnet-ef lấy từ .config/dotnet-tools.json để phiên bản khớp với dev/CI.
+RUN dotnet tool restore \
+ && dotnet restore src/Hrm.Infrastructure/Hrm.Infrastructure.csproj \
+ && case "$TARGETARCH" in arm64) RID=linux-arm64 ;; *) RID=linux-x64 ;; esac \
+ && Version="$VERSION" SourceRevisionId="$REVISION" dotnet ef migrations bundle \
+      --project src/Hrm.Infrastructure \
+      --configuration Release \
+      --self-contained -r "$RID" \
+      --force \
+      --output /out/efbundle
+
+FROM mcr.microsoft.com/dotnet/runtime-deps:8.0 AS runtime
+WORKDIR /app
+ARG VERSION=0.1.0-dev
+ARG REVISION=unknown
+LABEL org.opencontainers.image.version=$VERSION \
+      org.opencontainers.image.revision=$REVISION
+
+ENV DOTNET_EnableDiagnostics=0 \
+    DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=1
+
+COPY --from=build /out/efbundle ./efbundle
+
+ENTRYPOINT ["./efbundle"]

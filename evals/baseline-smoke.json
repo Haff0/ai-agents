@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "minimumScores": {
+    "smoke-01": 100,
+    "smoke-02": 100,
+    "smoke-03": 100,
+    "smoke-04": 100,
+    "smoke-05": 100,
+    "smoke-06": 100,
+    "smoke-07": 100,
+    "smoke-08": 100,
+    "smoke-09": 100,
+    "smoke-10": 100,
+    "smoke-11": 100,
+    "smoke-12": 100,
+    "smoke-13": 100,
+    "smoke-14": 100,
+    "smoke-15": 100,
+    "smoke-16": 100,
+    "smoke-17": 100,
+    "smoke-18": 100,
+    "smoke-19": 100,
+    "smoke-20": 100
+  }
+}

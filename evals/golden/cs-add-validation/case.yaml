@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "id": "cs-add-validation",
+  "title": "Add validation contract and edge cases",
+  "prompt": "Implement TaskCode.Validate(string? title,int priority): return errors in title,priority order; title must be nonblank and trimmed length <=80; priority must be 1..5. Return an empty array for valid input.",
+  "difficulty": "medium",
+  "expectedTier": "T2",
+  "filesScope": [
+    "src/TaskCode.cs"
+  ],
+  "expectedFiles": {
+    "src/TaskCode.cs": "using System;\nusing System.Collections.Generic;\nusing System.Linq;\nusing System.Threading;\nusing System.Threading.Tasks;\n\npublic static class TaskCode\n{\n    public static string[] Validate(string? title, int priority)\n    {\n        var errors = new List<string>();\n        if (string.IsNullOrWhiteSpace(title) || title.Trim().Length > 80)\n            errors.Add(\"title\");\n        if (priority < 1 || priority > 5)\n            errors.Add(\"priority\");\n        return errors.ToArray();\n    }\n}\n"
+  },
+  "expectationMode": "behavior",
+  "checkTimeoutSeconds": 120
+}
