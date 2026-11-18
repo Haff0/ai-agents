@@ -1,0 +1,483 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+# Quyền tối thiểu; workflow không dùng secret nên PR từ fork cũng chạy an toàn.
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+  SOLUTION: AI-Tool-Management.sln
+  TEST_PROJECT: tests/Hrm.Tests/Hrm.Tests.csproj
+
+jobs:
+  api-contract:
+    name: API v1 snapshot and compatibility
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      CONTRACT_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: clients/typescript/package-lock.json
+      - run: dotnet restore src/Hrm.Api
+      - run: dotnet build src/Hrm.Api -c Release --no-restore -warnaserror
+      - name: Compare generated snapshot/client and protected base policy
+        shell: bash
+        run: |
+          if git cat-file -e "$CONTRACT_BASE:scripts/api-contract.py" 2>/dev/null; then
+            git show "$CONTRACT_BASE:scripts/api-contract.py" > "$RUNNER_TEMP/api-contract.py"
+          else
+            cp scripts/api-contract.py "$RUNNER_TEMP/api-contract.py"
+          fi
+          python3 "$RUNNER_TEMP/api-contract.py" check --root "$GITHUB_WORKSPACE" --base "$CONTRACT_BASE"
+      - run: npm ci --prefix clients/typescript --ignore-scripts
+      - run: npm run build --prefix clients/typescript
+
+  # Web dashboard Angular (plan 009): lint (gồm a11y template, chặn HTML thô), unit test, build production,
+  # e2e Playwright trên bản build với header CSP thật (web/deploy/security-headers.conf). Không cần API/secret.
+  web:
+    name: Web dashboard (lint, test, build, e2e)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: web/.nvmrc
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci --ignore-scripts
+      - run: npm run lint
+      - run: npm run test:ci
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - run: npm run e2e
+        env:
+          CI: 'true'
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: web-e2e-report
+          path: |
+            web/playwright-report
+            web/test-results
+          retention-days: 7
+
+  build-test:
+    name: Build & unit test
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - uses: actions/cache@v4
+        with:
+          path: ~/.nuget/packages
+          key: nuget-${{ runner.os }}-${{ hashFiles('**/*.csproj') }}
+          restore-keys: nuget-${{ runner.os }}-
+      - run: dotnet restore ${{ env.SOLUTION }}
+      - run: dotnet build ${{ env.SOLUTION }} -c Release --no-restore -warnaserror
+      - name: ConnectAI matches upstream commit (plan 041)
+        # Warning only: fails until a sync PR to Haff0/ConnectAI is merged and Synced-Commit is updated.
+        continue-on-error: true
+        shell: pwsh
+        run: ./scripts/connectai-sync.ps1 -Check
+      - name: Unit tests
+        run: >
+          dotnet test ${{ env.TEST_PROJECT }} -c Release --no-build
+          --filter "Category!=Integration"
+          --logger "trx;LogFileName=unit.trx"
+          --collect:"XPlat Code Coverage"
+          --results-directory TestResults
+      - name: Coverage summary
+        if: always()
+        run: |
+          f=$(find TestResults -name coverage.cobertura.xml | head -1)
+          if [ -n "$f" ]; then
+            rate=$(grep -o 'line-rate="[0-9.]*"' "$f" | head -1 | grep -o '[0-9.]*')
+            echo "### Coverage" >> "$GITHUB_STEP_SUMMARY"
+            echo "Line coverage: $(awk "BEGIN{printf \"%.1f\", $rate*100}")%" >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: test-results
+          path: TestResults/**
+          retention-days: 7
+
+  eval-smoke:
+    name: Offline eval smoke (no AI secrets)
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - name: Golden fixture eval and baseline gate
+        run: >
+          dotnet run --project tests/Hrm.Evals -c Release --
+          --fake --cases evals/cases --output artifacts/eval-smoke
+          --baseline evals/baseline-smoke.json
+      - name: Synthetic comparison controls (no paid AI)
+        run: >
+          dotnet run --no-build --project tests/Hrm.Evals -c Release --
+          --fake-compare --cases evals/cases --output artifacts/eval-compare --repeat 1
+      - name: Golden code tasks and baseline gate (no paid AI)
+        run: >
+          dotnet run --no-build --project tests/Hrm.Evals -c Release --
+          --fake --cases evals/golden --output artifacts/eval-golden
+          --baseline evals/baseline-golden.json
+      - name: Golden reference/empty negative controls
+        run: >
+          dotnet run --no-build --project tests/Hrm.Evals -c Release --
+          --fake-compare --cases evals/golden --output artifacts/eval-golden-controls --repeat 1
+      - name: Decomposer eval and baseline gate (no paid AI)
+        run: >
+          dotnet run --no-build --project tests/Hrm.Evals -c Release --
+          --decompose --cases evals/decompose --output artifacts/eval-decompose
+          --baseline evals/baseline-decompose.json
+      - name: Evidence gate regression tests
+        run: python3 scripts/ci/eval-quality-gate.test.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: eval-smoke
+          path: |
+            artifacts/eval-smoke/**
+            artifacts/eval-compare/**
+            artifacts/eval-golden/**
+            artifacts/eval-golden-controls/**
+            artifacts/eval-decompose/**
+          retention-days: 14
+
+  eval-quality-evidence:
+    name: Provider evidence for role/router/pricing changes
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Check source fingerprints and protected baseline
+        env:
+          EVAL_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          base="$EVAL_BASE"
+          if [ -z "$base" ] || [ "$base" = "0000000000000000000000000000000000000000" ]; then
+            base=$(git rev-parse HEAD^)
+          fi
+          python3 scripts/ci/eval-quality-gate.py --base "$base"
+
+  # CSharpier là chuẩn định dạng (ai/rules/csharpier.md); dotnet format whitespace đã bỏ để hai công cụ không mâu thuẫn.
+  # Chỉ kiểm file .cs thêm/sửa trong PR: còn ~60 file cũ chưa theo CSharpier, kiểm cả repo sẽ chặn PR không liên quan.
+  format:
+    name: Format (CSharpier)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - run: dotnet tool restore
+      - name: CSharpier on .cs files changed in the PR
+        shell: bash
+        run: |
+          base="${{ github.event.pull_request.base.sha || github.event.before }}"
+          if [ -z "$base" ] || ! git cat-file -e "$base" 2>/dev/null; then base=$(git rev-parse HEAD^); fi
+          files=$(git diff --name-only --diff-filter=AM "$base"...HEAD -- '*.cs' | grep -v -e '^libs/' -e '/Migrations/' || true)
+          if [ -z "$files" ]; then echo "No .cs files changed."; exit 0; fi
+          echo "$files" | xargs dotnet csharpier check
+
+  migrations:
+    name: Migrations (model không lệch, script idempotent)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - uses: actions/cache@v4
+        with:
+          path: ~/.nuget/packages
+          key: nuget-${{ runner.os }}-${{ hashFiles('**/*.csproj') }}
+          restore-keys: nuget-${{ runner.os }}-
+      - run: dotnet tool restore
+      - run: dotnet restore src/Hrm.Infrastructure/Hrm.Infrastructure.csproj
+      # Không đặt ConnectionStrings__Default: lệnh dưới không cần DB, factory dùng chuỗi dự phòng offline.
+      - name: Model không lệch migration (PR sửa entity mà quên migration thì đỏ ở đây)
+        run: dotnet ef migrations has-pending-model-changes --project src/Hrm.Infrastructure
+      - name: Sinh script SQL idempotent
+        run: >
+          dotnet ef migrations script --idempotent
+          --project src/Hrm.Infrastructure --no-build
+          --output artifacts/migrations.sql
+      - uses: actions/upload-artifact@v4
+        with:
+          name: migrations-sql
+          path: artifacts/migrations.sql
+          retention-days: 30
+
+  integration:
+    name: Integration (Postgres + RabbitMQ)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: hrm
+          POSTGRES_PASSWORD: hrm_ci_only
+          POSTGRES_DB: hrm_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U hrm -d hrm_test"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+      rabbitmq:
+        image: rabbitmq:3.13-management
+        ports: ["5672:5672"]
+        options: >-
+          --health-cmd "rabbitmq-diagnostics -q ping"
+          --health-interval 10s --health-timeout 10s --health-retries 10
+    env:
+      HRM_TEST_POSTGRES: Host=localhost;Port=5432;Database=hrm_test;Username=hrm;Password=hrm_ci_only
+      HRM_TEST_RABBIT_HOST: localhost
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - uses: actions/cache@v4
+        with:
+          path: ~/.nuget/packages
+          key: nuget-${{ runner.os }}-${{ hashFiles('**/*.csproj') }}
+          restore-keys: nuget-${{ runner.os }}-
+      - run: dotnet restore ${{ env.TEST_PROJECT }}
+      - run: dotnet build ${{ env.TEST_PROJECT }} -c Release --no-restore
+      # Đường chạy thật của dev/prod: dotnet ef + AppDbContextFactory đọc ConnectionStrings__Default.
+      # DB riêng (hrm_ef_cli) để không đụng hrm_test mà test tích hợp dùng; `database update` tự tạo DB nếu chưa có.
+      - name: Áp migration bằng dotnet ef lên DB trống, lần 2 phải là no-op
+        env:
+          ConnectionStrings__Default: Host=localhost;Port=5432;Database=hrm_ef_cli;Username=hrm;Password=hrm_ci_only
+        run: |
+          dotnet tool restore
+          dotnet ef database update --project src/Hrm.Infrastructure
+          dotnet ef database update --project src/Hrm.Infrastructure --no-build
+          if dotnet ef migrations list --project src/Hrm.Infrastructure --no-build | grep -q "(Pending)"; then
+            echo "::error::Còn migration chưa áp sau khi database update"; exit 1
+          fi
+      - name: Integration tests
+        # Test tích hợp tự Skip khi thiếu biến môi trường; ở đây cả hai đều được đặt nên phải chạy thật.
+        run: >
+          dotnet test ${{ env.TEST_PROJECT }} -c Release --no-build
+          --filter "Category=Integration"
+          --logger "trx;LogFileName=integration.trx"
+          --logger "console;verbosity=normal"
+          --results-directory TestResults
+      - name: Fail nếu test tích hợp bị skip
+        run: |
+          f=$(find TestResults -name integration.trx | head -1)
+          if grep -q 'outcome="NotExecuted"' "$f"; then
+            echo "::error::Có test tích hợp bị skip dù đã có Postgres/RabbitMQ"; exit 1
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: integration-results
+          path: TestResults/**
+          retention-days: 7
+
+  docker:
+    name: Docker build (Api, Worker)
+    runs-on: ubuntu-latest
+    # Worker cài thêm Node + 3 AI CLI qua npm nên build lâu hơn Api.
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        service: [Api, Worker]
+    steps:
+      # Context build là gốc repo (plan 019) nên bắt buộc phải checkout.
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      # Tên image Docker phải viết thường: hrm-api / hrm-worker.
+      - name: Tên image
+        id: img
+        run: echo "name=hrm-$(echo '${{ matrix.service }}' | tr '[:upper:]' '[:lower:]')" >> "$GITHUB_OUTPUT"
+      # build-push-action cấp token cache GHA cho BuildKit; `docker buildx build` trong bước run thì không có.
+      - name: Build (không push)
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: src/Hrm.${{ matrix.service }}/Dockerfile
+          push: false
+          load: true
+          tags: ${{ steps.img.outputs.name }}:ci
+          cache-from: type=gha,scope=${{ matrix.service }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.service }}
+      # Plan 017: image Worker phải có git + AI CLI ghim phiên bản, chạy non-root, volume mới ghi được, không secret trong ENV.
+      - name: Smoke image Worker
+        if: matrix.service == 'Worker'
+        run: |
+          set -eu
+          img=hrm-worker:ci
+          docker run --rm "$img" git --version
+          docker run --rm "$img" claude --version
+          docker run --rm "$img" codex --version
+          docker run --rm "$img" gemini --version
+          uid=$(docker run --rm "$img" id -u)
+          if [ "$uid" = "0" ]; then echo "::error::Worker chạy bằng root"; exit 1; fi
+          docker run --rm -v ci-workspaces:/workspaces "$img" sh -c 'touch /workspaces/.w && rm /workspaces/.w'
+          if docker image inspect "$img" --format '{{range .Config.Env}}{{println .}}{{end}}' \
+              | grep -E '^(ANTHROPIC_API_KEY|CLAUDE_CODE_OAUTH_TOKEN|OPENAI_API_KEY|GEMINI_API_KEY)='; then
+            echo "::error::Image chứa secret trong ENV"; exit 1
+          fi
+
+  migrate-image:
+    name: Migrate image (bundle) trên Postgres thật
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: hrm
+          POSTGRES_PASSWORD: hrm_ci_only
+          POSTGRES_DB: hrm_bundle
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U hrm -d hrm_bundle"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      CONN: Host=localhost;Port=5432;Database=hrm_bundle;Username=hrm;Password=hrm_ci_only
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - name: Build image (không push)
+        run: >
+          docker buildx build
+          -f src/Hrm.Infrastructure/Dockerfile.migrate
+          --cache-from type=gha,scope=Migrate
+          --cache-to type=gha,mode=max,scope=Migrate
+          --load -t hrm-migrate:ci .
+      # Giống service `hrm-migrate` trong docker-compose: chạy xong thoát mã 0; chạy lại là no-op.
+      - name: Áp migration lần 1 (DB trống)
+        run: docker run --rm --network host -e "ConnectionStrings__Default=$CONN" hrm-migrate:ci
+      - name: Áp migration lần 2 (no-op)
+        run: docker run --rm --network host -e "ConnectionStrings__Default=$CONN" hrm-migrate:ci
+      - name: Bảng nghiệp vụ và lịch sử migration đã có
+        run: |
+          n=$(docker run --rm --network host -e PGPASSWORD=hrm_ci_only postgres:16 \
+            psql -h localhost -U hrm -d hrm_bundle -tAc \
+            "SELECT count(*) FROM information_schema.tables WHERE table_name IN ('WorkRequests','AgentRuns','Employees','__EFMigrationsHistory')")
+          echo "Số bảng tìm thấy: $n"
+          [ "$n" = "4" ]
+
+  scope-guard:
+    name: Scope guard (ai/* branches)
+    if: startsWith(github.head_ref, 'ai/')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - run: bash scripts/ci/scope-guard.test.sh
+      - name: So file đổi với files_scope
+        env:
+          HEAD_REF: ${{ github.head_ref }}
+          BASE_REF: ${{ github.base_ref }}
+        run: bash scripts/ci/scope-guard.sh "$HEAD_REF" "origin/$BASE_REF"
+
+  scripts-test:
+    name: Script tests
+    if: ${{ !startsWith(github.head_ref, 'ai/') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash scripts/ci/scope-guard.test.sh
+      - name: Release and deployment failure-injection tests (offline)
+        run: python3 -m unittest discover -s tests/deployment -v
+      - name: Offline transcript replay tests
+        run: python3 -m unittest discover -s tests/diagnostics -v
+
+  compose-migrations:
+    name: Compose smoke (fresh DB, API/Worker startup, migration idempotence)
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      # Được dùng cả bởi psql trong smoke script và bởi Docker Compose khi interpolate .env.
+      POSTGRES_USER: hrm
+      POSTGRES_DB: hrm_compose_ci
+      HRM_API_HTTP_PORT: "18080"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - name: Tạo cấu hình Compose thử nghiệm (không dùng production secrets)
+        run: |
+          cat > .env <<'EOF'
+          ASPNETCORE_ENVIRONMENT=Production
+          DOTNET_ENVIRONMENT=Development
+          POSTGRES_USER=hrm
+          POSTGRES_PASSWORD=ci_compose_only
+          POSTGRES_DB=hrm_compose_ci
+          POSTGRES_PORT=55432
+          CONNECTIONSTRINGS__DEFAULT=Host=postgres;Port=5432;Database=hrm_compose_ci;Username=hrm;Password=ci_compose_only
+          REDIS__HOST=redis
+          RABBIT__HOST=rabbitmq
+          RABBIT__USER=hrm
+          RABBIT__PASS=ci_rabbit_only
+          RABBIT__EXCHANGE=hrm.events
+          RABBIT_PORT=55672
+          RABBIT_UI_PORT=55673
+          HRM_API_HTTP_PORT=18080
+          AI__PROVIDER=codex
+          AI__MODEL=gpt-5.1
+          OPENAI_API_KEY=
+          GEMINI_API_KEY=
+          MINIO_ROOT_USER=ci
+          MINIO_ROOT_PASSWORD=ci_minio_unused_only
+          MINIO_PORT=19000
+          MINIO_CONSOLE_PORT=19001
+          INSTALL_CLAUDE=false
+          INSTALL_CODEX=true
+          INSTALL_GEMINI=false
+          SANDBOX_BACKEND=Auto
+          SANDBOX_ALLOW_NO_SANDBOX=true
+          RETENTION_ENABLED=false
+          EOF
+      - name: Kiểm tra Compose config và build runtime images
+        run: |
+          docker compose --project-name hrm-migrations-ci config --quiet
+          docker compose --project-name hrm-migrations-ci build hrm-migrate hrm-api hrm-worker
+      - name: Compose smoke trên Postgres volume trống và chạy lại migration
+        run: bash scripts/ci/compose-migrations-smoke.sh

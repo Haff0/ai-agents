@@ -1,0 +1,65 @@
+{
+  "$schema": "./registry.schema.json",
+  "version": 1,
+  "description": "Plan 067. Capability registry for cross-AI calls through ai/tools/ask-ai.ps1. Flags below were read from --help on 2026-11-11; none has been exercised with a real run, so every entry stays verified=false.",
+  "maxCallDepth": 1,
+  "agents": {
+    "codex": {
+      "command": "codex",
+      "installCheck": "codex --version",
+      "installed": true,
+      "nonInteractive": ["exec"],
+      "readOnlyFlags": ["--sandbox", "read-only"],
+      "promptViaStdin": true,
+      "outputFlags": ["--output-last-message"],
+      "forbiddenFlags": [
+        "--dangerously-bypass-approvals-and-sandbox",
+        "--dangerously-bypass-hook-trust",
+        "--approve-for-me",
+        "--add-dir"
+      ],
+      "strengths": ["independent code review by a different model family", "second opinion on a diff"],
+      "costTier": "unknown",
+      "verified": false,
+      "helpChecked": "codex-cli 0.167.0, 2026-11-11",
+      "evidence": null,
+      "notes": "No timeout or budget flag; the caller must enforce the timeout. Exit codes not documented in --help."
+    },
+    "claude": {
+      "command": "claude",
+      "installCheck": "claude --version",
+      "installed": true,
+      "nonInteractive": ["-p"],
+      "readOnlyFlags": ["--permission-mode", "plan"],
+      "promptViaStdin": null,
+      "outputFlags": ["--output-format", "json"],
+      "forbiddenFlags": [
+        "--dangerously-skip-permissions",
+        "--permission-mode bypassPermissions",
+        "--add-dir"
+      ],
+      "strengths": ["repo-aware reading with project rules and skills", "second opinion from the primary workspace model"],
+      "costTier": "unknown",
+      "verified": false,
+      "helpChecked": "Claude Code 2.1.322, 2026-11-11",
+      "evidence": null,
+      "notes": "Read-only could instead use --tools \"Read,Grep,Glob\"; which combination really blocks writes is untested. Has --max-budget-usd but no timeout flag. Stdin behaviour of -p is not described in --help."
+    },
+    "gemini": {
+      "command": "gemini",
+      "installCheck": "gemini --version",
+      "installed": false,
+      "nonInteractive": [],
+      "readOnlyFlags": [],
+      "promptViaStdin": null,
+      "outputFlags": [],
+      "forbiddenFlags": [],
+      "strengths": ["reading very large files or many files at once (assumed, not measured)"],
+      "costTier": "unknown",
+      "verified": false,
+      "helpChecked": null,
+      "evidence": null,
+      "notes": "Not installed on the author's machine (gemini --version: command not found, 2026-11-11). Flags unknown; do not call until installed and Phase 0 is repeated for it."
+    }
+  }
+}
