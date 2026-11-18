@@ -27,8 +27,6 @@ documentation/plan-tasks/*
 !documentation/plan-tasks/README.md
 documentation/plans/*
 !documentation/plans/README.md
-documentation/lessons/*
-!documentation/lessons/README.md
 documentation/learning/*
 !documentation/learning/README.md
 documentation/archive/*
