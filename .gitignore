@@ -21,24 +21,48 @@
 # --- Extra worktrees / clones (worktreesDir in ai/project.json) ---
 worktree/
 
-# --- Per-project work records (belong to the project that uses this kit) ---
-# Keep only the README that explains each folder.
-documentation/plan-tasks/*
-!documentation/plan-tasks/README.md
-documentation/plans/*
-!documentation/plans/README.md
-documentation/learning/*
-!documentation/learning/README.md
-documentation/archive/*
-!documentation/archive/README.md
 
 # --- Project source and tests (anchored to the repo root so ai/tools/**/tests stay tracked) ---
 /src/
 /tests/
+/Membership/
+/scripts/
+/prompts/
+/Script/
+/Sql/
+/Stock/
+/Ticketing/
 /evals/
+/test/
+/web/
+
+# --- Per-project work records (belong to the project that uses this kit) ---
+# Keep only the README that explains each folder.
+documentation/plan-tasks/*
+!documentation/plan-tasks/README.md
+documentation/diagram/*
+!documentation/diagram/README.md
+documentation/ecr-docs/*
+!documentation/ecr-docs/README.md
+documentation/jira-tasks/*
+!documentation/jira-tasks/README.md
+documentation/plans/*
+!documentation/plans/README.md
+documentation/plan-tasks/*
+!documentation/plan-tasks/README.md
+documentation/learning/*
+!documentation/learning/README.md
+documentation/archive/*
+!documentation/archive/README.md
+documentation/engineering-director/*
+!documentation/engineering-director/README.md
+
+documentation/stock/*
+documentation/ticketing/*
+documentation/membership/*
 
 # --- External libraries / nested repos (libs/ConnectAI has its own .git) ---
-/libs/
+libs/
 
 # --- IDE / editor ---
 .vs/
