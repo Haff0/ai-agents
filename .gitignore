@@ -32,8 +32,13 @@ documentation/learning/*
 documentation/archive/*
 !documentation/archive/README.md
 
+# --- Project source and tests (anchored to the repo root so ai/tools/**/tests stay tracked) ---
+/src/
+/tests/
+/evals/
+
 # --- External libraries / nested repos (libs/ConnectAI has its own .git) ---
-libs/
+/libs/
 
 # --- IDE / editor ---
 .vs/
