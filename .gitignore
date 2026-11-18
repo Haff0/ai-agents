@@ -1,0 +1,87 @@
+# ---------------------------------------------------------------
+# Generic .gitignore for a multi-project AI workspace.
+# Keep it stack-agnostic: add a block when a new stack is adopted.
+# ---------------------------------------------------------------
+
+# --- Secrets / local env (keep examples) ---
+.env
+.env.*
+!.env.example
+!.env.sample
+!.mcp.env.example
+*.pem
+*.pfx
+*.key
+
+# --- Per-machine AI tool settings ---
+.claude/settings.local.json
+.claude/worktrees/
+.ai-run/
+
+# --- Extra worktrees / clones (worktreesDir in ai/project.json) ---
+worktree/
+
+# --- Per-project work records (belong to the project that uses this kit) ---
+# Keep only the README that explains each folder.
+documentation/plan-tasks/*
+!documentation/plan-tasks/README.md
+documentation/plans/*
+!documentation/plans/README.md
+documentation/lessons/*
+!documentation/lessons/README.md
+documentation/learning/*
+!documentation/learning/README.md
+documentation/archive/*
+!documentation/archive/README.md
+
+# --- External libraries / nested repos (libs/ConnectAI has its own .git) ---
+libs/
+
+# --- IDE / editor ---
+.vs/
+.idea/
+*.suo
+*.user
+*.swp
+.DS_Store
+Thumbs.db
+
+# --- Logs / temp ---
+*.log
+*.tmp
+tmp/
+temp/
+
+# --- .NET ---
+**/bin/Debug/
+**/bin/Release/
+obj/
+TestResults/
+*.nupkg
+.dotnet/
+
+# --- Node / web ---
+node_modules/
+dist/
+.next/
+.turbo/
+coverage/
+
+# --- Python ---
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# --- Java / Go ---
+target/
+build/
+.gradle/
+vendor/
+
+# --- Local databases / data dumps ---
+*.sqlite
+*.sqlite3

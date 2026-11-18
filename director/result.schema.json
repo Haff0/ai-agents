@@ -1,0 +1,89 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://hrm.local/schemas/result.schema.json",
+  "title": "AI CLI run result",
+  "type": "object",
+  "required": ["schema_version", "package_id", "status", "summary", "files_changed", "verification", "acceptance", "model", "blockers", "followups", "usage"],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": { "const": "1.0" },
+    "package_id": { "type": "string", "pattern": "^[A-Za-z0-9._-]+$" },
+    "status": { "enum": ["completed", "blocked", "failed"] },
+    "summary": { "type": "string", "minLength": 1, "maxLength": 1000 },
+    "files_changed": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["path", "change"],
+        "additionalProperties": false,
+        "properties": {
+          "path": { "type": "string", "minLength": 1 },
+          "change": { "enum": ["added", "modified", "deleted"] }
+        }
+      }
+    },
+    "verification": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["command", "exit_code", "passed"],
+        "additionalProperties": false,
+        "properties": {
+          "command": { "type": "string" },
+          "exit_code": { "type": "integer" },
+          "passed": { "type": "boolean" }
+        }
+      }
+    },
+    "acceptance": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["criterion", "met", "evidence"],
+        "additionalProperties": false,
+        "properties": {
+          "criterion": { "type": "string" },
+          "met": { "type": "boolean" },
+          "evidence": { "type": "string" }
+        }
+      }
+    },
+    "model": {
+      "type": "object",
+      "required": ["cli", "name", "tier"],
+      "additionalProperties": false,
+      "properties": {
+        "cli": { "type": "string" },
+        "name": { "type": "string" },
+        "tier": { "enum": ["T0", "T1", "T2", "T3", "T4"] }
+      }
+    },
+    "blockers": { "type": "array", "items": { "type": "string" } },
+    "followups": { "type": "array", "items": { "type": "string" } },
+    "usage": {
+      "type": "object",
+      "required": ["duration_ms", "input_tokens", "output_tokens"],
+      "additionalProperties": false,
+      "properties": {
+        "duration_ms": { "type": "integer", "minimum": 0 },
+        "input_tokens": { "type": "integer", "minimum": 0 },
+        "output_tokens": { "type": "integer", "minimum": 0 }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "status": { "const": "blocked" } } },
+      "then": { "properties": { "blockers": { "minItems": 1 } } }
+    },
+    {
+      "if": { "properties": { "status": { "const": "completed" } } },
+      "then": {
+        "properties": {
+          "verification": { "items": { "properties": { "passed": { "const": true } } } },
+          "acceptance": { "items": { "properties": { "met": { "const": true } } } }
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,54 @@
+{
+  "version": 1,
+  "description": "Plan 047. Warn-only patterns for shell commands run by AI (hook ai/hooks/shell-audit-hook.ps1). A match never blocks: the command still runs and the audit record gets decision=warned. Regexes are .NET, matched against the raw command. The initial list is deliberately small; the full catalog belongs to plan 048.",
+  "routing": {
+    "enableEnv": "AI_SHELL_ROUTE",
+    "tools": ["PowerShell"],
+    "timeoutSeconds": 120,
+    "maxOutputChars": 20000
+  },
+  "patterns": [
+    {
+      "id": "rm-rf",
+      "level": "warn",
+      "regex": "(?i)(?:^|[;&|\\s])rm\\s+(?:-\\w*r\\w*f\\w*|-\\w*f\\w*r\\w*|-r\\s+-f|-f\\s+-r)(?:\\s|$)",
+      "reason": "Recursive forced delete (rm -rf)."
+    },
+    {
+      "id": "git-push-force",
+      "level": "warn",
+      "regex": "(?i)\\bgit\\s+push\\b[^;|&\\r\\n]*\\s(?:--force(?:-with-lease)?\\b|-f\\b)",
+      "reason": "Force push rewrites remote history."
+    },
+    {
+      "id": "git-reset-hard-clean",
+      "level": "warn",
+      "regex": "(?i)\\bgit\\s+(?:reset\\s+--hard\\b|clean\\s+-\\w*[fdx]|checkout\\s+(?:--\\s+)?\\.(?:\\s|$)|restore\\s+(?:--source\\S*\\s+)?\\.(?:\\s|$))",
+      "reason": "Discards uncommitted work (reset --hard, clean, checkout/restore of the whole tree)."
+    },
+    {
+      "id": "remote-script-exec",
+      "level": "warn",
+      "regex": "(?i)(?:\\b(?:curl|wget)\\b[^\\r\\n]*\\|\\s*(?:sudo\\s+)?(?:ba|z)?sh\\b|\\b(?:iwr|irm|Invoke-WebRequest|Invoke-RestMethod)\\b[^\\r\\n]*\\|\\s*(?:iex|Invoke-Expression)\\b)",
+      "reason": "Downloads and executes a remote script."
+    },
+    {
+      "id": "execution-policy-change",
+      "level": "warn",
+      "regex": "(?i)\\bSet-ExecutionPolicy\\b",
+      "reason": "Changes the PowerShell execution policy (system/security setting)."
+    },
+    {
+      "id": "cmd-recursive-delete",
+      "level": "warn",
+      "regex": "(?i)(?:\\bdel\\b[^\\r\\n]*\\s/s\\b|\\brd\\b[^\\r\\n]*\\s/s\\b|\\brmdir\\b[^\\r\\n]*\\s/s\\b)",
+      "reason": "Recursive delete through cmd (del /s, rd /s)."
+    },
+    {
+      "id": "remove-item-recurse-outside",
+      "level": "warn",
+      "regex": "(?i)\\b(?:Remove-Item|ri|rmdir|del|erase|rd)\\b(?=[^\\r\\n]*-(?:r|recurse)\\b)(?=[^\\r\\n]*(?:[A-Za-z]:[\\\\/]|\\.\\.[\\\\/]|~|\\$env:|\\$HOME))",
+      "reason": "Recursive delete using Remove-Item or PowerShell alias with an absolute, parent-relative or home path (heuristic for 'outside the workspace')."
+    }
+  ]
+}

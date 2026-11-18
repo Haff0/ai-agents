@@ -1,0 +1,21 @@
+{
+  "description": "The only place with project-specific paths and names for the shared AI setup in ai/. A skill or rule that writes <plans-dir>, <project>, <repo> ... means the value below (kebab-case token -> camelCase key under paths; <project> -> project; <repo> -> one entry of repos). When copying ai/ to another project, edit this file and nothing else.",
+  "project": "AI-Tool-Management",
+  "repos": ["Membership", "Ticketing", "Stock"],
+  "paths": {
+    "docsDir": "documentation",
+    "plansDir": "documentation/plans",
+    "planTasksDir": "documentation/plan-tasks",
+    "planOverviewsDir": "documentation/plans/overviews",
+    "jiraTasksDir": "documentation/jira-tasks",
+    "diagramDir": "documentation/plans/diagram",
+    "directorDir": "director",
+    "handoffDir": "documentation/engineering-director",
+    "lessonsDir": "documentation/lessons",
+    "learningDir": "documentation/learning",
+    "worktreesDir": "worktree"
+  },
+  "docsLayout": "ai-project/docs-layout.md",
+  "worktreePolicy": "ai-project/worktree-policy.md",
+  "projectSkillsDir": "ai-project/skills"
+}

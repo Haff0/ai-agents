@@ -1,0 +1,57 @@
+{
+  "description": "Manifest of the shared AI kit (this ai/ folder). kitName is the per-user machine-state folder under %LOCALAPPDATA%. packs list optional parts of ai/ that are not part of the portable core; Test-KitPortability.ps1 skips them. forbidden lists extra strings the core must never contain (project identity comes from project.json). claudeHooks are the Claude Code hook entries Install-AiKit.ps1 writes into .claude/settings.json (an entry with a pack is installed only with that pack). docsExamples are generic documentation examples that may say docs/ or documentation/ on purpose; the docs-dir rule of the portability check skips them.",
+  "kitName": "AiKit",
+  "forbidden": [
+    "AI-Tool",
+    "AITool",
+    "Haff0",
+    "csharpier",
+    "CSharpier",
+    "csharp-coding-standards"
+  ],
+  "packs": {
+    "dotnet": [
+      "ai/rules/csharpier.md",
+      "ai/hooks/csharpier-hook.ps1"
+    ],
+    "personal": [
+      "ai/skills/tutor",
+      "ai/skills/read-aloud",
+      "ai/tools/speak.ps1",
+      "ai/tools/wezterm/personal"
+    ]
+  },
+  "claudeHooks": [
+    {
+      "event": "PreToolUse",
+      "matcher": "PowerShell|Bash",
+      "type": "command",
+      "command": "exe=\"$LOCALAPPDATA/AiKit/bin/audit-client.exe\"; if [ -x \"$exe\" ]; then exec \"$exe\"; else exec powershell -NoProfile -File \"$CLAUDE_PROJECT_DIR/ai/hooks/shell-audit-hook.ps1\"; fi"
+    },
+    {
+      "event": "PreToolUse",
+      "matcher": "Read|Grep|PowerShell|Bash",
+      "type": "command",
+      "shell": "powershell",
+      "command": "& \"$env:CLAUDE_PROJECT_DIR/ai/hooks/doc-read-guard.ps1\""
+    },
+    {
+      "event": "PostToolUse",
+      "matcher": "Edit|Write",
+      "type": "command",
+      "shell": "powershell",
+      "command": "& \"$env:CLAUDE_PROJECT_DIR/ai/hooks/csharpier-hook.ps1\"",
+      "pack": "dotnet"
+    },
+    {
+      "event": "PostToolUse",
+      "matcher": "Edit|Write",
+      "type": "command",
+      "shell": "powershell",
+      "command": "& \"$env:CLAUDE_PROJECT_DIR/ai/hooks/sync-agents-hook.ps1\""
+    }
+  ],
+  "docsExamples": [
+    "ai/skills/docs-author/references"
+  ]
+}

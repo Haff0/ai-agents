@@ -1,0 +1,113 @@
+{
+  "project_name": "AI-Tool-Management System Revamp",
+  "features": [
+    {
+      "name": "MassTransit Integration",
+      "description": "Migrate the current InMemoryEventBus to MassTransit using RabbitMQ as the message broker.",
+      "requirements": [
+        "Replace InMemoryEventBus usage with MassTransit IBus.",
+        "Configure MassTransit with RabbitMQ transport.",
+        "Ensure all existing event publishers use MassTransit.",
+        "Ensure all existing event consumers are registered with MassTransit."
+      ],
+      "edge_cases": [
+        "RabbitMQ server is down or unreachable.",
+        "Message serialization/deserialization failures."
+      ]
+    },
+    {
+      "name": "ManagerAgent Task Pagination",
+      "description": "Refactor ManagerAgent to parse the execution plan into discrete steps instead of forwarding the entire text document to ExecutorAgent.",
+      "requirements": [
+        "Parse the Markdown/Text plan from PlannerAgent into a structured list of tasks.",
+        "Coordinate the execution of tasks individually.",
+        "Manage the status of each step (Pending, In Progress, Done, Failed)."
+      ],
+      "edge_cases": [
+        "PlannerAgent outputs an incorrectly formatted plan.",
+        "A child task fails, requiring the ManagerAgent to halt or request a re-plan."
+      ]
+    },
+    {
+      "name": "Redis Distributed Caching & State Management",
+      "description": "Integrate Redis to handle high-speed data caching and temporary state management for AI Agents.",
+      "requirements": [
+        "Configure Redis connection.",
+        "Implement a caching service/interface.",
+        "Use Redis to store the temporary execution state/context between ManagerAgent and ExecutorAgent steps."
+      ],
+      "edge_cases": [
+        "Redis connection timeout.",
+        "Data eviction or expiration before the workflow completes."
+      ]
+    },
+    {
+      "name": "MinIO Document & File Management",
+      "description": "Integrate MinIO for storing documents (e.g., PDFs, CVs, Contracts) and making them accessible to AI agents.",
+      "requirements": [
+        "Configure MinIO client connection.",
+        "Implement file upload and download services.",
+        "Provide a mechanism to map MinIO file URLs/paths to content that AI agents can process."
+      ],
+      "edge_cases": [
+        "File upload fails due to size limits.",
+        "MinIO server is unreachable."
+      ]
+    },
+    {
+      "name": "User Management & Authorization (Level 1 & 2)",
+      "description": "Implement authentication and role-based access control (RBAC) to restrict who can create Work Requests.",
+      "requirements": [
+        "Create User and Employee entities (Department, Role, Contract).",
+        "Implement Login API (JWT based).",
+        "Define Level 1 (Regular Employee) and Level 2 (Manager) roles.",
+        "Restrict Work Request creation to authorized roles only."
+      ],
+      "edge_cases": [
+        "Token expiration during an active session.",
+        "User account deactivated while a Work Request is pending."
+      ]
+    },
+    {
+      "name": "Workflow Management & Human-in-the-loop",
+      "description": "Manage the lifecycle of a Work Request and introduce a review step for human managers before execution.",
+      "requirements": [
+        "Define Work Request states: To Do, Planning, In Review, Executing, Done.",
+        "Pause the workflow after PlannerAgent creates the plan.",
+        "Implement an API for managers (HR) to approve, reject, or request changes to the plan.",
+        "Resume workflow execution upon approval."
+      ],
+      "edge_cases": [
+        "Manager rejects the plan, requiring the AI to regenerate it.",
+        "Work Request remains 'In Review' for too long."
+      ]
+    },
+    {
+      "name": "AI Feedback & Error Correction",
+      "description": "Provide a mechanism for users to report errors or provide feedback directly on a Work Request, prompting the AI to self-correct.",
+      "requirements": [
+        "Allow users to add comments/feedback to a Work Request.",
+        "Trigger an AI re-evaluation or log review based on the feedback."
+      ],
+      "edge_cases": [
+        "Vague or unactionable feedback from the user."
+      ]
+    },
+    {
+      "name": "Notifications & Dashboard",
+      "description": "Notify users about Work Request completion and provide a dashboard for monitoring AI performance.",
+      "requirements": [
+        "Integrate a notification mechanism (e.g., Email, SignalR for Web, or external like Slack/Teams).",
+        "Create APIs to retrieve AI KPIs (processing speed, volume of tasks completed)."
+      ],
+      "edge_cases": [
+        "Notification delivery fails."
+      ]
+    }
+  ],
+  "constraints": [
+    "Must be implemented within the existing .NET architecture (Api, Application, Contracts, Domain, Infrastructure, Worker).",
+    "Must use RabbitMQ, Redis, and MinIO as strictly required by the infrastructure plan.",
+    "Must not implement UI (system remains 100% Back-End in this phase)."
+  ]
+}

@@ -1,0 +1,33 @@
+# Quy tắc: chỉ build/test khi người dùng yêu cầu rõ ràng
+
+## Phạm vi
+
+- Áp dụng cho mọi task và mọi AI làm việc trong repo, bao gồm sửa code, sửa lỗi, refactor, review, tài liệu, tích hợp và triển khai.
+- Mặc định kiểm tra bằng cách đọc mã nguồn và suy luận có căn cứ. Không tự chạy build hoặc test để hoàn tất task.
+- Yêu cầu chung như "sửa lỗi", "hoàn thành task", "kiểm tra lại" hoặc "làm theo plan" không phải là cho phép chạy build/test.
+- Khi plan, skill, checklist hoặc workflow yêu cầu build/test, vẫn phải tuân theo giới hạn này, trừ khi người dùng đã yêu cầu rõ việc chạy đó.
+
+## Điều kiện được chạy
+
+- Chỉ chạy build/test khi người dùng yêu cầu rõ ràng; chỉ chạy đúng loại, mục tiêu và phạm vi được yêu cầu. Cho phép build không đồng nghĩa với cho phép test và ngược lại.
+- Áp dụng với mọi công cụ và cách gọi: CLI, IDE, script, task runner, container, CI hoặc dịch vụ từ xa. Không kích hoạt chúng để thực hiện build/test thay cho lệnh trực tiếp.
+- Trước khi gọi script hoặc công cụ, đọc cấu hình/lệnh liên quan để xác định có build/test ngầm hay không. Không tự chạy nếu có, hoặc chưa xác định được.
+- Test với tùy chọn bỏ qua build vẫn là chạy test; không được tự chạy.
+- Khi chưa được yêu cầu chạy, hoàn tất phần công việc có thể kiểm tra bằng đọc mã nguồn và ghi rõ giới hạn. Không tự xin chạy build/test chỉ để đáp ứng checklist mặc định.
+
+## Kiểm tra mặc định sau khi làm việc
+
+- Đọc toàn bộ diff thuộc task, đối chiếu yêu cầu và lần theo các nơi gọi, phụ thuộc, cấu hình, kiểu dữ liệu và luồng xử lý liên quan.
+- Đọc test hiện có hoặc test được sửa để đánh giá các nhánh hành vi, trường hợp biên và khoảng trống kiểm chứng; không chạy test.
+- Với mỗi kết luận quan trọng, nêu căn cứ từ mã nguồn bằng `file:dòng` khi có thể; phân biệt điều quan sát được với kết quả dự kiến do suy luận.
+- Không coi việc chưa chạy build/test là lỗi hay tự động là blocker của phần sửa code. Các điều kiện nghiệm thu cần thực thi vẫn phải được ghi là chưa xác minh.
+- Quy tắc này không thay thế các quy định riêng về đọc file, Git, worktree hoặc định dạng mã nguồn. Công cụ định dạng chỉ được chạy nếu không có bước build/test ngầm.
+
+## Báo cáo kết quả
+
+- Khi không chạy build/test, ghi: **"Đã kiểm tra bằng đọc mã nguồn; chưa chạy build/test."**
+- Nêu kết quả dự kiến, căn cứ và các rủi ro còn lại. Không khẳng định build thành công, test pass hoặc runtime hoạt động chỉ từ việc đọc code.
+- Kết quả thực thi có sẵn từ trước phải ghi rõ nguồn/phạm vi; không trình bày như đã chạy lại cho thay đổi hiện tại.
+
+
+Căn cứ và giới hạn của quy tắc này: [../notes/build-test-rationale.md](../notes/build-test-rationale.md) (tài liệu tham khảo, không bắt buộc đọc).

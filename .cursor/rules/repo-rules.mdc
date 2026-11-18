@@ -1,0 +1,6 @@
+---
+description: Quy tắc bắt buộc của repo (xem ai/README.md)
+alwaysApply: true
+---
+
+Mọi AI agent làm việc trong repo này phải đọc `ai/README.md` rồi đọc và tuân theo toàn bộ file trong `ai/rules/`. Ngoài ra đọc `AGENTS.md`, `CLAUDE.md` và `documentation/lessons/LESSONS.md` ở thư mục gốc.

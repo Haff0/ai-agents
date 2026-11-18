@@ -1,0 +1,3 @@
+# Files whose Test-KitPortability.ps1 findings are known and scheduled to be fixed. Only ever remove lines.
+# Step 3: registry.json carries this project's evidence paths; the kit template ships it with evidence = null.
+ai/agents/registry.json

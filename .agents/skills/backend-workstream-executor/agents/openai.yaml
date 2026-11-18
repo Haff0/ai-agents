@@ -1,0 +1,4 @@
+interface:
+  display_name: "Backend Workstream Executor"
+  short_description: "Nhận brief Backend và thực hiện đến khi có evidence"
+  default_prompt: "Dùng $backend-workstream-executor nhận brief Backend từ folder Engineering Director được chỉ định và thực hiện công việc trong phạm vi đã giao."

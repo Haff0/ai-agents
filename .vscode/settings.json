@@ -1,0 +1,35 @@
+{
+    "sqltools.connections": [
+        {
+            "pgOptions": {
+                "ssl": {
+                    "rejectUnauthorized": false
+                }
+            },
+            "ssh": "Disabled",
+            "previewLimit": 50,
+            "server": "aws-0-ap-south-1.pooler.supabase.com",
+            "port": 5432,
+            "driver": "PostgreSQL",
+            "name": "ai-tool-postgres",
+            "database": "postgres",
+            "username": "postgres.vnyamuvattupusxwvnhr"
+        },
+        {
+            "pgOptions": {
+                "ssl": {
+                    "rejectUnauthorized": false
+                }
+            },
+            "ssh": "Disabled",
+            "previewLimit": 50,
+            "server": "aws-0-ap-south-1.pooler.supabase.com",
+            "port": 5432,
+            "driver": "PostgreSQL",
+            "name": "hrm-app",
+            "database": "postgres",
+            "username": "hrm_app.vnyamuvattupusxwvnhr"
+        }
+    ],
+    "python.terminal.useEnvFile": true
+}
