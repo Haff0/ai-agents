@@ -1,6 +1,6 @@
 ---
 name: read-aloud
-description: Use when the user asks to have something read aloud or spoken ("đọc lên", "đọc to", "đọc cho tôi nghe", "giải thích bằng giọng nói", "read it aloud", "speak it"), including explaining a file section by section with speech. Uses ai/tools/speak.ps1. Never use unless the user asked for speech.
+description: Use when the user asks to have something read aloud or spoken - phrases like "đọc lên", "đọc to", "đọc cho tôi nghe", "nói cho tôi nghe", "giải thích bằng giọng nói", "read it aloud", "speak it", "explain by voice", including explaining a file (such as a plan .md) section by section with speech. Reads text through ai/tools/speak.ps1 with the Andrew multilingual voice. Never use unless the user asked for speech.
 ---
 
 # Redirect

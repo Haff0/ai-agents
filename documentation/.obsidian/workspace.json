@@ -1,0 +1,245 @@
+{
+  "main": {
+    "id": "daebf89b5f18846a",
+    "type": "split",
+    "children": [
+      {
+        "id": "851b7a0b3e17c2ce",
+        "type": "tabs",
+        "children": [
+          {
+            "id": "9895897bbd85571f",
+            "type": "leaf",
+            "state": {
+              "type": "markdown",
+              "state": {
+                "file": "jira-tasks/jt-Membership/ys-12481/research/01-dd-update-code-map.md",
+                "mode": "preview",
+                "source": false
+              },
+              "icon": "lucide-file",
+              "title": "01-dd-update-code-map"
+            }
+          },
+          {
+            "id": "589d908d19e70143",
+            "type": "leaf",
+            "state": {
+              "type": "markdown",
+              "state": {
+                "file": "jira-tasks/jt-Membership/ys-12481/log.md",
+                "mode": "preview",
+                "source": false
+              },
+              "icon": "lucide-file",
+              "title": "log"
+            }
+          }
+        ],
+        "currentTab": 1
+      }
+    ],
+    "direction": "vertical"
+  },
+  "left": {
+    "id": "50436f36488e245d",
+    "type": "split",
+    "children": [
+      {
+        "id": "9c5e4388cbb55b6c",
+        "type": "tabs",
+        "children": [
+          {
+            "id": "c54d3a812103d5e3",
+            "type": "leaf",
+            "state": {
+              "type": "file-explorer",
+              "state": {
+                "sortOrder": "alphabetical",
+                "autoReveal": false,
+                "showSearch": false,
+                "searchQuery": ""
+              },
+              "icon": "lucide-folder-closed",
+              "title": "Files"
+            }
+          },
+          {
+            "id": "aa94e1d89396197f",
+            "type": "leaf",
+            "state": {
+              "type": "search",
+              "state": {
+                "query": "",
+                "matchingCase": false,
+                "explainSearch": false,
+                "collapseAll": false,
+                "extraContext": false,
+                "sortOrder": "alphabetical"
+              },
+              "icon": "lucide-search",
+              "title": "Search"
+            }
+          },
+          {
+            "id": "53a2f99a07e215a9",
+            "type": "leaf",
+            "state": {
+              "type": "bookmarks",
+              "state": {
+                "showSearch": false,
+                "searchQuery": ""
+              },
+              "icon": "lucide-bookmark",
+              "title": "Bookmarks"
+            }
+          }
+        ]
+      }
+    ],
+    "direction": "horizontal",
+    "width": 336.5
+  },
+  "right": {
+    "id": "5aafdcbbfd30f738",
+    "type": "split",
+    "children": [
+      {
+        "id": "efb834ea43da1c02",
+        "type": "tabs",
+        "children": [
+          {
+            "id": "b7c4bf7fda2c6dd0",
+            "type": "leaf",
+            "state": {
+              "type": "backlink",
+              "state": {
+                "file": "diagram/01-workrequest-lifecycle.md",
+                "collapseAll": false,
+                "extraContext": false,
+                "sortOrder": "alphabetical",
+                "showSearch": false,
+                "searchQuery": "",
+                "backlinkCollapsed": false,
+                "unlinkedCollapsed": true
+              },
+              "icon": "links-coming-in",
+              "title": "Backlinks"
+            }
+          },
+          {
+            "id": "db9d34210f9815e8",
+            "type": "leaf",
+            "state": {
+              "type": "outgoing-link",
+              "state": {
+                "linksCollapsed": false,
+                "unlinkedCollapsed": true
+              },
+              "icon": "links-going-out",
+              "title": "Outgoing links"
+            }
+          },
+          {
+            "id": "eface954a10bc237",
+            "type": "leaf",
+            "state": {
+              "type": "tag",
+              "state": {
+                "sortOrder": "frequency",
+                "useHierarchy": true,
+                "showSearch": false,
+                "searchQuery": ""
+              },
+              "icon": "lucide-tags",
+              "title": "Tags"
+            }
+          },
+          {
+            "id": "cf628e52e56b27d2",
+            "type": "leaf",
+            "state": {
+              "type": "all-properties",
+              "state": {
+                "sortOrder": "frequency",
+                "showSearch": false,
+                "searchQuery": ""
+              },
+              "icon": "lucide-archive",
+              "title": "All properties"
+            }
+          },
+          {
+            "id": "df8092e91a3dfb4d",
+            "type": "leaf",
+            "state": {
+              "type": "outline",
+              "state": {
+                "file": "2026-10-19.md",
+                "followCursor": false,
+                "showSearch": false,
+                "searchQuery": ""
+              },
+              "icon": "lucide-list",
+              "title": "Outline"
+            }
+          }
+        ]
+      }
+    ],
+    "direction": "horizontal",
+    "width": 300,
+    "collapsed": true
+  },
+  "left-ribbon": {
+    "hiddenItems": {
+      "switcher:Open quick switcher": false,
+      "graph:Open graph view": false,
+      "canvas:Create new canvas": false,
+      "daily-notes:Open today's daily note": false,
+      "templates:Insert template": false,
+      "command-palette:Open command palette": false,
+      "bases:Create new base": false
+    }
+  },
+  "active": "589d908d19e70143",
+  "lastOpenFiles": [
+    "jira-tasks/jt-Ticketing/yt-2559/evidence/13-part1.patch",
+    "jira-tasks/jt-Ticketing/yt-2559/evidence/12-build-dtos-iter5.log",
+    "jira-tasks/jt-Ticketing/yt-2559/evidence/11-build-dtos-iter4.log",
+    "jira-tasks/jt-Ticketing/yt-2559/evidence/10-build-dtos-iter3.log",
+    "jira-tasks/jt-Ticketing/yt-2559/evidence/09-build-dtos-iter2.log",
+    "jira-tasks/jt-Ticketing/yt-2559/evidence/08-build-dtos-iter1.log",
+    "jira-tasks/jt-Ticketing/yt-2559/evidence/07-part0.patch",
+    "jira-tasks/jt-Ticketing/yt-2559/evidence/06-build-solution-after-part0.log",
+    "jira-tasks/jt-Ticketing/yt-2559/evidence/05-build-entities-final.log",
+    "jira-tasks/jt-Ticketing/yt-2559/evidence/04-build-entities-iter3.log",
+    "jira-tasks/jt-Ticketing/yt-2559/evidence/03-build-entities-iter2.log",
+    "jira-tasks/jt-Ticketing/yt-2559/research/01-cross-db-query-plan.md",
+    "jira-tasks/jt-Ticketing/yt-2559/log.md",
+    "jira-tasks/jt-Ticketing/yt-2558/log.md",
+    "jira-tasks/jt-Stock/rail-1594/log.md",
+    "jira-tasks/jt-Membership/ys-12531/log.md",
+    "jira-tasks/jt-Stock/dep-331/log.md",
+    "jira-tasks/jt-Membership/ys-12546/log.md",
+    "jira-tasks/jt-Membership/ys-12543/evidence/63-charge-createdby-kinds.md",
+    "jira-tasks/jt-Membership/ys-12543/evidence/62-renewal-source-check.md",
+    "jira-tasks/jt-Membership/ys-12543/evidence/61-job-charge-price-matrix.md",
+    "lessons/corrections.log.md",
+    "jira-tasks/jt-Membership/ys-12532/log.md",
+    "jira-tasks/jt-Membership/ys-12481/research/02-subtask-assessment.md",
+    "workspace-tree.md",
+    "tree-command.md",
+    "jira-tasks/README.md",
+    "jira-tasks/jt-Membership/ys-12543/evidence/59-root-cause-cases.md",
+    "jira-tasks/jt-Membership/ys-12543/evidence/57-group5-latest-charge.md",
+    "jira-tasks/jt-Membership/ys-12543/evidence/56-group5-vs-migration.md",
+    "jira-tasks/jt-Membership/ys-12543/evidence/52-root-cause-cases.md",
+    "jira-tasks/jt-Membership/ys-12543/evidence/50-auto-renewal-members-history.md",
+    "jira-tasks/jt-Membership/ys-12543/evidence/48-case2-charge-history.md",
+    "jira-tasks/jt-Membership/ys-12543/evidence/45-root-cause-cases.md",
+    "jira-tasks/jt-Membership/ys-12543/evidence/41-tesco-9-amm-rows.md",
+    "jira-tasks/jt-Membership/ys-12543/evidence/39-tesco-payment-check.md",
+    "Untitled.canvas"
+  ]
+}

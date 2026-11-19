@@ -5,8 +5,8 @@ local config = wezterm.config_builder()
 ----------------------------------------------------------------------------------------------------
 -- Settings you are likely to edit
 ----------------------------------------------------------------------------------------------------
--- Set AI_KIT_REPO (Install-WezTermSetup.ps1 does) or keep the repo at ~/source/repos/Haff0/AI-Tool-Management.
-local repo = os.getenv('AI_KIT_REPO') or os.getenv('AI_TOOL_REPO') or ((os.getenv('USERPROFILE') or '.'):gsub('\\', '/') .. '/source/repos/Haff0/AI-Tool-Management')
+-- Set AI_KIT_REPO (Install-WezTermSetup.ps1 does) or keep the repo at ~/source/repos/Claude.
+local repo = os.getenv('AI_KIT_REPO') or os.getenv('AI_TOOL_REPO') or ((os.getenv('USERPROFILE') or '.'):gsub('\\', '/') .. '/source/repos/Claude')
 local wez_scripts = repo .. '/ai/tools/wezterm'
 local ai_shell_title = 'AI-SHELL' -- session.ps1 finds the pane by this tab title: do not rename.
 local default_workspace = 'review' -- used when no previous workspace was saved

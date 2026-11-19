@@ -1,33 +1,78 @@
-# Tài liệu AI-Tool-Management (HRM)
+# Docs Index
 
-> Điểm bắt đầu của `documentation/`. Hiện thư mục này chỉ giữ phần bài học rút ra từ lỗi của agent. Tài liệu chi tiết của hệ thống (tổng quan, kiến trúc, API, vận hành, bảo mật, plan, nhật ký task...) đã bị xoá ngày 2026-11-18 và chưa được viết lại. Trang này chỉ chỉ đường; nội dung nằm ở các file được liên kết.
+Workspace: `C:\Users\user\source\repos\Claude`
 
-## Bắt đầu ở đây
+Start with the README for the relevant project. Read focused rule documents before larger flow documents, then verify against live code before making behavior claims or proposing fixes.
 
-- Tôi vừa bị agent làm sai và muốn biết quy tắc đã rút ra → [Lessons](lessons/LESSONS.md)
-- Tôi muốn xem agent đã sai những gì, theo thời gian → [Nhật ký chỉnh sửa](lessons/corrections.log.md)
-- Tôi muốn biết hệ thống làm gì, chạy thế nào, hoặc cần tài liệu kỹ thuật → hiện chưa có tài liệu; đọc mã nguồn trong `src/` và `web/`, hoặc xem [Tài liệu còn thiếu](#tài-liệu-còn-thiếu).
+## Cấu trúc thư mục hiện tại
 
-## Bản đồ thư mục
+Đối chiếu ngày 2026-10-09. `Claude/` là workspace chứa nhiều repository, không phải một Git repository chung. Tên thư mục trên đĩa là `Membership`, `Ticketing`, `Stock` và `Test`; các tên `Codex-Membership`, `Codex-Ticketing`, `Codex-Test` trong tài liệu cũ không còn là đường dẫn tương đối hiện tại.
 
-| Thư mục | Trả lời câu hỏi | Nội dung chính |
-|---|---|---|
-| [lessons/](lessons/LESSONS.md) | Agent từng sai gì, đã rút ra quy tắc nào? | `LESSONS.md` (quy tắc đang áp dụng, hiện trống), `corrections.log.md` (log append-only), `archive.md` (bản lưu, hiện trống) |
+```text
+Claude/
+├── Membership/                 # Git repository; solution BoApi/BoApi.sln
+├── Ticketing/                  # Git repository; solution BoApi/BoApi.sln
+├── Stock/                      # Git repository; solution BoApi/BoApi.sln
+├── Test/
+│   ├── PostmanTest/
+│   │   ├── PostmanPlaywrightRunner/  # Git repository riêng
+│   │   └── postman/                  # Bộ dữ liệu Postman
+│   └── ticketing/
+│       └── GiftAidRegression/        # Bộ kiểm tra Gift Aid
+├── Script/                     # PowerShell hỗ trợ Jira và Postman
+├── documentation/                   # Tài liệu dùng chung và theo nghiệp vụ
+│   ├── membership/
+│   ├── ticketing/
+│   ├── engineering-director/
+│   └── lessons/
+├── .agents/
+│   ├── skills/
+│   └── workflows/
+├── .vscode/                    # Cấu hình editor
+├── worktree/                   # Các checkout phục vụ tác vụ
+├── node_modules/               # Dependencies được cài bằng npm
+├── AGENTS.md                   # Quy tắc thao tác trong workspace
+├── Directory.Build.props       # Cấu hình MSBuild dùng chung
+├── Directory.Build.targets     # Quy tắc include migration/snapshot
+├── dotnet-tools.json           # Khai báo công cụ csharpier
+├── package.json                # Dependencies opencode-ai và Biome
+├── package-lock.json           # Khóa phiên bản dependencies npm
+└── ticketing-membership.code-workspace
+```
 
-## Tài liệu còn thiếu
+### Định nghĩa và ranh giới
 
-Các thư mục sau từng tồn tại và đã bị xoá. Các file ngoài `documentation/` (`CLAUDE.md`, `AGENTS.md`, `ai/`, các skill `plan-task`, `jira-task`) vẫn trỏ tới chúng, nên đường dẫn đó hiện không còn:
+| Đường dẫn | Vai trò / cách sử dụng |
+| --- | --- |
+| `Membership/` | Source Membership; code nằm trong `BoApi/`, có thêm `docs/` và `Scripts/`. |
+| `Ticketing/` | Source Ticketing; code nằm trong `BoApi/`, có thêm `Scripts/`. |
+| `Stock/` | Source Stock; code nằm trong `BoApi/`. |
+| `Test/` | Thư mục chứa tài nguyên kiểm thử; không phải Git root chung. Git root runner là `Test/PostmanTest/PostmanPlaywrightRunner/`. |
+| `Script/` | Script workspace, khác với `Scripts/` bên trong từng repo. |
+| `documentation/` | `membership/` và `ticketing/` là tài liệu, khác với các thư mục source viết hoa ở root. |
+| `worktree/` | Chia theo repo với tiền tố `wt-`: `worktree/wt-Membership/`, `worktree/wt-Ticketing/`, `worktree/wt-Stock/`; mỗi checkout nằm trong thư mục con của repo tương ứng, tên checkout giữ nguyên. Hiện có `wt-Membership/{YS-12474-membership,dep-308-membership}` và `wt-Ticketing/{dep-308-ticketing,RAIL-1099,YT-2558-merge-dev-generic-ticket}`; `wt-Stock/` đang trống. `YS-12474-membership` được repo `Claude/Membership` quản lý; `dep-308-membership`, `dep-308-ticketing`, `RAIL-1099`, `YT-2558-merge-dev-generic-ticket` có `.git` trỏ tới metadata ở workspace `Codex`. Cần kiểm tra Git root và remote trước khi sử dụng. |
+| `Directory.Build.props` / `Directory.Build.targets` | Tắt implicit Git SourceLink; với project `Entities`, loại các migration khỏi compile mặc định rồi include lại `*ModelSnapshot.cs`. Các project con có thể có cấu hình riêng. |
 
-- `plans/`, `plan-tasks/`: plan và nhật ký task theo plan.
-- `overview/`, `getting-started/`, `architecture/`, `api/`: tổng quan, hướng dẫn chạy, kiến trúc, API contract.
-- `ai-execution/`, `security/`, `integrations/`, `operations/`, `testing/`: điều phối AI, bảo mật, tích hợp, vận hành, nghiệm thu.
-- `knowledge/`, `learning/`, `archive/`, `temp/`, `local-deployment/`: kiến thức, ghi chú học, lưu trữ, nháp.
+Ba solution `Membership/BoApi/BoApi.sln`, `Ticketing/BoApi/BoApi.sln`, `Stock/BoApi/BoApi.sln` đều tồn tại. Các nhóm project/thư mục trực tiếp gồm `BoApi`, `Common`, `DTOs`, `Entities`, `Infrastructure`, `Repositories`, `Services`. Phần này định nghĩa cấu trúc thư mục; chưa xác nhận toàn bộ hành vi nghiệp vụ hoặc trạng thái chạy của từng hệ thống.
 
-Khi viết lại một nhóm, tạo thư mục tương ứng và thêm một dòng vào bảng "Bản đồ thư mục" ở trên.
+Khi thao tác Git, dùng repo cụ thể, ví dụ `git -C Membership status --short`. Không chạy Git ở root `Claude/`. `wt/` và `.worktrees/` không có ở root trong lần kiểm tra này.
 
-## Trạng thái tài liệu
+## Project Documentation
 
-- Owner: Chưa xác minh
-- Cập nhật: 2026-11-18 (xoá toàn bộ tài liệu chi tiết, chỉ giữ `lessons/`)
-- Phạm vi: trang này là chỉ mục; mô tả lấy từ trạng thái thực tế của thư mục, không đối chiếu với code.
-- Khi thêm hoặc đổi chỗ một tài liệu: sửa dòng tương ứng ở đây cùng lúc. Quy trình viết docs: skill `docs-author` (`ai/skills/docs-author/SKILL.md`).
+| Project | Documentation | Scope |
+| --- | --- | --- |
+| Membership | [Membership README](membership/README.md) | Membership payments, renewal, Stripe webhooks, Direct Debit and Membership-side Gift Aid allocation API |
+| Ticketing | [Ticketing README](ticketing/README.md) | Deposit payment links, timeout jobs and Ticketing-side Gift Aid synchronization |
+
+Gift Aid documentation lives with the project that owns the API or caller. Each project README links to the related documentation in the other project.
+
+## Shared Documentation
+
+- [Current architecture](current-architecture.md): workspace architecture snapshot; verify current behavior against code.
+- [Skills index](skills-index.md): local agent skill inventory.
+- [Lessons](lessons/README.md): workspace lessons and correction workflow.
+- [Jira task logs](jira-tasks/README.md): nhật ký theo từng Jira task (research, sửa code, kiểm chứng); quy trình ở skill `.claude/skills/jira-task/SKILL.md`.
+- [Document template](_template.md): format for new feature and flow documents.
+
+Place new project documents in `membership/` or `ticketing/` and add them to that project's README. Keep shared workspace documents in this folder.
+

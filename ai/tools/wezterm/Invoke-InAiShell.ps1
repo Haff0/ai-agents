@@ -38,7 +38,7 @@ function Find-EndMarker([string]$Id) {
 
 $started = Get-Date
 $outFile = Join-Path ([IO.Path]::GetTempPath()) "ai-shell-$CommandId.out"
-$mutex = New-Object Threading.Mutex($false, 'Global\AiKit-AiShell')
+$mutex = New-Object Threading.Mutex($false, 'Global\AITool-AiShell')
 $locked = $false
 $exitCode = 1
 $output = ''
@@ -71,11 +71,8 @@ try {
 
     $deadline = (Get-Date).AddSeconds($TimeoutSec)
     $code = $null
-    # Each poll spawns `wezterm cli get-text`, so poll fast at first (short commands) and back off for long ones.
-    $delayMs = 150
     while ((Get-Date) -lt $deadline) {
-        Start-Sleep -Milliseconds $delayMs
-        $delayMs = [Math]::Min(1000, [int]($delayMs * 1.5))
+        Start-Sleep -Milliseconds 250
         $code = Find-EndMarker $CommandId
         if ($null -ne $code) { break }
     }

@@ -3,7 +3,6 @@
     "deny": [
       "Read(./documentation/plans/done-verified/**)",
       "Read(./documentation/temp/**)",
-      "Read(./documentation/lessons/archive.md)",
       "Read(./documentation/archive/**)",
       "Bash(cat *documentation/plans/done-verified*)",
       "Bash(head *documentation/plans/done-verified*)",
@@ -23,15 +22,6 @@
       "PowerShell(gc *documentation/temp*)",
       "PowerShell(cat *documentation/temp*)",
       "PowerShell(type *documentation/temp*)",
-      "Bash(cat *documentation/lessons/archive.md*)",
-      "Bash(head *documentation/lessons/archive.md*)",
-      "Bash(tail *documentation/lessons/archive.md*)",
-      "Bash(less *documentation/lessons/archive.md*)",
-      "Bash(more *documentation/lessons/archive.md*)",
-      "PowerShell(Get-Content *documentation/lessons/archive.md*)",
-      "PowerShell(gc *documentation/lessons/archive.md*)",
-      "PowerShell(cat *documentation/lessons/archive.md*)",
-      "PowerShell(type *documentation/lessons/archive.md*)",
       "Bash(cat *documentation/archive*)",
       "Bash(head *documentation/archive*)",
       "Bash(tail *documentation/archive*)",
@@ -50,17 +40,8 @@
         "hooks": [
           {
             "type": "command",
-            "command": "exe=\"$LOCALAPPDATA/AiKit/bin/audit-client.exe\"; if [ -x \"$exe\" ]; then exec \"$exe\"; else exec powershell -NoProfile -File \"$CLAUDE_PROJECT_DIR/ai/hooks/shell-audit-hook.ps1\"; fi"
-          }
-        ]
-      },
-      {
-        "matcher": "Read|Grep|PowerShell|Bash",
-        "hooks": [
-          {
-            "type": "command",
             "shell": "powershell",
-            "command": "& \"$env:CLAUDE_PROJECT_DIR/ai/hooks/doc-read-guard.ps1\""
+            "command": "& \"$env:CLAUDE_PROJECT_DIR/ai/hooks/shell-audit-hook.ps1\""
           }
         ]
       }
@@ -73,16 +54,6 @@
             "type": "command",
             "shell": "powershell",
             "command": "& \"$env:CLAUDE_PROJECT_DIR/ai/hooks/csharpier-hook.ps1\""
-          }
-        ]
-      },
-      {
-        "matcher": "Edit|Write",
-        "hooks": [
-          {
-            "type": "command",
-            "shell": "powershell",
-            "command": "& \"$env:CLAUDE_PROJECT_DIR/ai/hooks/sync-agents-hook.ps1\""
           }
         ]
       }

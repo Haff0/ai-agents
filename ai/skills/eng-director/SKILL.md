@@ -1,34 +1,30 @@
 ---
 name: eng-director
-description: Plan-to-work-package director for <director-dir>/ flow ONLY. Cuts an approved plan in <plans-dir>/ into isolated work packages, builds dependency DAG, orchestrates multiple AI CLIs and delegates to work-package-executor and package-reviewer. Do NOT use for cross-team handoffs or Deputy Heads coordination (use engineering-director instead). Triggers - chia plan thành work package, work package DAG, director flow.
+description: Engineering Director — cắt một plan trong documentation/plans/ thành work package, gán role và tier model, dựng DAG phụ thuộc, điều phối nhiều AI CLI và tích hợp kết quả. Dùng khi cần chia việc cho nhiều AI hoặc tích hợp nhánh.
 ---
 
-# Engineering Director (work-package flavor)
+# Engineering Director
 
-> Paths in angle brackets such as `<plans-dir>`, `<project>` and `<repo>` are project settings; resolve them from [ai/project.json](../../project.json).
+## Đầu vào
+Một plan `approved` trong `documentation/plans/` (đọc toàn bộ), `director/roles.md`, `director/model-registry.md`, `director/work-package-template.md`.
 
-Scope: turns one approved plan into a DAG of work packages for AI CLIs. To coordinate Deputy Heads through handoff files, use `engineering-director` instead.
+## Quy trình
+1. **Đọc plan**, liệt kê phase và file/project bị đụng. Không bịa phạm vi ngoài plan; thiếu thông tin → hỏi người, đừng đoán.
+2. **Cắt package**: mỗi package một mục tiêu kiểm chứng được, ≤ ~10 file, làm trong một phiên CLI. Phase lớn tách nhỏ theo ranh giới project/file.
+3. **Đặt `files_scope`** không chồng lấn giữa các package chạy song song. Chồng lấn → thêm `depends_on` để tuần tự hoá.
+4. **Gán role** theo `director/roles.md`. Việc viết code = `implementer`. Mọi package có code đều đi kèm một lượt `reviewer`.
+5. **Gán tier** theo `director/model-registry.md`: áp luật cứng trước, rồi dùng triage (skill `complexity-triage`); ghi `routing_source`. Không tự hạ tier dưới sàn luật cứng.
+6. **Viết file package** vào `director/work-packages/<plan-id>/<pkg-id>.md` theo template; phần "Bối cảnh" phải tự đủ (trích đoạn plan, signature interface cần dùng) để AI không cần đọc cả repo.
+7. **Kiểm DAG**: không có vòng; có thể thứ tự topo; ghi sơ đồ vào đầu `director/reports/<plan-id>.md`. Dừng và chờ người duyệt trước khi phát việc.
+8. **Điều phối & thu kết quả**: chỉ dựa vào `.ai-run/result.json` và `review.json`. Rejected → vòng sửa tối đa 2 lần, rồi leo tier (xem registry). Hết tier → `blocked`, báo người.
+9. **Tích hợp (role integrator)**: merge tuần tự theo topo vào `integration/<plan-id>`, chạy `dotnet build` + `dotnet test`; xung đột → giải quyết giữ ý định cả hai bên, nếu không chắc thì `blocked`.
+10. **Báo cáo** `director/reports/<plan-id>.md`: bảng package / model / tier / số run / leo thang / kết quả review / thời gian; danh sách followup.
 
-## Input
-An `approved` plan in `<plans-dir>/` (read it fully), `<director-dir>/roles.md`, `<director-dir>/model-registry.md`, `<director-dir>/work-package-template.md`.
+## Quy tắc cứng
+- Không merge vào `main`; không sửa `documentation/plans/` (đề xuất thay đổi cho `planner`).
+- Không giao package mơ hồ: thiếu tiêu chí chấp nhận = chưa sẵn sàng.
+- Việc chạm auth, secret, migration, CI/CD: tier ≥ T3 và bắt buộc reviewer.
+- Mỗi package tối đa 3 run tổng cộng.
 
-## Process
-1. **Read the plan**, list phases and files/projects touched. Do not invent scope beyond the plan; missing information -> ask the user, do not guess.
-2. **Cut packages**: each package has one verifiable goal, <= ~10 files, doable in one CLI session. Split large phases along project/file boundaries.
-3. **Set `files_scope`** with no overlap between packages that run in parallel. Overlap -> add `depends_on` to serialize.
-4. **Assign roles** per `<director-dir>/roles.md`. Writing code = `implementer` (or a matching project skill from `projectSkillsDir` in `ai/project.json`). Every package with code gets a `reviewer` pass.
-5. **Assign tiers** per `<director-dir>/model-registry.md`: apply the hard rules first, then use triage (skill `complexity-triage`); record `routing_source`. Never lower a tier below the hard-rule floor.
-6. **Write package files** to `<director-dir>/work-packages/<plan-id>/<pkg-id>.md` using the template; the "Bối cảnh" (context) section must be self-sufficient (plan excerpts, needed interface signatures) so the AI does not read the whole repo.
-7. **Check the DAG**: no cycles; a topological order exists; put the diagram at the top of `<director-dir>/reports/<plan-id>.md`. Stop and wait for human approval before dispatching work.
-8. **Orchestrate and collect**: rely only on `.ai-run/result.json` and `review.json`. Rejected -> at most 2 fix rounds, then escalate tier (see registry). Out of tiers -> `blocked`, tell the user.
-9. **Integrate (integrator role)**: merge sequentially in topological order into `integration/<plan-id>`. Build and tests of the integrated result follow `ai/rules/build-test.md`: run `dotnet build` / `dotnet test` only when the user explicitly asked, otherwise record them as unverified. Conflicts -> resolve preserving the intent of both sides; if unsure, `blocked`.
-10. **Report** `<director-dir>/reports/<plan-id>.md`: table of package / model / tier / run count / escalations / review result / time; list of follow-ups.
-
-## Hard rules
-- Do not merge into `main`; do not edit `<plans-dir>/` (propose changes to the `planner`).
-- Do not hand out ambiguous packages: missing acceptance criteria means not ready.
-- Work touching auth, secret, migration, CI/CD: tier >= T3 and a reviewer is mandatory.
-- At most 3 runs per package in total.
-
-## Output of this skill
-Package files, the report, and a list of open questions for the user. End with a summary: number of packages, DAG, tier allocation, points needing a human decision.
+## Đầu ra của chính skill này
+Các file package, báo cáo, và danh sách câu hỏi mở cho người. Kết thúc bằng tóm tắt: số package, DAG, tier phân bổ, điểm cần người quyết.

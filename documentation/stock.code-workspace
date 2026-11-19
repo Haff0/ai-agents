@@ -1,0 +1,19 @@
+{
+	"folders": [
+		{
+			"path": "../Test"
+		},
+		{
+			"path": "../.claude"
+		},
+		{
+			"path": "."
+		},
+		{
+			"path": "../Stock"
+		},
+		{
+			"path": "../worktree/wt-Stock/DEP-322-ontc-prelive"
+		}
+	]
+}

@@ -1,6 +1,6 @@
 ---
 name: docs-author
-description: Write, restructure or reorganize technical documentation (docs index, flow pages, runbooks, reference pages, ADR-style decisions) organized by reader questions instead of by file. Use when the user asks to write, rewrite, split, merge, move or improve docs, build a docs index/README, or review documentation quality. Follows the project's own docs layout when ai/project.json defines docsLayout.
+description: Write, restructure or reorganize technical documentation (docs index, flow pages, runbooks, reference pages, ADR-style decisions) organized by reader questions instead of by file. Use when the user asks to write, rewrite, split, merge, move or improve docs, build a docs index/README, or review documentation quality. Maps the generic playbook onto this repo's existing docs layout.
 ---
 
 # Redirect

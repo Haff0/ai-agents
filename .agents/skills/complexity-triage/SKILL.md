@@ -1,6 +1,6 @@
 ---
 name: complexity-triage
-description: Quickly rate the complexity of a task or work package and propose a model tier (T1-T4). Returns JSON only. Used by a small, fast model before choosing which model runs the work. Vietnamese triggers - đánh giá độ phức tạp, chọn tier.
+description: Đánh giá nhanh độ phức tạp của một task/work package và đề xuất tier model (T1–T4). Chỉ trả JSON. Dùng bởi model nhỏ/nhanh trước khi chọn model chạy việc.
 ---
 
 # Redirect

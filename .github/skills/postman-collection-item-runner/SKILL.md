@@ -6,6 +6,6 @@ allowed-tools: functions.shell_command
 
 # Redirect
 
-This skill is centralized at [../../../ai-project/skills/postman-collection-item-runner/SKILL.md](../../../ai-project/skills/postman-collection-item-runner/SKILL.md).
+This skill is centralized at [../../../ai/skills/postman-collection-item-runner/SKILL.md](../../../ai/skills/postman-collection-item-runner/SKILL.md).
 
-**Always read and follow the canonical file in `ai-project/skills/`.** This redirect exists for tool discovery compatibility.
+**Always read and follow the canonical file in `ai/skills/`.** This redirect exists for tool discovery compatibility.

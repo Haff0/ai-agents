@@ -23,6 +23,12 @@
 - Không coi việc chưa chạy build/test là lỗi hay tự động là blocker của phần sửa code. Các điều kiện nghiệm thu cần thực thi vẫn phải được ghi là chưa xác minh.
 - Quy tắc này không thay thế các quy định riêng về đọc file, Git, worktree hoặc định dạng mã nguồn. Công cụ định dạng chỉ được chạy nếu không có bước build/test ngầm.
 
+## Quan hệ với task-workflow và worktree
+
+- Bước 5 (Verification) của skill `task-workflow` dùng đúng quy tắc này: mặc định kiểm bằng đọc mã nguồn; chỉ build/test/chạy lại ca lỗi khi người dùng đã yêu cầu rõ.
+- Khi được phép chạy, thực hiện trong worktree của task (`ai/rules/worktree.md`), không chạy ở checkout chính, và ghi lệnh cùng kết quả thật vào log task. Nếu mới tạo test project thì đặt theo L-002 (`Test/<repo>/<Tên>/`), nhưng việc tạo không đồng nghĩa với việc được chạy.
+- Phần trên đây không đổi nội dung quy tắc; chỉ làm rõ cách ba tài liệu cùng áp dụng.
+
 ## Báo cáo kết quả
 
 - Khi không chạy build/test, ghi: **"Đã kiểm tra bằng đọc mã nguồn; chưa chạy build/test."**

@@ -1,0 +1,12 @@
+{
+  "readableLineLength": false,
+  "showInlineTitle": true,
+  "strictLineBreaks": true,
+  "propertiesInDocument": "visible",
+  "foldHeading": true,
+  "foldIndent": true,
+  "showLineNumber": false,
+  "showIndentGuide": true,
+  "rightToLeft": false,
+  "tabSize": 5
+}

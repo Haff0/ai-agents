@@ -1,5 +1,5 @@
 # Plan 047: PreToolUse hook that audits every shell command Claude runs.
-# - appends one JSONL record per command to %LOCALAPPDATA%\AiKit\audit\YYYY-MM-DD.jsonl (override dir: AI_SHELL_AUDIT_DIR)
+# - appends one JSONL record per command to %LOCALAPPDATA%\AITool\audit\YYYY-MM-DD.jsonl (override dir: AI_SHELL_AUDIT_DIR)
 # - warns (never blocks) when the command matches a pattern in ai/rules/shell-policy.json
 # - secrets are masked before anything is written
 # Exit 0 always on the normal path; an internal failure exits 1 (non-blocking notice, the command still runs).
@@ -10,10 +10,10 @@ $script:RegexTimeout = [TimeSpan]::FromMilliseconds(200)
 
 function Get-AuditDir {
     if ($env:AI_SHELL_AUDIT_DIR) { return $env:AI_SHELL_AUDIT_DIR }
-    return (Join-Path $env:LOCALAPPDATA 'AiKit\audit')
+    return (Join-Path $env:LOCALAPPDATA 'AITool\audit')
 }
 
-# Ported from the application's SecretTextRules (`Known`, plan 022); keep the two in step.
+# Originally ported from the AI-Tool-Management app (SecretTextRules.cs `Known`, plan 022). That source is no longer in this repo, so this list is now the only copy; keep it in step with ai/tools/wezterm/tests/Test-ShellAuditHook.ps1.
 # Each entry: Id, Pattern, and whether the pattern has a named group `value` (only that group is masked).
 $script:SecretRules = @(
     @{ Id = 'private-key'; Value = $false; Pattern = '-----BEGIN [A-Z0-9 ]*PRIVATE KEY(?: BLOCK)?-----[\s\S]*?(?:-----END [A-Z0-9 ]*PRIVATE KEY(?: BLOCK)?-----|\z)' }

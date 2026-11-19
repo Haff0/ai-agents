@@ -1,0 +1,8 @@
+{
+  "dependencies": {
+    "opencode-ai": "^1.18.34"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "2.5.15"
+  }
+}

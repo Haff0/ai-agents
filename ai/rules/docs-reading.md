@@ -6,7 +6,8 @@
 
 - Start from `<docs-dir>/README.md` (index by question), then open only the file the task needs.
 - Prefer Grep with a `glob` and a narrow subfolder over reading files to find something. Read big files with `offset`/`limit`.
-- Do not read `<plans-dir>/done-verified/`, `<docs-dir>/temp/`, `<docs-dir>/archive/` or `<lessons-dir>/archive.md` unless the user asks; they are denied in `.claude/settings.json`. To read one on request, ask the user to lift the deny rule.
+- Do not read `<plans-dir>/done-verified/`, `<docs-dir>/temp/` or `<docs-dir>/archive/` unless the user asks; they are denied in `.claude/settings.json`. To read one on request, ask the user to lift the deny rule.
+- `<lessons-dir>/archive.md` is not denied: the daily `daily-lessons-distill` routine and `AGENTS.md` let the AI read and update it. Outside that routine, still read it only when the task needs it (it holds retired rules, not active ones).
 - Do not cat or Get-Content a documentation wildcard, and do not Grep the whole `<docs-dir>/` tree without a filter.
-- Enforced by `ai/hooks/doc-read-guard.ps1` (blocks files over 40 KB read whole, unfiltered Grep on docs roots, wildcard dumps). When it blocks, narrow the request instead of working around it.
-- For broad "where is X documented" questions, use the `Explore` subagent so only its conclusion enters the main context.
+- Enforced by the `permissions.deny` list in `.claude/settings.json`. The optional hook `ai/hooks/doc-read-guard.ps1` (blocks files over 40 KB read whole, unfiltered Grep on docs roots, wildcard dumps) is **not registered** in this workspace; register it under `PreToolUse` (`Read|Grep|PowerShell|Bash`) to enforce the rest. Without it, follow the points above yourself.
+- For broad "where is X documented" questions, use a narrow Grep. Use the `Explore` subagent only when the user has asked for subagents (`AGENTS.md`).

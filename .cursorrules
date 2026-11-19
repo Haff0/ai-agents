@@ -1,0 +1,22 @@
+# Workspace Specific Instructions
+
+## Git Workflow
+- **Membership** (repo Bitbucket `ecr-your-membership-api`): Nhánh làm việc chính (UAT) là `dev`.
+- **Ticketing** (repo Bitbucket `ecr-your-stock`): Nhánh làm việc chính (UAT) là `dev-generic-ticket`.
+- **Stock** (cũng là repo Bitbucket `ecr-your-stock`, checkout riêng): Nhánh làm việc chính (UAT) là `dev-generic-mobile`.
+- `Ticketing` và `Stock` dùng chung một remote nên chỉ phân biệt bằng thư mục; xem bảng nhánh dev từng repo trong `documentation/lessons/LESSONS.md` (L-005) và skill `git-conventions`.
+- **Prelive Branch**: Tên nhánh prelive có thể thay đổi theo từng thời điểm.
+
+## Rules
+1. Luôn kiểm tra xem đang ở đúng nhánh quy định của từng sub-project trước khi thực hiện các thay đổi mã nguồn hoặc commit.
+2. **Đối với yêu cầu check trên Prelive**: Tuyệt đối không tự ý giả định tên nhánh. Luôn luôn phải hỏi người dùng: "Bạn muốn tôi kiểm tra trên nhánh prelive cụ thể nào?" trước khi thực hiện.
+3. Nếu cần tạo nhánh mới, hãy tuân thủ format: `feature/{Mã-task}-Description` (đối với tính năng mới) hoặc `fixbug/{Mã-task}-Description` (đối với sửa lỗi).
+4. Ưu tiên sử dụng PowerShell cho các script hỗ trợ (như `fetch_jira.ps1`).
+5. Khi người dùng yêu cầu commit, luôn luôn kiểm tra và thực hiện checkout branch tương ứng theo format ở quy tắc 3 trước khi tiến hành commit.
+6. Khi thực hiện `git add`, hãy bỏ qua các file/thư mục sau: `agent`, các file liên quan đến `Antigravity`, `boapi.xml` và `appsettings.json`. Tuyệt đối không commit hoặc push các file này.
+7. Tránh việc chạy thêm hay validate lại các thay đổi code khi yêu cầu checkout và commit change. Chỉ thực hiện việc checkout và commit.
+8. **C# Coding Standards**: Tuân thủ nghiêm ngặt quy tắc tại `.agents/skills/csharp-coding-standards/SKILL.md`.
+    - PascalCase cho Methods/Properties, camelCase cho local vars, _camelCase cho private fields.
+    - Sử dụng Allman style cho braces (dấu ngoặc nhọn ở dòng mới).
+    - Sử dụng `async/await` và hậu tố `Async`.
+    - Logic tính chỗ ngồi: `Quantity * (PassengerType.Number ?? 1)`.

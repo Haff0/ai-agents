@@ -1,6 +1,6 @@
 ---
 name: plan-author
-description: Write or update a feature implementation plan in <plans-dir>/ and its required customer-value overview using the standard templates. Use when a new feature is requested or a plan's scope must change. Mermaid diagrams remain optional at the user's choice.
+description: Write or update a feature implementation plan in documentation/plans/ using the standard template, together with the Mermaid diagrams (documentation/diagram/ and documentation/diagram/code-flow/) that the implementation must follow. Use when a new feature is requested or a plan's scope must change.
 ---
 
 # Redirect

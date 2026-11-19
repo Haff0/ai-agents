@@ -32,7 +32,7 @@ Copy-Item $HOME\.wezterm.lua ai/tools/wezterm/personal/wezterm.lua -Force
 Copy-Item $env:LOCALAPPDATA\AiKit\panes\*.ps1 ai/tools/wezterm/personal/panes -Force
 ```
 
-Dòng `local repo = ...` ở đầu `wezterm.lua` trong repo dùng `AI_KIT_REPO` hoặc `~\source\repos\Haff0\AI-Tool-Management`; không để đường dẫn máy cụ thể trong bản commit.
+Dòng `local repo = ...` ở đầu `wezterm.lua` trong repo dùng `AI_KIT_REPO` hoặc `~\source\repos\Claude`; không để đường dẫn máy cụ thể trong bản commit.
 
 ## Nội dung
 

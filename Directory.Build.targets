@@ -1,0 +1,7 @@
+<Project>
+    <ItemGroup Condition="'$(MSBuildProjectName)' == 'Entities'">
+        <Compile Include="Migrations\**\*ModelSnapshot.cs" />
+        <None Include="Migrations\**\*.cs"
+              Exclude="Migrations\**\*ModelSnapshot.cs" />
+    </ItemGroup>
+</Project>

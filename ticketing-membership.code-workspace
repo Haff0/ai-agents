@@ -1,0 +1,25 @@
+{
+	"folders": [
+		{
+			"path": "."
+		},
+		{
+			"path": ".agents"
+		},
+		{
+			"path": "documentation"
+		},
+		{
+			"path": "Test"
+		},
+		{
+			"path": "worktree"
+		}
+	],
+	"settings": {
+		"csharp-dev-tools.solutionViewer.selectedWorkspaceSolutions": [
+			"Membership/BoApi/BoApi.sln"
+		],
+		"dotnet.defaultSolution": "Membership/BoApi/BoApi.sln"
+	}
+}

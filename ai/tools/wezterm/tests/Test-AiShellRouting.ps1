@@ -11,7 +11,7 @@ $env:AI_SHELL_AUDIT_DIR = Join-Path $tmp 'audit'
 $env:AI_SHELL_STATE = Join-Path $tmp 'state.json'
 $env:AI_SHELL_ROUTE = '1'
 $pwsh = (Get-Process -Id $PID).Path
-$wez = if ($env:AI_WEZTERM_EXE) { $env:AI_WEZTERM_EXE } else { Join-Path $env:ProgramFiles 'WezTerm\wezterm.exe' }
+$wez = if ($env:AI_WEZTERM_EXE) { $env:AI_WEZTERM_EXE } else { 'C:\Program Files\WezTerm\wezterm.exe' }
 
 $failures = 0
 function Assert($name, [bool]$ok, $detail = '') {

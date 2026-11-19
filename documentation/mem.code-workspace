@@ -1,0 +1,25 @@
+{
+	"folders": [
+		{
+			"path": "../Membership"
+		},
+		{
+			"path": "../Script"
+		},
+		{
+			"path": "../Sql"
+		},
+		{
+			"path": "../Test/membership"
+		},
+		{
+			"path": "../.claude"
+		},
+		{
+			"path": "../ai"
+		},
+		{
+			"path": "../worktree/wt-Membership/YS-12552-membership"
+		}
+	]
+}

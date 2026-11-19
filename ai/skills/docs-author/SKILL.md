@@ -1,6 +1,6 @@
 ---
 name: docs-author
-description: Write, restructure or reorganize technical documentation (docs index, flow pages, runbooks, reference pages, ADR-style decisions) organized by reader questions instead of by file. Use when the user asks to write, rewrite, split, merge, move or improve docs, build a docs index/README, or review documentation quality. Follows the project's own docs layout when ai/project.json defines docsLayout.
+description: Write, restructure or reorganize technical documentation (docs index, flow pages, runbooks, reference pages, ADR-style decisions) organized by reader questions instead of by file. Use when the user asks to write, rewrite, split, merge, move or improve docs, build a docs index/README, or review documentation quality. Maps the generic playbook onto this repo's existing docs layout.
 ---
 
 # Docs Author
@@ -16,12 +16,29 @@ The full method is in [references/AI_DOCUMENTATION_PLAYBOOK.md](references/AI_DO
 4. **Write or restructure** (playbook step C). Keep mandatory warnings and required steps visible; never hide them in collapsible sections.
 5. **Verify** (playbook step D and the checklist in section 6): every relative link and anchor resolves, diagram syntax renders, before/after comparison shows no lost content.
 
+## Mapping to this repo
+Paths are relative to the docs root, `documentation/` (formerly `docs/`). If the docs root moves again, update this table in the same change.
 
-## Project layout
-Where the docs live, which rules override the generic playbook and how playbook concepts map to this project is project-specific. Read `docsLayout` in [ai/project.json](../../project.json) (a file path; skip this step when the key is absent) and follow it before writing. Without it, use the playbook as is and ask the user where the docs root is.
+| Playbook concept | Where it lives here |
+|---|---|
+| Entry point / index by task | `README.md` at the docs root |
+| Overview, "what does the system do" | `feature/README.md` |
+| Flow page (workflow) | `diagram/NN-*.md` (business/runtime), `diagram/code-flow/NN-*.md` (function-level) |
+| Reference (API, config, per-feature contract) | topic files at the docs root (`api-contract.md`, `sandbox.md`, ...), `openapi/v1.json` |
+| How-to / runbook | `runbook/` |
+| Tutorial / first run | `local-deployment/` |
+| Decision record (ADR) | the plan's "Nhật ký thay đổi" section in `plans/`; create a separate decision folder only for a decision that belongs to no plan |
+| Plans, per-task logs, lessons | `plans/`, `plan-tasks/`, `lessons/` (follow `plan-author` / `plan-task`; do not restructure) |
 
-## Git
-Everything this skill writes under `<docs-dir>/` stays on `main` and is committed and pushed to `origin/main` in the same task, as `ai/rules/worktree.md` requires: never leave such files only in a worktree/branch, uncommitted or unpushed. Stage only the files you changed, never `git add -A`; report the commit hash and push result.
+## Repo rules that override the generic playbook
+- **Diagrams:** Mermaid source only, using the dark-background colour standard in `diagram/README-mermaid-style.md`. Add new diagrams to the index rows in `diagram/README.md` (and `diagram/code-flow/README.md`), with the plan id.
+- **Integrated labels + signaling (playbook Recipe 6):** every Mermaid block anywhere in `documentation/` follows section 10 of `diagram/README-mermaid-style.md`: action/data labels on arrows between components, meaning never carried by colour alone, the main path emphasised by line width (not by a new colour, because Có/Không keep green/red), secondary paths dashed, and a `> **Đường:**` legend line under the diagram. Apply it to every diagram you create or edit; retrofit untouched diagrams only when asked. Reference example: `diagram/01-workrequest-lifecycle.md`.
+- **Text that must stand out** follows the same method: a labelled callout next to the item it qualifies, rare, never colour or bold alone. For plans the exact callouts are in "Nhấn mạnh trong plan" in `plans/README.md` (reference example: `plans/009-web-dashboard.md`, sections 5 and 6); in other pages reuse the same callout labels.
+- **Do not renumber** plans or diagrams, and do not move plan files: `CLAUDE.md`, skills and task logs reference those paths. Moving the docs root is a separate, user-requested change that must update all references (code, tests, scripts, skills, agent entry files); historical task logs and `lessons/corrections.log.md` keep their old paths.
+- **Language:** documentation pages are Vietnamese like the existing docs; `SKILL.md` files are English.
+- **Evidence:** do not invent architecture, benchmarks or service relationships. State facts only when traceable to code, config, a plan or a test; otherwise write `Chưa xác minh`.
+- **Technical contracts** (API, config) keep a single source; other pages link to it instead of copying.
+- Do not use subagents unless the user asks (see `AGENTS.md`).
 
 ## Output
-Report in this order: problems found -> method chosen -> files created or changed (with commit hash and push result) -> what was preserved unchanged -> what is unverified or assumed.
+Report in this order: problems found -> method chosen -> files created or changed -> what was preserved unchanged -> what is unverified or assumed.

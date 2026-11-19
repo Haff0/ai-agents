@@ -1,0 +1,10 @@
+{
+  "theme": "obsidian",
+  "accentColor": "",
+  "cssTheme": "Crestfall",
+  "interfaceFontFamily": "Lucida Sans Unicode",
+  "baseFontSizeAction": true,
+  "enabledCssSnippets": [
+    "obsidian-mermaid-dark"
+  ]
+}

@@ -79,7 +79,7 @@ Report the output of each.
     & $show -Date all -Dir $env:AI_SHELL_AUDIT_DIR
 }
 finally {
-    if ($pane) { & (Join-Path $env:ProgramFiles 'WezTerm\wezterm.exe') cli kill-pane --pane-id $pane.pane_id 2>$null }
+    if ($pane) { & 'C:\Program Files\WezTerm\wezterm.exe' cli kill-pane --pane-id $pane.pane_id 2>$null }
     if ($failures -eq 0) { Remove-Item $tmp -Recurse -Force -ErrorAction SilentlyContinue } else { Write-Host "Kept $tmp for inspection" }
 }
 if ($failures) { Write-Host "$failures failure(s)"; exit 1 }

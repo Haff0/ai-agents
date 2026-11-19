@@ -1,0 +1,12 @@
+<Project>
+	<PropertyGroup>
+		<SuppressImplicitGitSourceLink>true</SuppressImplicitGitSourceLink>
+		<!--<TreatWarningsAsErrors>true</TreatWarningsAsErrors>-->
+	</PropertyGroup>
+	<PropertyGroup Condition="'$(MSBuildProjectName)' == 'Entities'">
+		<DefaultItemExcludes>
+			$(DefaultItemExcludes);
+			Migrations\**\*.cs
+		</DefaultItemExcludes>
+	</PropertyGroup>
+</Project>

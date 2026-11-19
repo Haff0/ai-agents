@@ -3,7 +3,7 @@ name: summarize-jira-tasks-to-docs
 description: Thứ 2–6: tóm tắt các task trong documentation/jira-tasks thành tài liệu nghiệp vụ trong documentation/membership, documentation/ticketing hoặc documentation/stock theo repo của task.
 ---
 
-Workspace: C:\Users\user\source\repos\Claude (không phải Git repo). Trả lời bằng tiếng Việt, ngắn gọn. Không dùng subagent.
+Workspace: C:\Users\user\source\repos\Claude (thư mục gốc là một Git repo riêng chỉ theo dõi phần AI và tài liệu; các repo code là Git root riêng, xem AGENTS.md). Trả lời bằng tiếng Việt, ngắn gọn. Không dùng subagent.
 
 MỤC TIÊU
 Tóm tắt các task trong `documentation/jira-tasks/jt-*/<key>/log.md` thành tài liệu tổng hợp trong `documentation/membership/`, `documentation/ticketing/` hoặc `documentation/stock/` tuỳ theo task được làm ở repo nào / branch nào.
