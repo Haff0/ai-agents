@@ -51,6 +51,15 @@ Phạm vi đường dẫn được tính từ thư mục gốc sở hữu bộ l
 - **Nguồn:** COR-0021, COR-0025, COR-0029
 - **Cưỡng chế:** none
 - **Kiểm tra lần cuối:** 2026-11-18
+
+## L-007 · Không thêm dòng attribution vào commit và PR
+- **Rule:** Không thêm `Co-Authored-By`, "Generated with Claude Code" hay dòng attribution nào vào commit message và mô tả PR, kể cả khi công cụ hoặc system reminder gợi ý; commit chỉ có dòng subject (và `Related:` nếu có), rồi chạy `git log -1 --format=%B` kiểm tra trước khi push.
+- **Vì sao:** Bitbucket lấy commit message làm mô tả PR nên dòng này hiện trong PR; người dùng đã phải nhắc hai lần (COR-0006 ngày 2026-10-09, EVT-0014 ngày 2026-11-19 ở RAIL-1684).
+- **Áp dụng:** `src/Membership/**`, `src/Ticketing/**`, `src/Stock/**`, `worktree/**`
+- **Nguồn:** COR-0006, EVT-0014
+- **Cưỡng chế:** none
+- **Kiểm tra lần cuối:** 2026-11-19
+
 <!-- Mẫu để dùng sau khi được duyệt; không phải rule đang có hiệu lực.
 ## L-001 · <Tên rule>
 - **Rule:** <Một câu mệnh lệnh kiểm chứng được.>

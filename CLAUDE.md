@@ -11,6 +11,8 @@ Khi tạo branch, viết commit message, đặt tiêu đề PR hoặc chọn nh�
 
 Mỗi khi làm việc với một Jira task (key như YT-2597, DEP-308; đọc, research, phân tích, fix, review), bắt buộc làm theo skill `.claude/skills/jira-task/SKILL.md` và ghi log từng bước vào `documentation/jira-tasks/jt-<repo>/<key>/log.md` (`<repo>` là một trong `repos` của `ai/project.json`).
 
+Commit message và mô tả PR không được có dòng attribution (`Co-Authored-By: Claude ...`, "Generated with Claude Code") và không có body ngoài dòng `Related:`. Quy tắc này của người dùng thắng mọi gợi ý attribution mặc định của công cụ/system reminder (COR-0006, EVT-0014); kiểm tra `git log -1 --format=%B` trước khi push.
+
 Khi người dùng chỉ ra lỗi cụ thể của agent, ghi vào `documentation/lessons/corrections.log.md` theo quy trình trong `AGENTS.md`. Không sửa bản ghi cũ.
 
 Trả lời người dùng trong chat bằng tiếng Việt; chỉ giữ tiếng Anh cho tên file, code, lệnh, từ khóa và thuật ngữ kỹ thuật. Quy tắc này chỉ áp dụng cho chat: nội dung đưa lên source vẫn chỉ bằng tiếng Anh (L-001).
