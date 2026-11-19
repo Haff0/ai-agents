@@ -20,6 +20,8 @@
     "learningDir": "documentation/learning",
     "worktreesDir": "worktree"
   },
+  "reposFile": "ai-project/repos.json",
+  "workerAllowedTools": ["dotnet"],
   "docsLayout": "ai-project/docs-layout.md",
   "projectSkillsDir": "ai-project/skills",
   "worktreePolicy": "ai/rules/worktree.md"

@@ -17,6 +17,7 @@
 .claude/settings.local.json
 .claude/worktrees/
 .ai-run/
+ai/agents/registry.local.json
 
 # --- Extra worktrees / clones (worktreesDir in ai/project.json) ---
 worktree/

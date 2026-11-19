@@ -1,0 +1,73 @@
+{
+  "$schema": "./registry.schema.json",
+  "description": "Example of registry.local.json for a machine that has claude (paid), claude-work, claude-agent, codex (free), codex-work, codex-agent. Copy to registry.local.json (git-ignored) and edit. ASSUMPTIONS to correct: which account is paid/free, the daily caps, and what each name is for. A name that exists in registry.json (claude, codex) overrides single fields; a new name adds a target (extends copies another and resets tier to unknown). Nothing here was verified on a real machine.",
+  "version": 1,
+  "targets": {
+    "claude": {
+      "roles": [
+        "interactive",
+        "deep"
+      ],
+      "notes": "Paid account: keep its quota for the main interactive work and hard reasoning. Other AIs should rarely delegate to it."
+    },
+    "codex": {
+      "roles": [
+        "review"
+      ],
+      "env": {
+        "CODEX_HOME": "<home>/.codex"
+      },
+      "notes": "Free account. CODEX_HOME is an assumed variable name: check the Codex CLI docs."
+    },
+    "claude-work": {
+      "extends": "claude",
+      "command": "claude-work",
+      "tier": "free",
+      "dailyCalls": 10,
+      "roles": [
+        "overflow"
+      ]
+    },
+    "claude-agent": {
+      "extends": "claude",
+      "command": "claude-agent",
+      "tier": "free",
+      "dailyCalls": 20,
+      "roles": [
+        "background"
+      ]
+    },
+    "codex-work": {
+      "extends": "codex",
+      "command": "codex-work",
+      "tier": "free",
+      "dailyCalls": 30
+    },
+    "codex-agent": {
+      "extends": "codex",
+      "command": "codex-agent",
+      "tier": "free",
+      "dailyCalls": 30
+    }
+  },
+  "routes": {
+    "review": [
+      "codex",
+      "codex-work",
+      "codex-agent",
+      "claude-agent",
+      "claude-work",
+      "claude"
+    ],
+    "read-large": [
+      "codex",
+      "codex-work",
+      "codex-agent",
+      "claude-agent",
+      "claude"
+    ],
+    "deep": [
+      "claude"
+    ]
+  }
+}

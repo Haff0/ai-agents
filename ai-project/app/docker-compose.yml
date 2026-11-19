@@ -1,0 +1,324 @@
+services:
+  hrm-api:
+    build:
+      context: .
+      dockerfile: src/Hrm.Api/Dockerfile
+    container_name: hrm-api
+    environment:
+      - ASPNETCORE_ENVIRONMENT=${ASPNETCORE_ENVIRONMENT}
+      - Auth__ApiKeys__1__Name=metrics-reader
+      - Auth__ApiKeys__1__KeyHash=${METRICS_API_KEY_HASH:-}
+      - Auth__ApiKeys__1__Scopes__0=metrics:read
+      - ConnectionStrings__Default=${CONNECTIONSTRINGS__DEFAULT}
+      - Cost__Enabled=${COST_ENABLED:-true}
+      - Cost__FallbackEstimateUsd=${COST_FALLBACK_ESTIMATE_USD:-0.50}
+      - Cost__CountEstimateWhenCostUnknown=${COST_COUNT_ESTIMATE_WHEN_UNKNOWN:-true}
+      - Cost__Budgets__PerRequestUsd=${COST_PER_REQUEST_USD:-}
+      - Cost__Budgets__PerPlanUsd=${COST_PER_PLAN_USD:-}
+      - Cost__Budgets__PerDayUsd=${COST_PER_DAY_USD:-}
+      - Cost__Budgets__PerMonthUsd=${COST_PER_MONTH_USD:-}
+      - Cost__Budgets__MaxRunsPerRequest=${COST_MAX_RUNS_PER_REQUEST:-}
+      - Cost__Budgets__MaxRunsPerDay=${COST_MAX_RUNS_PER_DAY:-}
+      - Pricing__Billing__claude=${CLAUDE_BILLING:-PerToken}
+      - Pricing__Billing__codex=${CODEX_BILLING:-PerToken}
+      - Pricing__Billing__gemini=${GEMINI_BILLING:-PerToken}
+      - Observability__OtlpEnabled=${OBSERVABILITY_OTLP_ENABLED:-false}
+      - OTEL_EXPORTER_OTLP_ENDPOINT=${OTEL_EXPORTER_OTLP_ENDPOINT:-http://localhost:4317}
+      - OTEL_EXPORTER_OTLP_PROTOCOL=${OTEL_EXPORTER_OTLP_PROTOCOL:-grpc}
+      - OTEL_EXPORTER_OTLP_HEADERS=${OTEL_EXPORTER_OTLP_HEADERS:-}
+      - Redis__Host=${REDIS__HOST}
+      - Rabbit__Host=${RABBIT__HOST}
+      - Rabbit__User=${RABBIT__USER}
+      - Rabbit__Pass=${RABBIT__PASS}
+      - Rabbit__Exchange=${RABBIT__EXCHANGE}
+      - AI__Provider=${AI__PROVIDER}
+      - AI__Model=${AI__MODEL}
+      - OPENAI_API_KEY=${OPENAI_API_KEY}
+      - GEMINI_API_KEY=${GEMINI_API_KEY}
+      # Thông báo/webhook gửi ra ngoài (plan 020, xem documentation/integrations/notifications.md). Khoá mã hoá URL/secret khi lưu DB:
+      # base64 của 32 byte (`openssl rand -base64 32`); để trống = không tạo được subscription. Phải GIỐNG hrm-worker.
+      - RunDiagnostics__Enabled=${RUN_DIAGNOSTICS_ENABLED:-false}
+      - RunDiagnostics__CapturePrompt=${RUN_DIAGNOSTICS_CAPTURE_PROMPT:-true}
+      - RunDiagnostics__RootPath=/var/hrm/artifacts
+      - Notifications__SecretKey=${NOTIFICATIONS_SECRET_KEY:-}
+      - Notifications__PublicBaseUrl=${NOTIFICATIONS_PUBLIC_BASE_URL:-}
+      # Readiness theo phụ thuộc (plan 018): thời hạn mỗi check; Qdrant chỉ làm /health/ready đỏ khi đặt true.
+      - Health__CheckTimeoutSeconds=${HEALTH_CHECK_TIMEOUT_SECONDS:-3}
+      - Health__RequireQdrant=${HEALTH_REQUIRE_QDRANT:-false}
+      # Dashboard health đọc trạng thái Worker qua cổng /health của hrm-worker (xem Worker__HealthUrl của hrm-worker).
+      - Worker__HealthEndpoint=http://hrm-worker:9465/health
+    volumes:
+      - run_artifacts:/var/hrm/artifacts:ro
+    depends_on:
+      hrm-migrate:
+        condition: service_completed_successfully
+      postgres:
+        condition: service_started
+      redis:
+        condition: service_started
+      rabbitmq:
+        condition: service_started
+    ports:
+      - "${HRM_API_HTTP_PORT}:8080"
+    # Image aspnet không có curl/wget: gọi /health/ready bằng bash + /dev/tcp (chỉ cần bash, head, grep có sẵn trong image).
+    # `unhealthy` ở đây nghĩa là một phụ thuộc bắt buộc (Postgres/RabbitMQ) đang lỗi hoặc treo: xem `curl :PORT/health/ready`.
+    healthcheck:
+      test: [ "CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8080 && printf 'GET /health/ready HTTP/1.0\\r\\n\\r\\n' >&3 && head -n 1 <&3 | grep -q ' 200 '" ]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+    networks:
+      - hrm-net
+
+  # Web dashboard Angular (plan 009): nginx phục vụ SPA và chuyển tiếp /api tới hrm-api cùng origin (không cần CORS).
+  hrm-web:
+    build:
+      context: .
+      dockerfile: web/Dockerfile
+    container_name: hrm-web
+    environment:
+      - HRM_API_UPSTREAM=http://hrm-api:8080
+    depends_on:
+      hrm-api:
+        condition: service_started
+    ports:
+      - "${HRM_WEB_HTTP_PORT:-8088}:8080"
+    networks:
+      - hrm-net
+
+  hrm-worker:
+    build:
+      context: .
+      dockerfile: src/Hrm.Worker/Dockerfile
+      # Ghim phiên bản AI CLI và tắt CLI không dùng (plan 017). Mặc định lấy từ Dockerfile.
+      args:
+        INSTALL_CLAUDE: ${INSTALL_CLAUDE:-true}
+        INSTALL_CODEX: ${INSTALL_CODEX:-true}
+        INSTALL_GEMINI: ${INSTALL_GEMINI:-true}
+    # Không đặt container_name để mở rộng được: `docker compose up -d --scale hrm-worker=3` (plan 013).
+    # Cho Worker đủ thời gian tắt êm (SIGTERM → chờ run đang chạy) trước khi Docker SIGKILL; phải lớn hơn Worker__ShutdownGraceSeconds.
+    stop_grace_period: 3m
+    # Dọn process mồ côi do AI CLI sinh ra (dotnet làm PID 1 không tự reap).
+    init: true
+    environment:
+      - ConnectionStrings__Default=${CONNECTIONSTRINGS__DEFAULT}
+      - Cost__Enabled=${COST_ENABLED:-true}
+      - Cost__FallbackEstimateUsd=${COST_FALLBACK_ESTIMATE_USD:-0.50}
+      - Cost__CountEstimateWhenCostUnknown=${COST_COUNT_ESTIMATE_WHEN_UNKNOWN:-true}
+      - Cost__Budgets__PerRequestUsd=${COST_PER_REQUEST_USD:-}
+      - Cost__Budgets__PerPlanUsd=${COST_PER_PLAN_USD:-}
+      - Cost__Budgets__PerDayUsd=${COST_PER_DAY_USD:-}
+      - Cost__Budgets__PerMonthUsd=${COST_PER_MONTH_USD:-}
+      - Cost__Budgets__MaxRunsPerRequest=${COST_MAX_RUNS_PER_REQUEST:-}
+      - Cost__Budgets__MaxRunsPerDay=${COST_MAX_RUNS_PER_DAY:-}
+      - Pricing__Billing__claude=${CLAUDE_BILLING:-PerToken}
+      - Pricing__Billing__codex=${CODEX_BILLING:-PerToken}
+      - Pricing__Billing__gemini=${GEMINI_BILLING:-PerToken}
+      - Observability__OtlpEnabled=${OBSERVABILITY_OTLP_ENABLED:-false}
+      - OTEL_EXPORTER_OTLP_ENDPOINT=${OTEL_EXPORTER_OTLP_ENDPOINT:-http://localhost:4317}
+      - OTEL_EXPORTER_OTLP_PROTOCOL=${OTEL_EXPORTER_OTLP_PROTOCOL:-grpc}
+      - OTEL_EXPORTER_OTLP_HEADERS=${OTEL_EXPORTER_OTLP_HEADERS:-}
+      - Redis__Host=${REDIS__HOST}
+      - Rabbit__Host=${RABBIT__HOST}
+      - Rabbit__User=${RABBIT__USER}
+      - Rabbit__Pass=${RABBIT__PASS}
+      - Rabbit__Exchange=${RABBIT__EXCHANGE}
+      # Số run đồng thời trong MỘT Worker (cũng là prefetch). Mỗi run có workspace riêng.
+      - Worker__MaxConcurrentRuns=${WORKER__MAX_CONCURRENT_RUNS:-1}
+      - Worker__ShutdownGraceSeconds=${WORKER__SHUTDOWN_GRACE_SECONDS:-120}
+      - Worker__LeaseSeconds=${WORKER__LEASE_SECONDS:-60}
+      # Cổng /health của Worker (dashboard của API gọi sang); nghe mọi interface trong mạng compose, không publish ra host.
+      - Worker__HealthUrl=http://+:9465/
+      # Cổng /health của Worker (dashboard của API gọi sang); nghe mọi interface trong mạng compose, không publish ra host.
+      - Worker__HealthUrl=http://+:9465/
+      - AI__Provider=${AI__PROVIDER}
+      - AI__Model=${AI__MODEL}
+      # Workspace cache/janitor limits (034); active workspaces are never evicted.
+      - Workspace__RootPath=/workspaces
+      - Workspace__RetentionHours=${WORKSPACE_RETENTION_HOURS:-24}
+      - Workspace__OrphanGraceMinutes=${WORKSPACE_ORPHAN_GRACE_MINUTES:-60}
+      - Workspace__MaxReposBytes=${WORKSPACE_MAX_REPOS_BYTES:-21474836480}
+      - Workspace__MaxRunsBytes=${WORKSPACE_MAX_RUNS_BYTES:-10737418240}
+      - Workspace__Clone__Strategy=${WORKSPACE_CLONE_STRATEGY:-Partial}
+      # Vòng đời dữ liệu (plan 018, xem documentation/operations/data-retention.md): số ngày giữ, 0 = giữ vĩnh viễn. Lần đầu áp lên DB đã có
+      # dữ liệu cũ nên đặt RETENTION_DRY_RUN=true một chu kỳ, đọc log "Retention DRY-RUN", rồi mới tắt.
+      - Retention__Enabled=${RETENTION_ENABLED:-true}
+      - Retention__DryRun=${RETENTION_DRY_RUN:-false}
+      - Retention__RunLogDays=${RETENTION_RUN_LOG_DAYS:-30}
+      - Retention__CompletedRequestDays=${RETENTION_COMPLETED_REQUEST_DAYS:-180}
+      - Retention__HardDeleteDays=${RETENTION_HARD_DELETE_DAYS:-365}
+      - Retention__ArtifactDays=${RETENTION_ARTIFACT_DAYS:-30}
+      # Cô lập thực thi CLI (plan 012, xem documentation/security/sandbox.md). Stack compose này là dev/local: container Worker là lớp cô lập
+      # duy nhất nên mặc định cho phép NoSandbox ở môi trường Development (cảnh báo to mỗi run). Production: đặt
+      # DOTNET_ENVIRONMENT=Production (Worker từ chối khởi động nếu không có sandbox thật) và SANDBOX_BACKEND=Docker.
+      - DOTNET_ENVIRONMENT=${DOTNET_ENVIRONMENT:-Development}
+      - Sandbox__Backend=${SANDBOX_BACKEND:-Auto}
+      - Sandbox__AllowNoSandbox=${SANDBOX_ALLOW_NO_SANDBOX:-true}
+      # Xác thực AI CLI bằng secret qua env (không ghi vào image/log). Để trống = CLI đó không có khóa.
+      # Claude Code: dùng ANTHROPIC_API_KEY hoặc CLAUDE_CODE_OAUTH_TOKEN (token từ `claude setup-token`).
+      - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY:-}
+      - CLAUDE_CODE_OAUTH_TOKEN=${CLAUDE_CODE_OAUTH_TOKEN:-}
+      - OPENAI_API_KEY=${OPENAI_API_KEY}
+      - GEMINI_API_KEY=${GEMINI_API_KEY}
+      # Planner (plan 041): bat buoc, khong co provider mac dinh. Worker dung khi thieu/sai cau hinh nay.
+      # Kind=Cli chay qua AI CLI trong image; Kind=Http goi thang API (Provider: gemini | openai | openai-compatible | anthropic | ollama).
+      - Agents__Planner__Connection=planner
+      - AiConnections__planner__Kind=${PLANNER_KIND:-Cli}
+      - AiConnections__planner__Cli=${PLANNER_CLI:-codex}
+      - AiConnections__planner__Provider=${PLANNER_PROVIDER:-}
+      - AiConnections__planner__Model=${PLANNER_MODEL:-gpt-5.1}
+      - AiConnections__planner__BaseUrl=${PLANNER_BASE_URL:-}
+      - AiConnections__planner__ApiKeyEnv=${PLANNER_API_KEY_ENV:-}
+      # Gửi thông báo/webhook ra ngoài (plan 020): Worker giải mã URL/secret nên PHẢI dùng cùng khoá với hrm-api.
+      - RunDiagnostics__Enabled=${RUN_DIAGNOSTICS_ENABLED:-false}
+      - RunDiagnostics__CapturePrompt=${RUN_DIAGNOSTICS_CAPTURE_PROMPT:-true}
+      - RunDiagnostics__RootPath=/var/hrm/artifacts
+      - Notifications__SecretKey=${NOTIFICATIONS_SECRET_KEY:-}
+      - Notifications__PublicBaseUrl=${NOTIFICATIONS_PUBLIC_BASE_URL:-}
+    volumes:
+      - workspaces:/workspaces
+      - run_artifacts:/var/hrm/artifacts
+    depends_on:
+      hrm-migrate:
+        condition: service_completed_successfully
+      postgres:
+        condition: service_started
+      redis:
+        condition: service_started
+      rabbitmq:
+        condition: service_started
+    networks:
+      - hrm-net
+
+  # Job một lần áp EF migration (migration bundle) lên Postgres rồi thoát; Api/Worker chỉ lên sau khi nó xong
+  # (service_completed_successfully). Chạy lại lần 2 là no-op. Không bao giờ để Api/Worker tự migrate ở prod.
+  hrm-migrate:
+    build:
+      context: .
+      dockerfile: src/Hrm.Infrastructure/Dockerfile.migrate
+    container_name: hrm-migrate
+    environment:
+      - ConnectionStrings__Default=${CONNECTIONSTRINGS__DEFAULT}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
+    networks:
+      - hrm-net
+
+  postgres:
+    image: postgres:16
+    container_name: postgres
+    environment:
+      - POSTGRES_USER=${POSTGRES_USER}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
+      - POSTGRES_DB=${POSTGRES_DB}
+    ports:
+      - "${POSTGRES_PORT}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}" ]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - hrm-net
+
+  redis:
+    image: redis:7
+    container_name: redis
+    command: [ "redis-server", "--appendonly", "yes" ]
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: [ "CMD", "redis-cli", "ping" ]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    networks:
+      - hrm-net
+
+  rabbitmq:
+    image: rabbitmq:3-management
+    container_name: rabbitmq
+    # User "guest" của RabbitMQ chỉ đăng nhập được từ localhost: API/Worker chạy trong container khác.
+    # Dùng cùng thông tin xác thực với Rabbit__User/Rabbit__Pass của API/Worker.
+    environment:
+      - RABBITMQ_DEFAULT_USER=${RABBIT__USER}
+      - RABBITMQ_DEFAULT_PASS=${RABBIT__PASS}
+    ports:
+      - "${RABBIT_PORT}:5672"
+      - "${RABBIT_UI_PORT}:15672"
+    healthcheck:
+      test: [ "CMD", "rabbitmq-diagnostics", "-q", "ping" ]
+      interval: 15s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+    networks:
+      - hrm-net
+
+  # minio:
+  #   image: quay.io/minio/minio:latest
+  #   container_name: minio
+  #   command: [ "server", "/data", "--console-address", ":9001" ]
+  #   environment:
+  #     - MINIO_ROOT_USER=${MINIO_ROOT_USER}
+  #     - MINIO_ROOT_PASSWORD=${MINIO_ROOT_PASSWORD}
+  #   ports:
+  #     - "${MINIO_PORT}:9000"
+  #     - "${MINIO_CONSOLE_PORT}:9001"
+  #   volumes:
+  #     - minio_data:/data
+  #   networks:
+  #     - hrm-net
+
+  # --- Vận hành (plan 018, profile `ops`): không chạy khi `docker compose up` thường ---
+  # Hộp công cụ Postgres (pg_dump/pg_restore/psql cùng phiên bản server) dùng bởi scripts/backup-postgres.ps1 và
+  # scripts/restore-postgres.ps1 với -Compose. Ví dụ tay:
+  #   docker compose --profile ops run --rm hrm-pgtools pg_dump -Fc -h postgres -U <user> -d <db> -f /backups/tay.dump
+  # Bản sao lưu ghi vào thư mục máy chủ ${BACKUP_DIR:-./backups} (đã được .gitignore). Hướng dẫn: documentation/operations/backup-restore.md.
+  hrm-pgtools:
+    profiles: [ "ops" ]
+    image: postgres:16
+    # Mặc định image sẽ khởi động một Postgres server mới (rỗng): đổi thành lệnh vô hại để `up --profile ops` không làm vậy.
+    command: [ "pg_dump", "--version" ]
+    environment:
+      - PGHOST=postgres
+      - PGPORT=5432
+      - PGUSER=${POSTGRES_USER}
+      - PGPASSWORD=${POSTGRES_PASSWORD}
+      - PGDATABASE=${POSTGRES_DB}
+    volumes:
+      - ${BACKUP_DIR:-./backups}:/backups
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - hrm-net
+
+  # --- Optional: local LLM for dev/offline ---
+  # ollama:
+  #   image: ollama/ollama:latest
+  #   container_name: ollama
+  #   ports:
+  #     - "${OLLAMA_PORT}:11434"
+  #   volumes:
+  #     - ollama_data:/root/.ollama
+  #   networks:
+  #     - hrm-net
+
+networks:
+  hrm-net:
+    driver: bridge
+
+volumes:
+  run_artifacts: # Private run evidence; never mounted in AI sandboxes.
+  postgres_data:
+  redis_data:
+  minio_data: # ollama_data:
+  workspaces: # worktree git của từng run (plan 017), thuộc user hrm (uid 10001)

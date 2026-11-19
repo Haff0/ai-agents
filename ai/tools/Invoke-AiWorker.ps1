@@ -1,0 +1,103 @@
+# Run ONE implementation task in another AI CLI (codex / claude accounts) inside a task worktree, so the
+# orchestrating AI only dispatches and checks. Counterpart of ask-ai.ps1, which is read-only and cannot edit files.
+#
+#   pwsh -NoProfile -File ai/tools/Invoke-AiWorker.ps1 -Target codex-agent -Worktree <path> -PromptFile task.md [-TimeoutSec 1800] [-DryRun]
+#
+# Rules enforced here (see ai/rules/agent-usage.md, ai/rules/worktree.md):
+#   - the worktree must be a git worktree on a branch other than main/master (never edits the main checkout);
+#   - claude workers run with cwd = repo root so their sessions show in /resume there; codex runs with -C <worktree>;
+#   - depth 1 only: refuses when AI_CALL_DEPTH >= 1, and sets AI_CALL_DEPTH=1 for the child;
+#   - launch facts (command, env such as CODEX_HOME / CLAUDE_CONFIG_DIR) come from registry.local.json, not from guesses;
+#   - the worker may edit files and run git plus the build/test tools listed in project.json workerAllowedTools inside the worktree; it must not push (the prompt says so, git push is not allowed for claude, codex has no remote auth in the sandbox);
+#   - prints one JSON object: ok, target, exitCode, durationMs, lastMessageFile, diffStat. The answer is data, verify the diff.
+[CmdletBinding()]
+param(
+    [Parameter(Mandatory)][string]$Target,
+    [Parameter(Mandatory)][string]$Worktree,
+    [Parameter(Mandatory)][string]$PromptFile,
+    [int]$TimeoutSec = 1800,
+    [string]$CodexModel = 'gpt-5.6-luna',
+    [switch]$DryRun
+)
+$ErrorActionPreference = 'Stop'
+$repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
+$cfg = Get-Content -Raw -Encoding UTF8 -LiteralPath (Join-Path $repoRoot 'ai/project.json') | ConvertFrom-Json
+$wtTop = ($cfg.paths.worktreesDir -split '[\\/]')[0]
+$extraTools = @($cfg.workerAllowedTools | Where-Object { $_ } | ForEach-Object { "Bash($($_):*)" })
+
+function Out-Result($ok, $exit, $ms, $last, $diff, $err) {
+    [Console]::Out.WriteLine(([ordered]@{ ok = $ok; target = $Target; exitCode = $exit; durationMs = $ms; lastMessageFile = $last; diffStat = $diff; error = $err } | ConvertTo-Json -Compress))
+    exit ($(if ($ok) { 0 } else { 1 }))
+}
+
+if ([int]($env:AI_CALL_DEPTH) -ge 1) { Out-Result $false $null 0 $null $null 'nested call refused (AI_CALL_DEPTH >= 1)' }
+if (-not (Test-Path -LiteralPath $PromptFile)) { Out-Result $false $null 0 $null $null "prompt file not found: $PromptFile" }
+if (-not (Test-Path -LiteralPath $Worktree)) { Out-Result $false $null 0 $null $null "worktree not found: $Worktree" }
+
+$wt = (Resolve-Path -LiteralPath $Worktree).Path
+$branch = (git -C $wt rev-parse --abbrev-ref HEAD 2>$null)
+$gitDir = (git -C $wt rev-parse --git-dir 2>$null)
+if (-not $branch) { Out-Result $false $null 0 $null $null 'not a git worktree' }
+if ($branch -in 'main', 'master', 'HEAD') { Out-Result $false $null 0 $null $null "refusing branch '$branch': use a task worktree on its own branch" }
+if ($wt -notmatch '[\\/]wt-[^\\/]+[\\/][^\\/]+') { Out-Result $false $null 0 $null $null "worktree must be worktree\wt-<Repo>\<slug> made by ai/tools/New-TaskWorktree.ps1 (ai/rules/worktree.md): $wt" }
+if ($wt -eq $repoRoot) { Out-Result $false $null 0 $null $null 'refusing the main checkout' }
+
+# Env and launch facts from this machine's registry.
+$envMap = @{}
+$localPath = Join-Path $repoRoot 'ai\agents\registry.local.json'
+$entry = $null
+if (Test-Path $localPath) {
+    $reg = Get-Content -Raw -Encoding UTF8 $localPath | ConvertFrom-Json
+    $entry = $reg.targets.$Target
+}
+if ($entry -and $entry.env) { foreach ($p in $entry.env.PSObject.Properties) { $envMap[$p.Name] = [string]$p.Value } }
+$family = if ($Target -like 'codex*') { 'codex' } elseif ($Target -like 'claude*') { 'claude' } else { $null }
+if (-not $family) { Out-Result $false $null 0 $null $null "unknown target family: $Target" }
+if ($Target -notin 'codex', 'claude' -and -not $entry) { Out-Result $false $null 0 $null $null "target '$Target' is not in registry.local.json" }
+
+# The task worktree lives under <repo>/<worktreesDir>/, so deny edits to every other top-level folder of the main checkout and to each file already in its root (new files in the root are not covered by a rule).
+$denyMain = @(Get-ChildItem -LiteralPath $repoRoot -Force | Where-Object { $_.Name -ne $wtTop } | ForEach-Object { if ($_.PSIsContainer) { "Edit(/$($_.Name)/**)" } else { "Edit(/$($_.Name))" } })
+$lastFile = Join-Path $wt ".ai-worker-$Target-last.md"
+if ($family -eq 'codex') {
+    $cmd = 'codex'
+    $argv = @('exec', '-m', $CodexModel, '-s', 'workspace-write', '-C', $wt, '-o', $lastFile, '-')
+}
+else {
+    $cmd = 'claude'
+    # The session is saved (so /resume shows it) under the repo root, which is the cwd for claude; the task worktree is added as an allowed directory.
+    $argv = @('-p', '--permission-mode', 'acceptEdits', '--add-dir', $wt, '--allowedTools') + $extraTools +
+        @('Bash(git status:*)', 'Bash(git diff:*)', 'Bash(git add:*)', 'Bash(git commit:*)', 'Bash(git log:*)', 'Bash(git -C:*)',
+        '--disallowedTools', 'Bash(git push:*)', 'Bash(git * push*)') + $denyMain
+}
+
+if ($DryRun) {
+    [Console]::Out.WriteLine(([ordered]@{ dryRun = $true; target = $Target; cwd = $wt; branch = $branch; command = $cmd; args = $argv; env = @($envMap.Keys) } | ConvertTo-Json -Compress))
+    exit 0
+}
+
+$prompt = Get-Content -Raw -Encoding UTF8 -LiteralPath $PromptFile
+$runDir = $wt
+if ($family -eq 'claude') {
+    $runDir = $repoRoot
+    $prompt = "Work ONLY inside this task worktree: $wt (branch $branch). Edit files there by absolute path and run every git command as git -C `"$wt`" ... and the project's build or test commands from that directory. Never edit or commit in $repoRoot itself (edits there are denied). The worktree already exists: do not create or remove worktrees. Do not write task logs or documentation files; report what you did in your final reply and the orchestrator logs it.`n`n" + $prompt
+}
+$sw = [Diagnostics.Stopwatch]::StartNew()
+$job = Start-Job -ArgumentList $cmd, $argv, $runDir, $prompt, $envMap -ScriptBlock {
+    param($cmd, $argv, $runDir, $prompt, $envMap)
+    foreach ($k in $envMap.Keys) { Set-Item -Path "Env:$k" -Value $envMap[$k] }
+    $env:AI_CALL_DEPTH = '1'
+    [Console]::InputEncoding = [Text.UTF8Encoding]::new($false)
+    [Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)   # without this Vietnamese text in the worker's reply is garbled
+    Set-Location -LiteralPath $runDir
+    $out = $prompt | & $cmd @argv 2>&1 | Out-String
+    [pscustomobject]@{ exit = $LASTEXITCODE; out = $out }
+}
+if (-not (Wait-Job $job -Timeout $TimeoutSec)) {
+    Stop-Job $job; Remove-Job $job -Force
+    Out-Result $false $null $sw.ElapsedMilliseconds $null $null "timeout after ${TimeoutSec}s"
+}
+$res = Receive-Job $job; Remove-Job $job -Force
+if ($family -eq 'claude') { Set-Content -LiteralPath $lastFile -Value $res.out -Encoding UTF8 }
+$diff = $null
+try { $diff = (git -C $wt diff --stat HEAD 2>$null) -join "`n" } catch { $diff = "diff unavailable: $($_.Exception.Message)" }   # git can fail without a console when run in the background
+Out-Result ($res.exit -eq 0) $res.exit $sw.ElapsedMilliseconds $lastFile $diff $(if ($res.exit -ne 0) { 'CLI exited non-zero, see lastMessageFile' } else { $null })

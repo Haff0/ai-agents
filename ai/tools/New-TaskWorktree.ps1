@@ -1,0 +1,56 @@
+<#
+.SYNOPSIS
+  Creates and verifies a task worktree per ai/rules/worktree.md.
+.DESCRIPTION
+  Steps: fetch, fast-forward the base, `git worktree add <worktreesDir>/wt-<Repo>/<slug> -b <branch> <base>` (never under
+  .claude/worktrees). <Repo> defaults to the project in ai/project.json; the base defaults to that repo's devBranch
+  from the file named by project.json reposFile, else main. Repos listed in project.json repos live under reposDir, then the four mandatory checks. Prints one JSON object with the path and check results.
+  Branch defaults: plan -> plan/<NNN>-<slug>; otherwise -Branch is required.
+.EXAMPLE
+  pwsh ai/tools/New-TaskWorktree.ps1 -Slug plan-071-foo -Plan 071-foo
+  pwsh ai/tools/New-TaskWorktree.ps1 -Slug fix-filter -Branch feature/KEY-123-Filter -Repo <repo> -Base <dev-branch>
+#>
+param(
+    [Parameter(Mandatory)][string]$Slug,
+    [string]$Plan,
+    [string]$Branch,
+    [string]$Repo,
+    [string]$Base,
+    [string]$Root,
+    [switch]$NoPull
+)
+. (Join-Path $PSScriptRoot 'lib/Common.ps1')
+
+$Root = Get-RepoRoot $Root
+$cfg = Get-ProjectConfig $Root
+if (-not $Repo) { $Repo = $cfg.project }
+$gitRoot = Get-RepoGitRoot -Cfg $cfg -Root $Root -Repo $Repo
+if (-not $Base) { $Base = Get-DefaultBase -Cfg $cfg -Root $Root -Repo $Repo }
+if (-not $Branch) {
+    if (-not $Plan) { throw 'Pass -Plan (branch plan/<id>) or -Branch.' }
+    $Branch = "plan/$Plan"
+}
+if ($Slug -notmatch '^[a-z0-9][a-z0-9._-]*$') { throw "Slug must be kebab-case: '$Slug'" }
+
+$rel = "$($cfg.paths.worktreesDir)/wt-$Repo/$Slug"
+$path = Join-Path $Root $rel
+if (Test-Path -LiteralPath $path) { throw "Already exists: $rel" }
+
+[void](Invoke-Git -Root $gitRoot -GitArgs @('fetch', 'origin'))
+$cur = (Invoke-Git -Root $gitRoot -GitArgs @('branch', '--show-current')).Lines -join ''
+if (-not $NoPull -and $cur -eq $Base) {
+    $pull = Invoke-Git -Root $gitRoot -GitArgs @('pull', '--ff-only', 'origin', $Base) -AllowFail
+    if ($pull.Code -ne 0) { throw "pull --ff-only $Base failed (not creating the worktree): $($pull.Lines -join ' | ')" }
+}
+[void](Invoke-Git -Root $gitRoot -GitArgs @('worktree', 'add', $path, '-b', $Branch, $Base))
+
+$top = (Invoke-Git -Root $path -GitArgs @('rev-parse', '--show-toplevel')).Lines -join ''
+$br = (Invoke-Git -Root $path -GitArgs @('branch', '--show-current')).Lines -join ''
+$st = (Invoke-Git -Root $path -GitArgs @('status', '--short')).Lines
+$rem = (Invoke-Git -Root $path -GitArgs @('remote', '-v')).Lines | Select-Object -First 1
+$ok = ($br -eq $Branch) -and (@($st).Count -eq 0) -and ([bool]$rem)
+[pscustomobject]@{
+    ok = $ok; path = $path; branch = $br; base = $Base; toplevel = $top; statusClean = (@($st).Count -eq 0); remote = $rem
+    log = "Checkout: $rel, branch $Branch, base $Base"
+} | ConvertTo-Json -Compress
+if (-not $ok) { exit 1 }

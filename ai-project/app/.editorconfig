@@ -1,0 +1,5 @@
+# Section of the app's .editorconfig for the AI-Tool-Management .NET code (not used by the kit). Append it to the app repo's root .editorconfig.
+# Mã sinh bởi `dotnet ef migrations add` (plan 016): EF luôn ghi BOM UTF-8; đừng sửa tay, hãy sinh lại.
+[src/Hrm.Infrastructure/Persistence/Migrations/*.cs]
+charset = utf-8-bom
+generated_code = true
