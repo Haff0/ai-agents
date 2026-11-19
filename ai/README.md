@@ -2,12 +2,12 @@
 
 Thư mục này là nơi duy nhất chứa quy tắc, hook, skill và công cụ dùng chung cho mọi AI agent. Các file ở gốc repo (mỗi công cụ buộc phải đặt ở đúng chỗ của nó) chỉ là điểm vào và trỏ về đây.
 
-Giá trị riêng của workspace (tên dự án, các repo, thư mục tài liệu) nằm ở `project.json`. Skill và rule viết `<docs-dir>`, `<plans-dir>`, `<project>`... nghĩa là giá trị tương ứng trong file đó.
+Giá trị riêng của workspace (tên dự án, các repo, thư mục tài liệu) nằm ở `project.json`. Phần đi theo dự án (skill riêng, bố cục tài liệu) nằm ở `../ai-project/`, xem `../ai-project/kit-notes.md`. Skill và rule viết `<docs-dir>`, `<plans-dir>`, `<project>`... nghĩa là giá trị tương ứng trong file đó.
 
 ## Cấu trúc
 
 - `rules/`: quy tắc dùng chung, mỗi file một chủ đề. Đọc file đúng với việc đang làm; nếu một rule mâu thuẫn với `AGENTS.md` hoặc `CLAUDE.md` thì hai file này thắng và phải báo người dùng.
-  - `worktree.md`: luôn làm task trong git worktree riêng — vị trí, base branch của từng repo, tạo, kiểm tra, merge và dọn.
+  - `worktree.md`: luôn làm task trong git worktree riêng — vị trí, base branch của từng repo, tạo, kiểm tra, merge, dọn và gỡ ngay khi đã tạo PR.
   - `csharpier.md`: định dạng C# bằng CSharpier.
   - `voice.md`: đọc thành tiếng bằng giọng Andrew đa ngôn ngữ, chỉ khi người dùng yêu cầu.
   - `docs-reading.md`: đọc `<docs-dir>/` có chọn lọc. Được thực thi bằng `permissions.deny` trong `.claude/settings.json`; hook `doc-read-guard.ps1` là tùy chọn và chưa được đăng ký.
@@ -24,7 +24,7 @@ Giá trị riêng của workspace (tên dự án, các repo, thư mục tài li�
   - `sync-agents-hook.ps1`: chưa đăng ký. Sau khi sửa `agents/*.md` thì chép sang `.claude/agents/`.
   - `audit-daemon/`: chưa đăng ký. Bản client/daemon tùy chọn cho việc ghi nhật ký; cài bằng `Install-AuditDaemon.ps1`.
 - `agents/`: định nghĩa subagent (nguồn chính) và `registry.json` mô tả khả năng của từng AI CLI. `tools/Sync-ClaudeAgents.ps1` chép sang `.claude/agents/`. `AGENTS.md` cấm dùng subagent khi người dùng chưa yêu cầu.
-- `skills/`: skill dùng chung. `.claude/skills`, `.agents/skills`, `.github/skills`, `.opencode/skills` chỉ chứa bản chuyển hướng về đây; tạo lại bằng `tools/Sync-SkillRedirects.ps1` (thêm `-Check` để chỉ kiểm tra).
+- `skills/`: skill tổng quát, dùng được cho dự án khác (đường dẫn viết bằng token như `<plans-dir>`). Skill riêng của workspace này (`git-conventions`, `csharp-coding-standards`, `postman-collection-item-runner`) nằm ở `../ai-project/skills/`. `.claude/skills`, `.agents/skills`, `.github/skills`, `.opencode/skills` chỉ chứa bản chuyển hướng về hai nơi đó; tạo lại bằng `tools/Sync-SkillRedirects.ps1` (thêm `-Check` để chỉ kiểm tra).
 - `tools/`: script tiện ích gọi theo yêu cầu, không tự chạy.
   - `ask-ai.ps1`: lối gọi chéo duy nhất sang AI khác (xem `rules/agent-usage.md`); test ở `tools/tests/Test-AskAi.ps1`.
   - `plan-groups.py`: kiểm tra/chuyển plan sang đúng nhóm tiến độ (`--check`, `--apply`).
@@ -33,7 +33,7 @@ Giá trị riêng của workspace (tên dự án, các repo, thư mục tài li�
   - `Sync-ClaudeAgents.ps1`, `Sync-SkillRedirects.ps1`: đồng bộ agent và skill sang thư mục từng công cụ.
   - `Test-KitPortability.ps1`, `portability-baseline.txt`, `Migrate-AiKitState.ps1`: công cụ của quy trình "kit" (kiểm tra `ai/` có mang nội dung riêng của dự án hay không, chuyển thư mục trạng thái). Quy trình này chưa được dùng cho workspace này.
   - `laya/`: môi trường Python cục bộ (~900 MB, bị `.gitignore` của chính nó bỏ qua), không thuộc thiết lập chung. Đừng để `Test-KitPortability.ps1` quét nó.
-- `project.json`: tên dự án, danh sách repo và các thư mục tài liệu.
+- `project.json`: tên dự án, danh sách repo, các thư mục tài liệu, `docsLayout` (`../ai-project/docs-layout.md`), `projectSkillsDir` (`../ai-project/skills`) và `worktreePolicy` (`rules/worktree.md`).
 - `kit.json`, `.kit-install.json`: manifest và trạng thái cài của quy trình kit. `.kit-install.json` đã lỗi thời so với các file hiện có và không có script cài trong repo; đừng dựa vào nó.
 - `notes/`: ghi chú tham khảo, không bắt buộc đọc.
 

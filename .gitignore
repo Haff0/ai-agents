@@ -43,8 +43,6 @@ worktree/
 !/docker/.gitkeep
 /director/*
 !/director/.gitkeep
-/ai-project/*
-!/ai-project/.gitkeep
 /Script/
 /Sql/
 /Stock/

@@ -10,7 +10,7 @@ description: Use when the user asks Backend to pick up an Engineering Director h
 ## Nhận việc
 
 1. Tìm goal directory người dùng chỉ định. Đọc `index.md`, `goal.md`, `plan.md`, `risks.md`, `briefs/backend.md` và requirements/review/decision được tham chiếu. Nếu thiếu brief, dùng phần Backend của plan khi đủ scope, dependencies và DoD; ghi rõ assumption. Chỉ hỏi khi thông tin thiếu làm thay đổi công việc cần thực hiện.
-2. Đọc `AGENTS.md` và `documentation/lessons/LESSONS.md` tại workspace/repo nếu có. Xác nhận code target bằng `Test-Path`, Git root, remote, branch và `git status --short` trước code work. Snapshot trong handoff không thay cho kiểm tra hiện tại. Bảo toàn unrelated changes.
+2. Đọc `AGENTS.md` và `<lessons-dir>/LESSONS.md` tại workspace/repo nếu có. Xác nhận code target bằng `Test-Path`, Git root, remote, branch và `git status --short` trước code work. Snapshot trong handoff không thay cho kiểm tra hiện tại. Bảo toàn unrelated changes.
 3. Xác định mode theo yêu cầu người dùng và brief:
    - **Research/proposal:** trace và đề xuất; không sửa hành vi code.
    - **Implementation:** thực hiện fix/features đã giao, kiểm tra và review đến khi đạt DoD.
@@ -53,6 +53,6 @@ Chat trả lời bằng tiếng Việt: kết quả, việc đã thực hiện, 
 
 ## Ví dụ
 
-“Dùng $backend-workstream-executor nhận và thực hiện Backend trong `documentation/engineering-director/<goal>/`.”
+“Dùng $backend-workstream-executor nhận và thực hiện Backend trong `<handoff-dir>/<goal>/`.”
 
 Đọc brief và xác nhận scope. Nếu brief giao research, hoàn tất source trace/proposal rồi bàn giao. Nếu giao implementation, thực hiện fix cùng verification và ghi results/review/status. Tạo task files không phải hoàn thành công việc.

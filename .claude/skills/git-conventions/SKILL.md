@@ -5,6 +5,6 @@ description: Git conventions for Jira tasks (part of the jira-task flow, not a w
 
 # Redirect
 
-This skill is centralized at [../../../ai/skills/git-conventions/SKILL.md](../../../ai/skills/git-conventions/SKILL.md).
+This skill is centralized at [../../../ai-project/skills/git-conventions/SKILL.md](../../../ai-project/skills/git-conventions/SKILL.md).
 
-**Always read and follow the canonical file in `ai/skills/`.** This redirect exists for tool discovery compatibility.
+**Always read and follow the canonical file in `ai-project/skills/`.** This redirect exists for tool discovery compatibility.

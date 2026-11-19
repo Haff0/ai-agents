@@ -26,12 +26,12 @@ Mark independent work as parallel-ready for agents to pick up. Sequence work wit
 
 Persist every substantive result in its own file, including reports, plans, briefs, task definitions, research findings, reviews, decisions, and integration results. Chat is a short summary with clickable links to the saved files, not the only copy of the result.
 
-Use a user-specified output directory when provided. Otherwise use an existing project documentation convention; if none is available, use `documentation/engineering-director/<goal-slug>/` under the target project or repository root. Confirm the target exists and follow its local instructions before writing. Reuse the same goal directory for follow-up work. Keep management artifacts out of the skill folder.
+Use a user-specified output directory when provided. Otherwise use an existing project documentation convention; if none is available, use `<handoff-dir>/<goal-slug>/` under the target project or repository root. Confirm the target exists and follow its local instructions before writing. Reuse the same goal directory for follow-up work. Keep management artifacts out of the skill folder.
 
 Create only files needed for the current work. Suggested layout:
 
 ```text
-documentation/engineering-director/<goal-slug>/
+<handoff-dir>/<goal-slug>/
   index.md
   goal.md
   plan.md

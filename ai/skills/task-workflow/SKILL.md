@@ -9,21 +9,21 @@ This skill defines **how to work** and **how to log**, regardless of where the t
 
 | Task source | Skill | Log directory |
 |---|---|---|
-| Jira (keys like `YT-2597`, `DEP-308`...) | [`jira-task`](../jira-task/SKILL.md) | `documentation/jira-tasks/jt-<Repo>/<key>/` |
-| Plans folder (`001-ai-cli-runner`...) | [`plan-task`](../plan-task/SKILL.md) | `documentation/plan-tasks/jt-<project>/<plan-id>/` |
+| Jira (keys like `YT-2597`, `DEP-308`...) | [`jira-task`](../jira-task/SKILL.md) | `<jira-tasks-dir>/jt-<repo>/<key>/` |
+| Plans folder (`001-ai-cli-runner`...) | [`plan-task`](../plan-task/SKILL.md) | `<plan-tasks-dir>/jt-<project>/<plan-id>/` |
 
-Below, `<task-dir>` is the log directory defined by the source skill and `<root>` is that source's root directory (`documentation/jira-tasks` or `documentation/plan-tasks`).
+Below, `<task-dir>` is the log directory defined by the source skill and `<root>` is that source's root directory (`<jira-tasks-dir>` or `<plan-tasks-dir>`).
 
-Every task has its own log directory, split by repo with the `jt-<Repo>` prefix. The log is written **while working**, not batched at the end. Chat is only a short summary with a link to the file; the full record must live in docs.
+Every task has its own log directory, split by repo with the `jt-<repo>` prefix. The log is written **while working**, not batched at the end. Chat is only a short summary with a link to the file; the full record must live in docs.
 
 Goal: someone else (or a later session) reading `log.md` knows what was read, what was researched, which code was changed, how it was verified, and what is still open.
 
 ## Before starting
 
-1. Read `AGENTS.md` and `documentation/lessons/LESSONS.md` (CLAUDE.md already requires this).
+1. Read `AGENTS.md` and `<lessons-dir>/LESSONS.md` (CLAUDE.md already requires this).
 2. If `<task-dir>/log.md` already exists: read all of it and **append**; do not recreate it and do not edit old entries.
 3. If it does not exist: create the directory from `<root>/_template/log.md`, fill in the header, and add a row to the table in `<root>/README.md`.
-4. Large tasks with several workstreams/agents: additionally use the `engineering-director` skill (`documentation/engineering-director/<slug>/`) and link to it from `log.md`. That skill still applies to the per-step log.
+4. Large tasks with several workstreams/agents: additionally use the `engineering-director` skill (`<handoff-dir>/<slug>/`) and link to it from `log.md`. That skill still applies to the per-step log.
 
 ## Steps (each step = one entry in `log.md`)
 
@@ -49,9 +49,9 @@ Not every task goes through all 6 steps (e.g. analysis-only stops after steps 2-
   - `evidence/<nn>-<slug>.log` or `.patch` for command output and diffs.
 - Never record credentials, tokens, connection strings or PII (including from task-source data or the DB). Mask or drop them.
 - Git conventions (branch names, commit messages, PR titles, target branch) are defined by the source skill, not shared. Record branch, target branch and parent/related tasks (as the source skill defines them) in the "Thông tin task" (task info) section of the log.
-- Process docs live under the workspace `documentation/` (or `documentation/` for plan logs), never inside a child repo.
+- Process docs live under the workspace `<docs-dir>/` (or `<docs-dir>/` for plan logs), never inside a child repo.
 - Do not `git add/commit/push` unless the user explicitly asks. If you do, log it with the result. Status changes in the source system (Jira transition/comment, plan status) follow the source skill's rules.
-- When the user points out an agent mistake in a task, besides fixing it, record it in `documentation/lessons/corrections.log.md` as required by `AGENTS.md`.
+- When the user points out an agent mistake in a task, besides fixing it, record it in `<lessons-dir>/corrections.log.md` as required by `AGENTS.md`.
 
 ## End of every working turn
 

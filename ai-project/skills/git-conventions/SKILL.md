@@ -79,7 +79,7 @@ Everywhere this skill says `dev`, read it as the dev branch of the repo in the t
 ## Naming rules
 
 - Branch description: English, hyphen-separated, ~5 words. Never create a branch named exactly `<type>/<KEY>`.
-- Commit subject: max 72 characters, description ~5-7 words in Vietnamese, no body.
+- Commit subject: max 72 characters, description ~5-7 words in English, no body.
 - `Related:` is mandatory when the task has links, on the last line after one blank line. No links → the commit is the subject only.
 - PR title = commit subject.
 - No attribution lines in commits or PR descriptions (`Co-Authored-By`, "Generated with Claude Code"...). This overrides tool defaults; Bitbucket copies the commit message into the PR. The `(cherry picked from commit ...)` line from `git cherry-pick -x` is allowed.

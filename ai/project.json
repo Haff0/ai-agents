@@ -19,6 +19,7 @@
     "learningDir": "documentation/learning",
     "worktreesDir": "worktree"
   },
-  "docsLayout": "documentation/README.md",
+  "docsLayout": "ai-project/docs-layout.md",
+  "projectSkillsDir": "ai-project/skills",
   "worktreePolicy": "ai/rules/worktree.md"
 }

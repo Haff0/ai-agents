@@ -54,6 +54,18 @@ Phiên nền (background) từ chối sửa file ở checkout chính cho tới k
 3. Dọn worktree: `git -C <git-root> worktree remove <path>` — không `--force`, không xoá branch thủ công, không chạy `git worktree prune` khi chưa kiểm tra.
 4. Xoá nhánh local đã merge: `git -C <git-root> branch -d <branch>`.
 
+## Đã tạo pull request
+
+Không cần chờ PR được merge mới dọn worktree. Ngay khi PR đã được tạo thì gỡ worktree:
+
+1. Điều kiện bắt buộc: `git status --short` sạch (bỏ qua `?? .vscode/` và ` M BoApi/BoApi/BoApi.xml`, file doc do build tự sinh), nhánh đã push (có upstream, `rev-list --count '@{u}..HEAD'` = 0; checkout detached HEAD thì HEAD phải nằm trong một nhánh remote: `git branch -r --contains HEAD`). Chưa push hoặc còn thay đổi khác thì giữ lại.
+2. Gỡ bằng `git -C <git-root> worktree remove <path>`; chỉ thêm `--force` khi mọi dòng status còn lại đều là hai loại file bỏ qua ở trên (git từ chối gỡ nếu còn file đó). Không `--force` cho bất kỳ thay đổi nào khác; không xoá branch, không prune khi chưa kiểm tra. Branch giữ nguyên trên local và remote để sửa PR về sau.
+3. Cần sửa tiếp PR (review comment, conflict) thì tạo lại worktree từ branch đó: `git -C <git-root> worktree add <path> <branch>`.
+4. Trong log Jira của task, status `PR pending` nghĩa là PR đã được tạo và đang chờ review/merge. Chưa tạo PR thì ghi rõ (ví dụ `chờ tạo PR`); khi đó giữ worktree.
+5. Việc gỡ worktree không đổi status của task: `Done` vẫn chỉ ghi khi nhánh đã merge vào nhánh dev của repo.
+
+Routine `cleanup-worktree-weekday` áp dụng cùng quy tắc này.
+
 ## Kiểm tra lại trước khi báo cáo
 
 - `git -C <git-root> status --short` sạch, trừ thay đổi không liên quan của người dùng (giữ nguyên, không xoá).

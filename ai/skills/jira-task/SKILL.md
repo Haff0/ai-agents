@@ -9,15 +9,15 @@ description: Use when the user gives a Jira key/link (such as YT-2597, DEP-308, 
 
 ## Log directory
 
-`documentation/jira-tasks/jt-<Repo>/<key-lowercase>/` (for example `documentation/jira-tasks/jt-Membership/ys-12474/`), where `<Repo>` is the main repo the task changes (`Membership`, `Ticketing` or `Stock`), split by repo like `worktree/wt-<Repo>/` but with the `jt-` prefix.
+`<jira-tasks-dir>/jt-<repo>/<key-lowercase>/` (for example `<jira-tasks-dir>/jt-<repo>/ys-12474/`), where `<repo>` is the main repo the task changes (one of the repos in `ai/project.json`), split by repo like `<worktrees-dir>/wt-<repo>/` but with the `jt-` prefix.
 
-- `<root>` = `documentation/jira-tasks`
-- Template: [`documentation/jira-tasks/_template/log.md`](../../../documentation/jira-tasks/_template/log.md)
-- Tracking table: [`documentation/jira-tasks/README.md`](../../../documentation/jira-tasks/README.md)
+- `<root>` = `<jira-tasks-dir>`
+- Template: [`<jira-tasks-dir>/_template/log.md`](../../../<jira-tasks-dir>/_template/log.md)
+- Tracking table: [`<jira-tasks-dir>/README.md`](../../../<jira-tasks-dir>/README.md)
 
 ## Step 1 - Intake from Jira
 
-Fetch the issue with the Atlassian MCP only (`getJiraIssue`, `searchJiraIssuesUsingJql`, `listJiraIssueComments`, `listJiraIssueChangelogs`, `executeRead`). Do not use `Script/get_jira_details.ps1` or call the Jira REST API with a personal token. Read Description, Comments, Attachments and linked issues.
+Fetch the issue with the Atlassian MCP only (`getJiraIssue`, `searchJiraIssuesUsingJql`, `listJiraIssueComments`, `listJiraIssueChangelogs`, `executeRead`). Do not call the Jira REST API with a personal token. Read Description, Comments, Attachments and linked issues.
 
 `getJiraIssue` and JQL do not return `parent` or `issuelinks`. Derive them through MCP instead, and record how in the log:
 
@@ -36,4 +36,4 @@ Log: requirement summary, expected vs actual, environment (UAT/Live), assignee, 
 
 ## End of turn
 
-Update the task's row in `documentation/jira-tasks/README.md`; the link in the chat reply is `documentation/jira-tasks/jt-<Repo>/<key>/log.md`.
+Update the task's row in `<jira-tasks-dir>/README.md`; the link in the chat reply is `<jira-tasks-dir>/jt-<repo>/<key>/log.md`.

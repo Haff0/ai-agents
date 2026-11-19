@@ -42,14 +42,20 @@ foreach ($repo in 'Membership', 'Ticketing', 'Stock') {
         $top = (git -C $path rev-parse --show-toplevel 2>&1 | Out-String).Trim()
         if ($LASTEXITCODE -ne 0) { $Errors.Add("rev-parse lỗi ở $path"); continue }
         $branch = (git -C $path branch --show-current 2>&1 | Out-String).Trim()
-        $status = @(git -C $path status --short 2>&1 | Where-Object { $_ -and $_ -notmatch '^\?\? \.vscode/' })
+        # Bỏ qua file không đáng kể: `.vscode/` untracked và BoApi/BoApi/BoApi.xml (file doc do build tự sinh).
+        $rawStatus = @(git -C $path status --short 2>&1 | Where-Object { $_ })
+        $status = @($rawStatus | Where-Object { $_ -notmatch '^\?\? \.vscode/' -and $_ -notmatch '^\s*M\s+BoApi/BoApi/BoApi\.xml\s*$' })
         $upstream = (git -C $path rev-parse --abbrev-ref '@{u}' 2>$null | Out-String).Trim()
         $hasUp = ($LASTEXITCODE -eq 0 -and $upstream)
         $ahead = $null
-        if ($hasUp) { $ahead = [int]((git -C $path rev-list --count '@{u}..HEAD' 2>&1 | Out-String).Trim()) }
+        # Detached HEAD không có upstream: coi là đã push nếu HEAD nằm trong một nhánh remote.
+        if (-not $hasUp -and -not $branch) {
+            $remoteHas = @(git -C $path branch -r --contains HEAD 2>$null | Where-Object { $_ })
+            if ($remoteHas.Count -gt 0) { $hasUp = $true; $ahead = 0 }
+        } elseif ($hasUp) { $ahead = [int]((git -C $path rev-list --count '@{u}..HEAD' 2>&1 | Out-String).Trim()) }
         $checkouts.Add([pscustomobject]@{
             Repo = $repo; Name = $d.Name; Path = $path; Branch = $branch
-            StatusLines = $status; HasUpstream = $hasUp; Ahead = $ahead
+            StatusLines = $status; NeedsForce = ($rawStatus.Count -gt 0); HasUpstream = $hasUp; Ahead = $ahead
             CleanPushed = ($status.Count -eq 0 -and $hasUp -and $ahead -eq 0)
         })
     }
@@ -77,6 +83,15 @@ function Get-LogStatus($log) {
     $m = [regex]::Match($head, '(?m)^- Status:\s*(.+)$')
     if ($m.Success) { return $m.Groups[1].Value.Trim() }
     return ''
+}
+
+# PR đã được tạo (ai/rules/worktree.md, mục "Đã tạo pull request"): không cần chờ merge mới gỡ worktree.
+function Test-PrCreated($status) {
+    if (-not $status) { return $false }
+    if ($status -match '(?i)^(Intake|Researching|Proposed|Implementing|Blocked)\b') { return $false }
+    if ($status -match '(?i)chờ tạo PR|chưa tạo PR|chưa có PR') { return $false }
+    if ($status -match '(?i)^PR\b') { return $true }
+    return ($status -match '(?i)\bPR\s*#\d+' -and $status -match '(?i)đã tạo|đang mở|chờ review')
 }
 
 # Nhánh dev của từng repo (quy ước: Membership=dev, Ticketing=dev-generic-ticket, Stock=dev-generic-mobile)
@@ -167,7 +182,10 @@ function Remove-Checkout($c) {
         }
     }
 
-    $out = (git -C $gitRoot worktree remove $c.Path 2>&1 | Out-String).Trim()
+    # --force CHỈ khi mọi dòng status còn lại đều là file bỏ qua ở Bước 1 (.vscode/, BoApi.xml); các điều kiện sạch/đã push đã được kiểm trước khi gọi hàm này.
+    $rmArgs = @('-C', $gitRoot, 'worktree', 'remove')
+    if ($c.NeedsForce) { $rmArgs += '--force' }
+    $out = (git @rmArgs $c.Path 2>&1 | Out-String).Trim()
     $code = $LASTEXITCODE
     if ($code -eq 0 -and -not (Test-Path -LiteralPath $c.Path)) { return 'Đã gỡ' }
     if ($out -match 'failed to delete.*Invalid argument' -and -not (Test-Path -LiteralPath $c.Path)) {
@@ -230,13 +248,15 @@ foreach ($c in $checkouts) {
         $logNote = if ($t.Log) { ", log $logStatus" } else { '' }
         Add-Row $label $c.Branch $t.Key "Giữ: $why$logNote"; $keptCount++; continue
     }
-    if ($t.Log -and -not $isDone) {
-        Add-Row $label $c.Branch $t.Key "Giữ: log Status '$logStatus', chưa Done"; $keptCount++; continue
+    $prCreated = ($t.Log -and -not $isDone -and (Test-PrCreated $logStatus))
+    if ($t.Log -and -not $isDone -and -not $prCreated) {
+        Add-Row $label $c.Branch $t.Key "Giữ: log Status '$logStatus', chưa Done và chưa tạo PR"; $keptCount++; continue
     }
     if ($DryRun) {
-        Add-Row $label $c.Branch $t.Key '[DryRun] đủ điều kiện gỡ'; $keptCount++; continue
+        Add-Row $label $c.Branch $t.Key $(if ($prCreated) { '[DryRun] đủ điều kiện gỡ (PR đã tạo)' } else { '[DryRun] đủ điều kiện gỡ' }); $keptCount++; continue
     }
     $res = Remove-Checkout $c
+    if ($prCreated -and $res -eq 'Đã gỡ') { $res = 'Đã gỡ (PR đã tạo)' }
     if ($res -like 'Đã gỡ*') { $removedCount++; $Changed = $true } else { $keptCount++ }
     Add-Row $label $c.Branch $t.Key $res
 }

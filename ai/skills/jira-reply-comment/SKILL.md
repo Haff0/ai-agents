@@ -47,7 +47,7 @@ Heading line: name the issue by the number or wording the reporter used (for exa
 
 ## Steps
 
-1. Take the findings from the current conversation or the task log (`documentation/jira-tasks/jt-<Repo>/<key>/log.md`). If the findings are not in the conversation, read the last entries of the log. Do not invent facts.
+1. Take the findings from the current conversation or the task log (`<jira-tasks-dir>/jt-<repo>/<key>/log.md`). If the findings are not in the conversation, read the last entries of the log. Do not invent facts.
 2. Confirm who wrote the comment being answered (see Rules).
 3. Write the comment in the format above, then check every line against the Rules (verified only, short, no sensitive data).
 4. Reply in Vietnamese with the code block and one line saying what is not yet verified, if anything. Note that Jira formats bold and bullets on paste.

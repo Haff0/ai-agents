@@ -1,3 +1,5 @@
 # Files whose Test-KitPortability.ps1 findings are known and scheduled to be fixed. Only ever remove lines.
 # Step 3: registry.json carries this project's evidence paths; the kit template ships it with evidence = null.
 ai/agents/registry.json
+# Intentional divergence: this workspace keeps its worktree policy (per-repo dev branches, EnterWorktree, PR cleanup) in ai/rules/worktree.md; project.json worktreePolicy points here.
+ai/rules/worktree.md
