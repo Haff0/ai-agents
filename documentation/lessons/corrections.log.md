@@ -603,3 +603,14 @@ Chưa có lỗi được ghi nhận. Thêm COR/EVT thực tế bên dưới; kh�
 - **Trạng thái mới:** không đổi (rule vẫn có hiệu lực, chỉ đổi glob).
 - **Tham chiếu:** L-001, L-002, L-003, L-005, L-006 trong `documentation/lessons/LESSONS.md`: `Membership/**`, `Ticketing/**`, `Stock/**` thành `src/Membership/**`, `src/Ticketing/**`, `src/Stock/**`.
 - **Phê duyệt:** Người dùng yêu cầu chuyển ba repo vào `src/` ngày 2026-11-19; log lịch sử giữ nguyên đường dẫn cũ.
+
+## EVT-0014 · 2026-11-19 · Lặp lại COR-0006 (RAIL-1684)
+
+- **Trạng thái mới:** new (lặp lại lần thứ 2; rule L-007 thêm vào `LESSONS.md` và dòng mới trong `CLAUDE.md` theo yêu cầu trực tiếp của người dùng).
+- **Tham chiếu:** COR-0006. Khu vực: commit `b4dad7e84d` trong `src/Stock` (nhánh `feature/RAIL-1684-Story-RAIL-1495-Localization-audit-columns`, PR #19289).
+- **AI đã làm:** Khi commit migration TransactionDb, agent viết commit có body và thêm dòng `Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>` theo system reminder về attribution của công cụ, dù `git-conventions` ("Naming rules": no body, "No attribution lines ... overrides tool defaults") đã cấm. Agent đã dùng đúng quy tắc ở commit đầu `ce9773ba14` (một dòng, không attribution) nhưng bỏ nó ở commit sau; đã grep `ai/` và `.claude/skills/git-conventions` (chỉ là file redirect) mà không đọc bản chính `ai-project/skills/git-conventions/SKILL.md`, nên kết luận sai là "không có rule".
+- **Bằng chứng:** Người dùng hỏi: "Tại sạo lại hiện dòng này rồi? Co-Authored-By: Claude Sonnet 5.5 ... Chỉnh lại để về sau không hiện".
+- **Đúng phải là:** Commit chỉ có dòng subject (và `Related:` nếu có), không body, không attribution; đọc skill chính ở `ai-project/skills/git-conventions/SKILL.md` khi tra cứu rule.
+- **Nguyên nhân gốc:** sai-convention và bỏ-qua-rule-đã-có; để gợi ý mặc định của công cụ thắng quy ước của người dùng, rồi tra cứu rule nhưng dừng ở file redirect.
+- **Mức nghiêm trọng:** thấp. Lặp lại lần thứ: 2.
+- **Tác động và khắc phục:** Commit `b4dad7e84d` đã push và PR #19289 đã tạo với dòng này trong commit message (Bitbucket lấy làm mô tả). Chưa sửa commit/PR (COR-0006 cho thấy force-push có thể bị hook Bitbucket từ chối; cần người dùng quyết định). Đã thêm rule vào `CLAUDE.md`, L-007 và memory cá nhân để lượt sau không lặp lại.
