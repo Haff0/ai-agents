@@ -1,6 +1,6 @@
 ---
 name: backend-workstream-executor
-description: Use when the user asks Backend to pick up an Engineering Director handoff or execute its backend workstream, including source research, implementation, verification, and file-based reporting. Review-only requests do not authorize execution.
+description: Use when the user asks Backend to pick up an Engineering Director handoff or execute its backend workstream, including source research, implementation, verification, and file-based reporting. Review-only requests do not authorize execution. Pairs with engineering-director.
 ---
 
 # Redirect

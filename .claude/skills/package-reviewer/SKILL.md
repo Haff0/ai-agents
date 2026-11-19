@@ -1,6 +1,6 @@
 ---
 name: package-reviewer
-description: Reviewer độc lập — kiểm tra kết quả một work package theo checklist trong output contract và trả quyết định accept/reject kèm findings có số file:dòng.
+description: Independent reviewer - checks the result of one work package against the output-contract checklist and returns an accept/reject decision with findings that carry file:line numbers. Vietnamese triggers - review độc lập work package.
 ---
 
 # Redirect

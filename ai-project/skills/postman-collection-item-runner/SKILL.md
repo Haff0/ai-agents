@@ -19,10 +19,8 @@ Use this skill when the user wants to run one saved Postman request item from a 
 
 ## Run
 
-Run from the workspace root.
-
 ```powershell
-powershell -ExecutionPolicy Bypass -File "ai-project\skills\postman-collection-item-runner\scripts\run-postman-collection-item.ps1" -RequestName "CreateDebitTransaction"
+powershell -ExecutionPolicy Bypass -File "ai-project/skills/postman-collection-item-runner/scripts/run-postman-collection-item.ps1" -RequestName "CreateDebitTransaction"
 ```
 
 ## Behavior

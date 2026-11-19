@@ -16,13 +16,12 @@ The full method is in [references/AI_DOCUMENTATION_PLAYBOOK.md](references/AI_DO
 4. **Write or restructure** (playbook step C). Keep mandatory warnings and required steps visible; never hide them in collapsible sections.
 5. **Verify** (playbook step D and the checklist in section 6): every relative link and anchor resolves, diagram syntax renders, before/after comparison shows no lost content.
 
+
 ## Project layout
 Where the docs live, which rules override the generic playbook and how playbook concepts map to this project is project-specific. Read `docsLayout` in [ai/project.json](../../project.json) (a file path; skip this step when the key is absent) and follow it before writing. Without it, use the playbook as is and ask the user where the docs root is.
 
-## General rules
-- **Evidence:** do not invent architecture, benchmarks or service relationships. State facts only when traceable to code, config, a plan or a test; otherwise mark the point as unverified.
-- **Technical contracts** (API, config) keep a single source; other pages link to it instead of copying.
-- Do not use subagents unless the user asks.
+## Git
+Everything this skill writes under `<docs-dir>/` stays on `main` and is committed and pushed to `origin/main` in the same task, as `ai/rules/worktree.md` requires: never leave such files only in a worktree/branch, uncommitted or unpushed. Stage only the files you changed, never `git add -A`; report the commit hash and push result.
 
 ## Output
-Report in this order: problems found -> method chosen -> files created or changed -> what was preserved unchanged -> what is unverified or assumed.
+Report in this order: problems found -> method chosen -> files created or changed (with commit hash and push result) -> what was preserved unchanged -> what is unverified or assumed.

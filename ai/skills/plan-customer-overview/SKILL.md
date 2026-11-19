@@ -55,3 +55,7 @@ Read [references/evidence.md](references/evidence.md) when explaining the method
 ## Handover
 
 Report findings, the chosen method, files changed, preserved content and remaining assumptions/unverified checks, in that order. Link the plan, overview and logged playbook review. Do not claim build/test, visual rendering, usability or live acceptance from document generation. Keep existing task logging, approval, worktree and diagram rules in force. The overview, catalog and backlinks live under `<docs-dir>/`, so commit and push them to `main` with the plan change as `ai/rules/worktree.md` requires.
+
+## Scripted scaffolding
+
+`pwsh ai/tools/New-PlanOverview.ps1 -Plan <id> -Capability "<title>"` creates `overview.md` from the template, adds the plan-header backlink and the catalog row (idempotent, never overwrites). Write the prose yourself afterwards, then run `python ai/tools/Check-PlanIndex.py` and `pwsh ai/tools/Test-LogLinks.ps1 -Path <plan folder>` for the link and catalog checks.

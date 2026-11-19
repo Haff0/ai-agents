@@ -1,23 +1,23 @@
 ---
 name: csharp-coding-standards
-description: C# Coding Standards and Best Practices for this project.
+description: C# coding standards and best practices for this project - naming, formatting, async, null safety, DI, business-logic specifics (seat/price calculation, error handling) and commenting. Use when writing or reviewing C# code. Vietnamese triggers - quy tắc code C#.
 ---
 
 # C# Coding Standards & Best Practices
 
-Bộ quy tắc này đảm bảo mã nguồn C# luôn sạch, nhất quán và dễ bảo trì. Tất cả các thay đổi mã nguồn phải tuân thủ nghiêm ngặt các quy tắc dưới đây.
+These rules keep the C# code clean, consistent and maintainable. All code changes must follow them. Formatting itself is enforced by CSharpier (`ai/rules/csharpier.md`). Structure and readability (SOLID, function length, nesting, self-review checklist) are governed by `ai/rules/clean-code-solid.md`.
 
-## 1. Naming Conventions (Quy tắc đặt tên)
+## 1. Naming conventions
 
-- **PascalCase**: Dùng cho Class, Method, Property, Interface, Struct, Enum.
-  - Interface phải bắt đầu bằng chữ `I` (ví dụ: `ITicketingService`).
-- **camelCase**: Dùng cho biến cục bộ (local variables), tham số phương thức (method parameters).
-- **_camelCase** (Private Fields): Tất cả các private field trong class phải bắt đầu bằng dấu gạch dưới (ví dụ: `_dbContext`, `_encryptionService`).
-- **Constants**: PascalCase (phổ biến trong .NET) hoặc ALL_CAPS.
+- **PascalCase**: Class, Method, Property, Interface, Struct, Enum.
+  - Interfaces start with `I` (for example `ITicketingService`).
+- **camelCase**: local variables and method parameters.
+- **_camelCase** (private fields): every private field starts with an underscore (for example `_dbContext`, `_encryptionService`).
+- **Constants**: PascalCase (common in .NET) or ALL_CAPS.
 
-## 2. Code Formatting (Định dạng mã)
+## 2. Code formatting
 
-- **Braces**: Sử dụng Allman style (Dấu ngoặc nhọn mở nằm trên một dòng mới).
+- **Braces**: Allman style (opening brace on its own line).
 
     ```csharp
     public void MyMethod()
@@ -29,40 +29,39 @@ Bộ quy tắc này đảm bảo mã nguồn C# luôn sạch, nhất quán và d
     }
     ```
 
-- **Indentation**: Sử dụng 4 khoảng trắng (Spaces), không dùng Tab.
+- **Indentation**: 4 spaces, no tabs.
 - **Spaces**:
-  - Dấu cách sau dấu phẩy (`,`).
-  - Dấu cách trước và sau các toán tử (`+`, `-`, `==`, `&&`, v.v.).
-  - Không có dấu cách giữa tên phương thức và dấu ngoặc đơn mở.
+  - A space after a comma (`,`).
+  - Spaces around operators (`+`, `-`, `==`, `&&`, etc.).
+  - No space between a method name and its opening parenthesis.
 
-## 3. Best Practices (Quy tắc lập trình tốt)
+## 3. Best practices
 
-- **Async/Await**: Sử dụng lập trình bất đồng bộ cho tất cả các hoạt động I/O (Database, API calls). Luôn sử dụng hậu tố `Async` cho tên phương thức bất đồng bộ.
-- **Var**: Sử dụng `var` khi kiểu dữ liệu đã rõ ràng ở phía bên phải (ví dụ: `var list = new List<string>();`). Tránh dùng `var` khi kiểu dữ liệu không hiển nhiên.
-- **Null Safety**:
-  - Sử dụng `?` cho nullable types.
-  - Sử dụng pattern matching để kiểm tra null: `if (variable is null)`.
-- **LINQ**: Ưu tiên sử dụng Method Syntax cho các truy vấn đơn giản và Query Syntax nếu truy vấn quá phức tạp.
-- **Dependency Injection**: Luôn tiêm phụ thuộc qua Constructor. Tránh sử dụng Service Locator pattern.
+- **Async/Await**: use asynchronous programming for all I/O (database, API calls). Always suffix async methods with `Async`.
+- **Var**: use `var` when the type is obvious from the right-hand side (for example `var list = new List<string>();`). Avoid it when the type is not obvious.
+- **Null safety**:
+  - Use `?` for nullable types.
+  - Use pattern matching for null checks: `if (variable is null)`.
+- **LINQ**: prefer method syntax for simple queries and query syntax when the query is too complex.
+- **Dependency injection**: always inject dependencies through the constructor. Avoid the Service Locator pattern.
 
-## 4. Business Logic Specifics (Quy tắc nghiệp vụ cụ thể)
+## 4. Business logic specifics
 
-- **Seat Calculation**: Khi tính toán số lượng chỗ ngồi hoặc vé, luôn nhân `PassengerType.Number` với `Quantity`.
-  - Công thức: `TotalSeats = Quantity * (PassengerType.Number ?? 1)`
-- **Price Calculation**: Luôn xử lý giá theo kiểu `decimal` để tránh lỗi làm tròn.
-- **Error Handling**: Sử dụng `ErrorModel` hoặc các lớp kết quả chuẩn của dự án để trả về thông báo lỗi thay vì ném exception cho các lỗi nghiệp vụ thông thường.
+- **Seat calculation**: when computing seats or tickets, always multiply `PassengerType.Number` by `Quantity`.
+  - Formula: `TotalSeats = Quantity * (PassengerType.Number ?? 1)`
+- **Price calculation**: always handle prices as `decimal` to avoid rounding errors.
+- **Error handling**: use `ErrorModel` or the project's standard result types to return error messages instead of throwing exceptions for ordinary business errors.
 
-## 5. Commenting (Chú thích)
+## 5. Commenting
 
-- Viết comment bằng tiếng Việt ngắn gọn, súc tích.
-- Giải thích "Tại sao" (Why) hơn là "Cái gì" (What) nếu mã nguồn không tự giải thích được.
-- Sử dụng XML documentation (`///`) cho các phương thức Public API.
+- Write comments in Vietnamese, short and concise (project convention).
+- Explain "why" rather than "what" when the code does not explain itself.
+- Use XML documentation (`///`) for public API methods.
 
-## 6. Quy trình làm việc & Build (Tối ưu tốc độ)
+## 6. Workflow and build
 
-- **Không build quá nhiều lần**: Để hỗ trợ làm việc nhanh hơn, tuyệt đối không chạy lệnh `dotnet build` liên tục sau mỗi lần sửa code nhỏ thay vào đó sử dụng IDE feedback hoặc tự đọc source code.
-- **Tự kiểm tra code (Local/Mental Check)**: Mỗi lần code xong một đoạn code mới, hãy tự đọc và kiểm tra (review) kỹ lại nguyên function đó để xem có nguy cơ bị lỗi build nào không (ví dụ: sai kiểu dữ liệu, thiếu using, chấm phẩy, v.v.).
-- **Build 1 lần cuối cùng**: Khi đã code xong TẤT CẢ các sửa đổi của một task, mới chạy lệnh build 1 lần duy nhất để xác nhận.
+Build and test execution is governed by `ai/rules/build-test.md`: do not run `dotnet build` or `dotnet test` unless the user explicitly asks.
 
----
-*Lưu ý: Luôn tự kiểm tra mã nguồn bằng mắt hoặc IDE lints thay vì phụ thuộc vào build liên tục.*
+- **Self-check the code**: after writing a block of code, reread the whole function for anything that would break the build (wrong types, missing `using`, missing semicolons, and so on).
+- **Rely on reading and IDE feedback** instead of repeated builds.
+- When the user does ask for a build, run it once after all edits of the task are done.

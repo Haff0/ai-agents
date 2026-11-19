@@ -5,54 +5,44 @@ description: Use when the user gives a plan number/name or phase from <plans-dir
 
 # Plan task - the task source is the `<plans-dir>` folder
 
+> Paths in angle brackets such as `<plans-dir>`, `<project>` and `<repo>` are project settings; resolve them from [ai/project.json](../../project.json).
+
 **You must read and follow [`task-workflow`](../task-workflow/SKILL.md)** for the 6-step process and logging rules. This file only adds the plans-specific parts.
 
-A task is one plan, or one or more phases of that plan. The source of truth is `<plans-dir>/`: `README.md` (index + conventions), `_template.md` (skeleton), `NNN-kebab-name.md` (each plan).
+A task is one plan, or one or more phases of that plan. The source of truth is `<plans-dir>/`: `README.md` (index + conventions), `_template.md` (skeleton), `<group>/NNN-kebab-name/NNN-kebab-name.md` (each plan, one folder per plan with its overview and diagrams).
+
+## Checkout and local Git permissions
+
+Follow [`../../rules/worktree.md`](../../rules/worktree.md) and the project worktree policy it points to (`worktreePolicy` in `ai/project.json`). Plan files, overviews, diagrams, logs, indexes and every other file under `<docs-dir>/` are edited directly on `main` and must be committed **and pushed to `origin/main`** in the same task under its standing authorization; do not ask again, do not create a worktree for these files, and never leave them only in a worktree branch. Check the actual checkout and diff, preserve unrelated changes, and record where the work happened plus the commit hash and push result. Implementation code, tests, scripts, runtime/deployment configuration and migrations still use a worktree; split mixed changes and land the documentation part on `main` first or alongside.
 
 ## Log directory
 
-`<plan-tasks-dir>/jt-<project>/<plan-id>/`, where `<project>` comes from `ai/project.json` and `<plan-id>` is the plan file name without `.md` (for example `<plan-tasks-dir>/jt-<project>/007-cost-tracking-and-budget/`).
+`<plan-tasks-dir>/jt-<project>/<plan-id>/`, where `<plan-id>` is the plan file name without `.md` (for example `<plan-tasks-dir>/jt-<project>/007-cost-tracking-and-budget/`).
 
 - `<root>` = `<plan-tasks-dir>`
-- Template: `<plan-tasks-dir>/_template/log.md` (same skeleton as `<jira-tasks-dir>/_template/log.md`)
+- Template: `ai/tools/templates/task-log.md` (used by `New-TaskLog.ps1`)
 - Tracking table: `<plan-tasks-dir>/README.md`
 
 ## Step 1 - Intake from the plan
 
 Read `<plans-dir>/README.md` (conventions, index, plan-closing notes) and the assigned plan file. In the plan, read: status ("Trạng thái"), dependencies ("Phụ thuộc"), goal ("Mục tiêu"), scope ("Phạm vi", in/out), design ("Thiết kế"), phases (work, files/projects touched, verification, estimated complexity), definition of done ("Tiêu chí hoàn thành"), risks ("Rủi ro") and the change log ("Nhật ký thay đổi"). Also read the dependency plans and the plan's row in the index.
 
-Log: the assigned phase/scope, DoD items ticked vs not, contradictions or missing information between the plan and the real code, dependency plans that are not yet `done`.
+Log (3-5 lines, do not copy the plan): the assigned phase/scope, DoD ticked vs open (counts, not the list), plan-vs-code contradictions, dependency plans not yet `done`.
 
 ## Additions to the remaining steps
+
+When plan editing is authorized, follow [plan-customer-overview](../plan-customer-overview/SKILL.md) to create a missing companion or synchronize the existing one whenever the plan is changed. This applies to implementation work that updates phases, DoD, status, dependencies, or verification evidence. Read-only research/review only reports a missing or stale overview; it does not authorize writing one. Keep the existing six task steps and diagram decisions unchanged.
 
 | Step | Addition for plans |
 |---|---|
 | 2 Research code | Follow the phase's "files/projects touched" section; record differences between the plan and the real code. |
 | 3 Proposal | Decide which phase to do; if the scope of an `approved` plan must change, agree the change here and note the intended entry for the plan's change log ("Nhật ký thay đổi"). |
 | 5 Verification | Run exactly the command/behaviour in the phase's verification section. |
-| 6 Handover | Check every DoD item of the plan against evidence; state what verification is still missing (real CLI, CI, DB...). |
+| 6 Handover | Check every DoD item against evidence. Log only the DoD items that changed or are still open and the verification still missing (real CLI, CI, DB...), not the full checklist. If the plan changed, create/synchronize its customer overview, backlinks, and catalog entry in the same handover. |
 
-## Diagrams (`<diagram-dir>/`) for plans
+## Diagrams (`<diagram-dir>/`)
 
-A plan may have its diagrams drawn together with the plan or later; the user decides. Check the plan's "Diagram" section. If diagrams exist, implementation follows them. If they do not, **ask the user at step 3** whether to draw them before coding (workflow `<diagram-dir>/`, code-flow `<diagram-dir>/code-flow/`, both, or skip). If the user defers them, log "diagram deferred" and continue; the diagrams can be drawn after the code, from the real code, and then marked as read from code.
-
-| Step | Diagram action |
-|---|---|
-| 2 Research code | Draw the current flow (as-is) of the phase's area if no diagram exists yet. Use `code-flow/` for function-level traces, `NN-*.md` for business/runtime workflows. |
-| 3 Proposal | If the plan has diagrams, read them and use them as the target. If they are missing or stale, ask the user whether to draw/update the workflow (`<diagram-dir>/NN-*.md`) and the function-level trace (`<diagram-dir>/code-flow/NN-*.md`) before code. Mark drawn diagrams design/unverified until code exists. |
-| 4 Code change | **If diagrams exist, follow them.** Implement the nodes/steps the phase maps to; class and method names, call order, and state writes must match the code-flow diagram. Before writing code that deviates, update the diagram (and the plan change log if scope changes), then log the deviation. |
-| 5 Verification | Check each implemented diagram step against the code and the phase's verification result. |
-| 6 Handover | Check that the workflow and code-flow diagrams match the final code (update line numbers/names). Mark any part not verified by a real run as unverified. |
-
-Rules:
-
-- Where a diagram exists it is the contract for implementation. Log in step 4 which diagram steps were implemented, or that diagrams were deferred by the user's decision.
-- Where a diagram exists, diagram and code must change together; never leave a diagram that disagrees with merged code.
-- Before drawing, read `<diagram-dir>/README-mermaid-style.md` and follow its dark-background colour standard.
-- Use the next free `NN` number for a new workflow file (`<diagram-dir>/NN-<slug>.md`), or update the existing file if the workflow already has one. Never renumber existing files.
-- Add or update the row in the table in `<diagram-dir>/README.md`, with the plan id in the "Plan" column.
-- Note in the diagram file which parts were read from code and which were inferred, the same way the existing diagrams do.
-- Link the diagram file from the plan's `log.md` in the entry for the step where it was drawn. Do not create the diagram only in chat.
+Diagram handling lives in [references/diagrams.md](references/diagrams.md). Read it only when the plan has a "Diagram" section, diagrams already exist for the phase, or the user asks to draw one. Where a diagram exists it is the contract for implementation, and diagram and code change together.
 
 ## Plans-specific rules (from `<plans-dir>/README.md`)
 
@@ -60,9 +50,18 @@ Rules:
 - Do not tick a DoD checkbox that has not been verified; `done` is not proof of production acceptance - state the missing verification in the plan.
 - Plan status values: `draft | approved | in-progress | done | abandoned`. Change the plan status and the index row only when the user asks or when the DoD is genuinely met, and record the reason in the change log.
 - A plan says *what to do / when it is done*, it does not assign work to a specific AI (that belongs to `<director-dir>/`). For large tasks also use the `eng-director` skill to cut work packages, linked from `log.md`.
-- The Jira git conventions (`git-conventions`) do not apply to plans. There is no plan-specific branch/commit/PR convention yet: ask the user before creating a branch/commit (repo base branches are in `ai/rules/worktree.md`). Record dependency plans and related plans in the "Thông tin task" (task info) section.
+- Jira git conventions (the project's `git-conventions` skill, if any) do not apply to plans. For implementation worktrees, use the plan branch convention in the project worktree policy (`worktreePolicy` in `ai/project.json`); documentation work needs no branch or PR: it goes straight to `main` and is pushed under the standing rule. Do not ask again for its stage/commit/push permission; other Git operations require the relevant authorization. Record dependency plans and related plans in the "Thông tin task" (task info) section.
 - Process docs (logs) live under `<plan-tasks-dir>/`; the plan files themselves live in `<plans-dir>/`.
 
 ## End of turn
 
-Update the task's row in `<plan-tasks-dir>/README.md`. If the phase/DoD genuinely changed, update the plan file and its change log (and the `<plans-dir>/README.md` index when the status changes). If a diagram was added or changed, update `<diagram-dir>/README.md` too. The link in the chat reply is `<plan-tasks-dir>/jt-<project>/<plan-id>/log.md`, plus the diagram file if one was created or changed.
+Update the task's row in `<plan-tasks-dir>/README.md`. **Mandatory at handover (step 6):** publish with `pwsh ai/tools/Publish-Docs.ps1` (see the shared rule), which stages the task's files, runs `plan-groups.py --only <plan-id> --apply` when needed, commits and pushes, with no subagent. Only if that script cannot be used: stage the task's files, then delegate `python ai/tools/plan-groups.py --check` (and `--apply` if it reports a plan in the wrong group) to a background subagent without waiting for it (edit no more files in the plan folder after launching), as the user has standing-authorized for this script only (see [the shared rule](../../rules/plan-groups.md)). The subagent returns only the script's verbatim output; when its completion notice arrives, record it (plus any new plan path) in the log as one line (`plan-groups: OK` or the moves made) and mention it in chat only if it moved a plan or reported an error. Skipping this leaves the plan in the wrong folder. If the phase/DoD genuinely changed, update the plan file and its change log (and the `<plans-dir>/README.md` index when the status changes). If a diagram was added or changed, update `<diagram-dir>/README.md` too. After the last doc edit of the turn, commit and push the task's `<docs-dir>/` files to `main` as in `task-workflow` (record hash and push result in the log). The chat reply follows the 5-line format in `task-workflow`; its `Log:` link is `<plan-tasks-dir>/jt-<project>/<plan-id>/log.md`, plus the diagram file only if one was created or changed.
+
+Whenever the plan file was edited, create or refresh `<plans-dir>/<group>/<plan-id>/overview.md` before ending the turn, add the plan header backlink and `overviews/README.md` catalog entry, and link both documents in the log's handover entry (not in chat). Preserve source status and explicitly separate intended capabilities from verified readiness; `done` is not production acceptance.
+
+## Scripted helpers (no AI tokens)
+
+- Step 1 intake: run `python ai/tools/Get-PlanDigest.py <id>` first. It prints status, dependency plans with their statuses, phase table, DoD ticked/open and the last change-log row as JSON; open the plan file only for the parts you actually need.
+- Index consistency: `python ai/tools/Check-PlanIndex.py` (add `--fix` to repair link paths and status cells of existing rows) checks the plans index, header overview backlinks and the overviews catalog.
+- Worktree: `pwsh ai/tools/New-TaskWorktree.ps1 -Slug <slug> -Plan <id>` and `pwsh ai/tools/Remove-TaskWorktree.ps1 -Slug <slug> -Branch <branch>`.
+- **Run the worktree creation in the background when the task will change code.** Creating a checkout of a large repo takes several seconds, and Intake (the plan digest, reading the plan, research) does not need it. So: as soon as you know the task needs a worktree, start `New-TaskWorktree.ps1` with `run_in_background` and keep doing Step 1-2. Do not poll. Do not edit any code file until the completion notice arrives and shows `"ok":true`; if it shows `"ok":false`, stop and report the error. Record the checkout line from its output in the log. Docs-only tasks need no worktree. Never start `Publish-Docs.ps1` or `plan-groups.py --apply` in the background: you need their result and they move files.

@@ -1,6 +1,6 @@
 ---
 name: work-package-executor
-description: Implementer — thực hiện đúng một work package trong <director-dir>/work-packages, chỉ ghi trong files_scope, kiểm chứng và xuất .ai-run/result.json theo output contract. Dùng cho mọi AI CLI chạy một package.
+description: Implementer - performs exactly one work package in <director-dir>/work-packages, writes only inside files_scope, verifies and produces .ai-run/result.json per the output contract. Use for any AI CLI running a package. Vietnamese triggers - thực hiện work package.
 ---
 
 # Redirect

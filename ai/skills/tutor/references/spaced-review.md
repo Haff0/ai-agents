@@ -63,3 +63,7 @@ A card with `lapses` of 3 or more is a sign the card is badly written or the con
 5. Report: cards reviewed, grades, next due date, any card with repeated lapses.
 
 If nothing is due, say so and give the next due date. If the learner is far behind (many overdue), do not punish the backlog: review the 10 most overdue and reset the rest gently by spreading them over the coming days.
+
+## Scripted scheduling
+
+`python ai/tools/Get-DueCards.py list` returns today's due cards (questions only, most overdue first, topics interleaved, capped). After grading, apply all grades at once: `python ai/tools/Get-DueCards.py grade <card-id>=got <card-id>=missed ...`. The script updates `box`, `streak`, `lapses` and `due` exactly as the table above; the grading judgement stays yours.

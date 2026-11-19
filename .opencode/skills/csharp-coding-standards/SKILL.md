@@ -1,6 +1,6 @@
 ---
 name: csharp-coding-standards
-description: C# Coding Standards and Best Practices for this project.
+description: C# coding standards and best practices for this project - naming, formatting, async, null safety, DI, business-logic specifics (seat/price calculation, error handling) and commenting. Use when writing or reviewing C# code. Vietnamese triggers - quy tắc code C#.
 ---
 
 # Redirect

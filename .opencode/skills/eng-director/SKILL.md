@@ -1,6 +1,6 @@
 ---
 name: eng-director
-description: Engineering Director — cắt một plan trong <plans-dir>/ thành work package, gán role và tier model, dựng DAG phụ thuộc, điều phối nhiều AI CLI và tích hợp kết quả. Dùng khi cần chia việc cho nhiều AI hoặc tích hợp nhánh.
+description: Plan-to-work-package director for <director-dir>/ flow ONLY. Cuts an approved plan in <plans-dir>/ into isolated work packages, builds dependency DAG, orchestrates multiple AI CLIs and delegates to work-package-executor and package-reviewer. Do NOT use for cross-team handoffs or Deputy Heads coordination (use engineering-director instead). Triggers - chia plan thành work package, work package DAG, director flow.
 ---
 
 # Redirect

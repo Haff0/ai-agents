@@ -22,6 +22,7 @@ Each skill is a folder `<name>/SKILL.md` (frontmatter `name`, `description`), wr
 | `complexity-triage` | Rate task complexity and propose a tier (JSON only; plan 002) |
 | `engineering-director` | Coordinate Deputy Heads through handoff files under `<handoff-dir>/` |
 | `backend-workstream-executor` | Execute the Backend brief of an `engineering-director` handoff |
+| `agent-orchestrator` | The user asked to run a task or plan with other AI agents or named accounts: choose writers and reviewers by role, write briefs, run workers, check the diff, log each delegated call (plan 078) |
 
 Two flows exist side by side. The `<director-dir>/` flow (`eng-director` -> `work-package-executor` -> `package-reviewer`) works on work packages and `.ai-run/result.json`. The handoff flow (`engineering-director` -> `backend-workstream-executor`) works on goal directories with briefs and result files. Do not mix them in one task.
 

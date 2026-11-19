@@ -9,7 +9,7 @@ param(
     [string]$PostmanApiKey = $env:POSTMAN_API_KEY,
     [string]$EnvironmentName = "Membership",
     [string]$CadwFallbackValue = "https://api-cadw-ticketing-uat.ecr-aws.co.uk",
-    [string]$FallbackStatePath = "$PSScriptRoot\name_queue_index.state",
+    [string]$FallbackStatePath = (Join-Path $env:LOCALAPPDATA 'AiKit\postman\name_queue_index.state'),
 
     [int]$Limit = 25,
 
