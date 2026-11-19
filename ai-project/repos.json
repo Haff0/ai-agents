@@ -1,0 +1,6 @@
+{
+  "description": "Per-repo settings for the projects checked out under reposDir (see ai/project.json). One entry per name in ai/project.json 'repos'. Read by .claude/routines/cleanup-worktree-weekday/run.ps1. Add an entry here when you add a project.",
+  "Membership": { "devBranch": "dev" },
+  "Ticketing": { "devBranch": "dev-generic-ticket" },
+  "Stock": { "devBranch": "dev-generic-mobile" }
+}

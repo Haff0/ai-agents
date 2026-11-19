@@ -12,7 +12,7 @@ Explain the business rule or workflow in 2-4 sentences.
 ## Last Verified From Code
 
 - Date: `yyyy-mm-dd`
-- Workspace: `C:\Users\user\source\repos\Claude`
+- Workspace: `<workspace root>` (resolve with `git rev-parse --show-toplevel`)
 - Repos checked:
   - `Membership`
   - `Ticketing`

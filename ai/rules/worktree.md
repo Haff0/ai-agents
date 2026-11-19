@@ -8,7 +8,7 @@
 
 ## Vị trí
 
-- `worktree\wt-<Repo>\<slug>` trong workspace. `<Repo>` là tên thư mục repo: `Membership`, `Ticketing`, `Stock`. `<git-root>` (checkout chính của repo) là `src\<Repo>` trong workspace; đường dẫn `worktree\...` tính từ thư mục gốc workspace.
+- `worktree\wt-<Repo>\<slug>` trong workspace. `<Repo>` là một tên trong `repos` của `ai/project.json`. `<git-root>` (checkout chính của repo) là `<reposDir>\<Repo>` trong workspace (`reposDir` trong `ai/project.json`, mặc định `src`); đường dẫn `worktree\...` tính từ thư mục gốc workspace.
 - `<slug>` là tên task dạng kebab-case: `ys-12474-filter-by-date`.
 - Checkout phải nằm đúng thư mục `wt-<Repo>` của repo đó, không trộn giữa các repo.
 - `worktree/` đã có trong `.gitignore` của workspace — không được commit thư mục này.
@@ -25,7 +25,7 @@ Phiên nền (background) từ chối sửa file ở checkout chính cho tới k
 ## Tạo worktree
 
 1. `git -C <git-root> fetch origin`
-2. Cập nhật base branch: `git -C <git-root> pull --ff-only origin <base>` — base là nhánh dev của đúng repo: `Membership` = `dev`, `Ticketing` = `dev-generic-ticket`, `Stock` = `dev-generic-mobile` (không giả định `origin/dev`; xem L-005 trong `documentation/lessons/LESSONS.md`).
+2. Cập nhật base branch: `git -C <git-root> pull --ff-only origin <base>` — base là nhánh dev của đúng repo, lấy từ `devBranch` trong `ai-project/repos.json` (không giả định `origin/dev`; xem `ai-project/workspace.md` và L-005 trong `documentation/lessons/LESSONS.md`).
 3. `git -C <git-root> worktree add <path> -b <branch>`
    - Nhánh của plan: chưa có convention riêng; hỏi người dùng trước khi tạo (xem skill `plan-task`).
    - Nhánh của Jira task: theo skill `git-conventions` (`<type>/<KEY>-<Short-description>`); task FE bỏ qua skill này.

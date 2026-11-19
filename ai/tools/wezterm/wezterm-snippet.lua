@@ -1,8 +1,10 @@
 -- Plan 047: paste into ~/.wezterm.lua (personal config, not committed). Nothing here replaces existing blocks.
 -- Not run by the repo; UNVERIFIED until pasted into a real WezTerm config.
 
--- 1) Path to this repo's session script (forward slashes).
-local ai_shell_script = 'C:/Users/user/source/repos/Claude/ai/tools/wezterm/session.ps1'
+-- 1) Path to this repo's session script (forward slashes). Set the AI_KIT_REPO environment variable to the
+--    workspace root; the fallback below is a placeholder you must edit if the variable is not set.
+local ai_repo = os.getenv('AI_KIT_REPO') or (wezterm.home_dir .. '/source/repos/<workspace-folder>')
+local ai_shell_script = ai_repo:gsub('\\', '/') .. '/ai/tools/wezterm/session.ps1'
 
 -- 2) Find or create the fixed AI-SHELL pane. wezterm cli needs the GUI to be up, so wait a few seconds first.
 local function ensure_ai_shell()

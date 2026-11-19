@@ -1,15 +1,15 @@
-# Hướng dẫn cho Claude trong workspace `Claude`
+# Hướng dẫn cho Claude trong workspace AI
 
 Trước khi làm bất kỳ việc gì trong thư mục này, hãy đọc hai file sau và tuân theo:
 
 - `AGENTS.md`: quy tắc làm việc cục bộ, cách dùng thư mục `worktree`, và các ràng buộc khi thao tác git.
 - `documentation/lessons/LESSONS.md`: các rule rút ra từ lỗi trước đây. Chỉ áp dụng rule đúng phạm vi đường dẫn của nó.
 
-Quy tắc dùng chung cho mọi AI nằm trong `ai/rules/`; mục lục và phạm vi từng rule ở `ai/README.md`. Đọc `ai/README.md` rồi chỉ đọc rule đúng với việc đang làm (ví dụ `ai/rules/worktree.md` khi sửa file trong repo). Nếu một rule mâu thuẫn với `AGENTS.md` hoặc `CLAUDE.md`, ưu tiên hai file này và báo cho người dùng.
+Quy tắc dùng chung cho mọi AI nằm trong `ai/rules/`; mục lục và phạm vi từng rule ở `ai/README.md`. Đọc `ai/README.md` rồi chỉ đọc rule đúng với việc đang làm (ví dụ `ai/rules/worktree.md` khi sửa file trong repo). Nếu một rule mâu thuẫn với `AGENTS.md` hoặc `CLAUDE.md`, ưu tiên hai file này và báo cho người dùng. Thông tin riêng của dự án (repo, remote, nhánh dev, Jira) nằm ở `ai-project/workspace.md`; không chép lại vào file này.
 
 Khi tạo branch, viết commit message, đặt tiêu đề PR hoặc chọn nhánh đích (backport, hotfix), bắt buộc làm theo skill `.claude/skills/git-conventions/SKILL.md`.
 
-Mỗi khi làm việc với một Jira task (key như YT-2597, DEP-308; đọc, research, phân tích, fix, review), bắt buộc làm theo skill `.claude/skills/jira-task/SKILL.md` và ghi log từng bước vào `documentation/jira-tasks/jt-<Membership|Ticketing|Stock>/<key>/log.md`.
+Mỗi khi làm việc với một Jira task (key như YT-2597, DEP-308; đọc, research, phân tích, fix, review), bắt buộc làm theo skill `.claude/skills/jira-task/SKILL.md` và ghi log từng bước vào `documentation/jira-tasks/jt-<repo>/<key>/log.md` (`<repo>` là một trong `repos` của `ai/project.json`).
 
 Khi người dùng chỉ ra lỗi cụ thể của agent, ghi vào `documentation/lessons/corrections.log.md` theo quy trình trong `AGENTS.md`. Không sửa bản ghi cũ.
 

@@ -1,8 +1,9 @@
 # Entry point for the daily-lessons-distill routine. Scheduled and manual runs both call this script.
-# Usage: pwsh -NoProfile -File C:\Users\user\source\repos\Claude\.claude\routines\daily-lessons-distill\run.ps1
+# Usage: pwsh -NoProfile -File <workspace-root>\.claude\routines\daily-lessons-distill\run.ps1
 $ErrorActionPreference = 'Stop'
 
-$root = 'C:\Users\user\source\repos\Claude'
+# The workspace root is the repository that contains this script (three levels up), so the routine works wherever the repo is cloned.
+$root = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..\..\..')).Path
 $skill = Join-Path $root '.claude\routines\daily-lessons-distill\SKILL.md'
 if (-not (Test-Path $skill)) {
     Write-Error "Missing routine file: $skill"
@@ -16,5 +17,5 @@ Set-Location $root
 # Allow only what the routine needs: read files, and edit/write documentation/lessons.
 claude -p $prompt `
     --permission-mode acceptEdits `
-    --allowedTools 'Read' 'Edit(documentation/lessons/**)''PowerShell(Test-Path:*)' 'PowerShell(Get-Content:*)'
+    --allowedTools 'Read' 'Edit(documentation/lessons/**)' 'PowerShell(Test-Path:*)' 'PowerShell(Get-Content:*)'
 exit $LASTEXITCODE

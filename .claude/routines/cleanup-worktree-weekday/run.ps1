@@ -6,9 +6,17 @@
 param([switch]$DryRun, [switch]$IgnoreWeekend)
 
 $ErrorActionPreference = 'Continue'
-$Root     = 'C:\Users\user\source\repos\Claude'
-$DocsRoot = Join-Path $Root 'documentation\jira-tasks'
-$Utf8     = New-Object System.Text.UTF8Encoding($false)
+# The workspace root is the repository that contains this script (three levels up), so the routine works wherever the repo is cloned.
+$Root     = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..\..\..')).Path
+# Project settings: repo names and folders come from ai/project.json, per-repo dev branches from ai-project/repos.json.
+$Cfg      = Get-Content -LiteralPath (Join-Path $Root 'ai\project.json') -Raw -Encoding UTF8 | ConvertFrom-Json
+$RepoList = @($Cfg.repos)
+$ReposDir = $Cfg.paths.reposDir
+$WtDir    = $Cfg.paths.worktreesDir
+$DocsRoot = Join-Path $Root ($Cfg.paths.jiraTasksDir -replace '/', '\')
+$RepoCfgFile = Join-Path $Root 'ai-project\repos.json'
+$RepoCfg  = if (Test-Path -LiteralPath $RepoCfgFile) { Get-Content -LiteralPath $RepoCfgFile -Raw -Encoding UTF8 | ConvertFrom-Json } else { $null }
+$Utf8    = New-Object System.Text.UTF8Encoding($false)
 $Errors   = New-Object System.Collections.Generic.List[string]
 $Rows     = New-Object System.Collections.Generic.List[object]
 $Changed  = $false
@@ -33,8 +41,8 @@ foreach ($p in @($Root, $DocsRoot)) {
 
 # Bước 1 — liệt kê checkout
 $checkouts = New-Object System.Collections.Generic.List[object]
-foreach ($repo in 'Membership', 'Ticketing', 'Stock') {
-    $wtRoot = Join-Path $Root "worktree\wt-$repo"
+foreach ($repo in $RepoList) {
+    $wtRoot = Join-Path $Root "$WtDir\wt-$repo"
     if (-not (Test-Path -LiteralPath $wtRoot)) { continue }
     foreach ($d in @(Get-ChildItem -LiteralPath $wtRoot -Directory -Force)) {
         if (-not (Test-Path -LiteralPath (Join-Path $d.FullName '.git'))) { continue }   # .vscode rỗng...
@@ -94,14 +102,10 @@ function Test-PrCreated($status) {
     return ($status -match '(?i)\bPR\s*#\d+' -and $status -match '(?i)đã tạo|đang mở|chờ review')
 }
 
-# Nhánh dev của từng repo (quy ước: Membership=dev, Ticketing=dev-generic-ticket, Stock=dev-generic-mobile)
+# Nhánh dev của từng repo: đọc từ ai-project/repos.json (mục "<repo>": { "devBranch": "..." }); repo không có mục thì trả về $null.
 function Get-DevBranch($repo) {
-    switch ($repo) {
-        'Membership' { 'dev' }
-        'Ticketing'  { 'dev-generic-ticket' }
-        'Stock'      { 'dev-generic-mobile' }
-        default      { $null }
-    }
+    if ($RepoCfg -and $RepoCfg.PSObject.Properties[$repo]) { return $RepoCfg.$repo.devBranch }
+    return $null
 }
 
 function Test-MergedToDev($path, $repo) {
@@ -155,7 +159,7 @@ function Set-TaskDone($c, $key, $log, $mergeDetail) {
 
 # Bước 4 — gỡ worktree
 function Remove-Checkout($c) {
-    $gitRoot = Join-Path $Root "src\$($c.Repo)"
+    $gitRoot = Join-Path $Root "$ReposDir\$($c.Repo)"
     $gitFile = Join-Path $c.Path '.git'
     $content = [IO.File]::ReadAllText($gitFile).Trim()
     $m = [regex]::Match($content, '^gitdir:\s*(.+)$')

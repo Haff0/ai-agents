@@ -21,6 +21,19 @@
 # --- Extra worktrees / clones (worktreesDir in ai/project.json) ---
 worktree/
 
+# --- Per-person editor state and generated snapshots (regenerate locally) ---
+*.code-workspace
+/.vscode/launch.json
+documentation/.vscode/
+documentation/.obsidian/*
+!documentation/.obsidian/snippets/
+documentation/.obsidian/snippets/*
+!documentation/.obsidian/snippets/obsidian-mermaid-dark.css
+documentation/workspace-tree.md
+documentation/tree-command.md
+documentation/skills-index.md
+/HANDOFF-*.md
+
 
 # --- Project source and tests (anchored to the repo root so ai/tools/**/tests stay tracked) ---
 # The src, tests, evals and libs folders stay in the repo through a .gitkeep; everything else inside them is ignored.

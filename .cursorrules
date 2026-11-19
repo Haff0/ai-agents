@@ -1,10 +1,7 @@
 # Workspace Specific Instructions
 
 ## Git Workflow
-- **Membership** (repo Bitbucket `ecr-your-membership-api`): Nhánh làm việc chính (UAT) là `dev`.
-- **Ticketing** (repo Bitbucket `ecr-your-stock`): Nhánh làm việc chính (UAT) là `dev-generic-ticket`.
-- **Stock** (cũng là repo Bitbucket `ecr-your-stock`, checkout riêng): Nhánh làm việc chính (UAT) là `dev-generic-mobile`.
-- `Ticketing` và `Stock` dùng chung một remote nên chỉ phân biệt bằng thư mục; xem bảng nhánh dev từng repo trong `documentation/lessons/LESSONS.md` (L-005) và skill `git-conventions`.
+- Danh sách repo, remote và nhánh làm việc chính (UAT) của từng repo nằm ở `ai-project/workspace.md` và `ai-project/repos.json` (trường `devBranch`); không suy đoán nhánh dev. Xem thêm `documentation/lessons/LESSONS.md` (L-005) và skill `git-conventions`.
 - **Prelive Branch**: Tên nhánh prelive có thể thay đổi theo từng thời điểm.
 
 ## Rules
