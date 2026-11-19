@@ -9,7 +9,7 @@ param(
     [string]$Ai = '',                                    # only 'claude' is recorded today
     [ValidateSet('', 'allowed', 'warned', 'blocked')][string]$Decision = '',
     [ValidateSet('Table', 'Jsonl')][string]$Format = 'Table',
-    [string]$Dir = $(if ($env:AI_SHELL_AUDIT_DIR) { $env:AI_SHELL_AUDIT_DIR } else { Join-Path $env:LOCALAPPDATA 'AITool\audit' })
+    [string]$Dir = $(if ($env:AI_SHELL_AUDIT_DIR) { $env:AI_SHELL_AUDIT_DIR } else { Join-Path $env:LOCALAPPDATA 'AiKit\audit' })
 )
 
 $files = @()

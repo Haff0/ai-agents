@@ -31,6 +31,7 @@ Ticketing and Stock share one remote, so they are told apart only by folder. Dev
 ## Project docs and routines
 
 - `ai-project/docs/current-architecture.md`: architecture snapshot of the wrapped code (project-specific, unverified against the current checkout).
+- `ai-project/workspace-rules.md`: rules that hold only for the wrapped projects (git habits in the project repos, prelive, files never to commit).
 - `ai-project/routines/`: Jira-related routines (`cleanup-worktree-weekday`, `summarize-jira-tasks-to-docs`). Scheduled tasks keep pointing at `.claude/routines/<name>/SKILL.md`, which is a redirect stub to the real file here. `daily-lessons-distill` stays in `.claude/routines/` because it only touches lessons and works for any project.
 
 ## Project-specific rules (moved out of the entry files)

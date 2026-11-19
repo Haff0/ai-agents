@@ -1,7 +1,7 @@
 {
   "$schema": "./registry.schema.json",
   "version": 1,
-  "description": "Plan 067. Capability registry for cross-AI calls through ai/tools/ask-ai.ps1. Flags below were read from --help on 2026-11-11; none has been exercised with a real run, so every entry stays verified=false.",
+  "description": "Capability registry of the AI CLIs this kit supports. Used by ai/tools/ask-ai.ps1 (cross-AI calls, plan 067) and by ai/tools/Sync-Agents.ps1 (tier to model mapping when it generates agent files). Flags were read from --help; an entry stays verified=false until every flag was exercised with a real run.",
   "maxCallDepth": 1,
   "agents": {
     "codex": {
@@ -18,12 +18,13 @@
         "--approve-for-me",
         "--add-dir"
       ],
+      "tiers": { "T1": null, "T2": null, "T3": null, "T4": null },
       "strengths": ["independent code review by a different model family", "second opinion on a diff"],
       "costTier": "unknown",
-      "verified": false,
-      "helpChecked": "codex-cli 0.167.0, 2026-11-11",
-      "evidence": null,
-      "notes": "No timeout or budget flag; the caller must enforce the timeout. Exit codes not documented in --help."
+      "verified": true,
+      "helpChecked": "codex-cli 0.170.0, 2026-11-19",
+      "evidence": "ai/agents/evidence/2026-11-19-codex-claude.md",
+      "notes": "Exercised 2026-11-19: exec, --sandbox read-only (blocked a file write) and --output-last-message work; runs only inside a Git checkout. forbiddenFlags were not exercised. No timeout or budget flag; the caller must enforce the timeout. Exit codes not documented in --help. Tier models are null: generated agents inherit the CLI's default model until a model id is pinned here."
     },
     "claude": {
       "command": "claude",
@@ -38,12 +39,13 @@
         "--permission-mode bypassPermissions",
         "--add-dir"
       ],
+      "tiers": { "T1": "haiku", "T2": "sonnet", "T3": "sonnet", "T4": "opus" },
       "strengths": ["repo-aware reading with project rules and skills", "second opinion from the primary workspace model"],
       "costTier": "unknown",
-      "verified": false,
-      "helpChecked": "Claude Code 2.1.322, 2026-11-11",
-      "evidence": null,
-      "notes": "Read-only could instead use --tools \"Read,Grep,Glob\"; which combination really blocks writes is untested. Has --max-budget-usd but no timeout flag. Stdin behaviour of -p is not described in --help."
+      "verified": true,
+      "helpChecked": "Claude Code 2.1.326, 2026-11-19",
+      "evidence": "ai/agents/evidence/2026-11-19-codex-claude.md",
+      "notes": "Exercised 2026-11-19: -p, --permission-mode plan (blocked a file write in the working directory) and --output-format json work. Plan mode may still write its own plan file outside the repo. Read-only could instead use --tools \"Read,Grep,Glob\"; that combination was not tested. Has --max-budget-usd but no timeout flag. Stdin behaviour of -p is not described in --help. Tier models are the aliases accepted by the agent frontmatter."
     },
     "gemini": {
       "command": "gemini",
@@ -54,12 +56,64 @@
       "promptViaStdin": null,
       "outputFlags": [],
       "forbiddenFlags": [],
+      "tiers": { "T1": null, "T2": null, "T3": null, "T4": null },
       "strengths": ["reading very large files or many files at once (assumed, not measured)"],
       "costTier": "unknown",
       "verified": false,
       "helpChecked": null,
       "evidence": null,
-      "notes": "Not installed on the author's machine (gemini --version: command not found, 2026-11-11). Flags unknown; do not call until installed and Phase 0 is repeated for it."
+      "notes": "Not installed on the author's machine (command not found, rechecked 2026-11-19). Flags unknown; do not call until installed and its flags are read from --help and exercised."
+    },
+    "copilot": {
+      "command": "copilot",
+      "installCheck": "copilot --version",
+      "installed": false,
+      "nonInteractive": [],
+      "readOnlyFlags": [],
+      "promptViaStdin": null,
+      "outputFlags": [],
+      "forbiddenFlags": [],
+      "tiers": { "T1": null, "T2": null, "T3": null, "T4": null },
+      "strengths": ["inline completion and chat inside the editor; agent files under .github/agents"],
+      "costTier": "unknown",
+      "verified": false,
+      "helpChecked": null,
+      "evidence": null,
+      "notes": "Only the editor shim exists; `copilot --version` reports that the CLI itself is not installed (2026-11-19). Entry exists so Sync-Agents.ps1 can generate .github/agents; ask-ai.ps1 refuses it until read-only flags are recorded."
+    },
+    "cursor": {
+      "command": "cursor-agent",
+      "installCheck": "cursor-agent --version",
+      "installed": false,
+      "nonInteractive": [],
+      "readOnlyFlags": [],
+      "promptViaStdin": null,
+      "outputFlags": [],
+      "forbiddenFlags": [],
+      "tiers": { "T1": null, "T2": null, "T3": null, "T4": null },
+      "strengths": ["editor-integrated agent; rules in .cursor/rules, agent files in .cursor/agents"],
+      "costTier": "unknown",
+      "verified": false,
+      "helpChecked": null,
+      "evidence": null,
+      "notes": "cursor-agent not installed (command not found, 2026-11-19). Entry exists so Sync-Agents.ps1 can generate .cursor/agents; ask-ai.ps1 refuses it until read-only flags are recorded."
+    },
+    "opencode": {
+      "command": "opencode",
+      "installCheck": "opencode --version",
+      "installed": true,
+      "nonInteractive": ["run"],
+      "readOnlyFlags": [],
+      "promptViaStdin": null,
+      "outputFlags": ["--format", "json"],
+      "forbiddenFlags": ["--auto"],
+      "tiers": { "T1": null, "T2": null, "T3": null, "T4": null },
+      "strengths": ["provider-neutral CLI; agent files in .opencode/agents"],
+      "costTier": "unknown",
+      "verified": false,
+      "helpChecked": "opencode v2.1.4, 2026-11-19",
+      "evidence": null,
+      "notes": "`opencode run --help` shows no read-only or sandbox flag (only --agent, --model, --auto), so readOnlyFlags is empty and ask-ai.ps1 refuses it. A read-only call would need a read-only agent selected with --agent; not tested."
     }
   }
 }

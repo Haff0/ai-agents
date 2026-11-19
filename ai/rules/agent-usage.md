@@ -4,10 +4,10 @@
 
 ## Trạng thái hiện tại
 
-- Registry khả năng: [`ai/agents/registry.json`](../agents/registry.json) (schema `registry.schema.json`). Mọi mục đang `verified: false`: cờ mới đọc từ `--help`, chưa chạy thật.
-- Lối gọi chéo duy nhất là `ai/tools/ask-ai.ps1 -Target <ai> -PromptFile <file> [-TimeoutSec] [-MaxOutputChars]`. Không tự ghép lệnh `codex exec` / `claude -p`: sẽ mất giới hạn độ sâu, che bí mật và nhật ký. Script đã viết (Phase 2) và có test `ai/tools/tests/Test-AskAi.ps1`, và test đó đã chạy 25/25 đạt với CLI giả (2026-11-11). Script **chưa từng chạy với Codex hay Claude thật**; coi hành vi với CLI thật là chưa kiểm chứng.
+- Registry khả năng: [`ai/agents/registry.json`](../agents/registry.json) (schema `registry.schema.json`). Registry có 6 CLI (codex, claude, gemini, copilot, cursor, opencode). Chỉ `codex` và `claude` có `verified: true` (đã chạy thật 2026-11-19, bằng chứng ở `ai/agents/evidence/`); bốn CLI còn lại `verified: false` và `ask-ai.ps1` từ chối gọi vì chưa có chế độ chỉ-đọc được ghi nhận (hoặc chưa cài). Registry cũng chứa ánh xạ tier → model cho `ai/tools/Sync-Agents.ps1`.
+- Lối gọi chéo duy nhất là `ai/tools/ask-ai.ps1 -Target <ai> -PromptFile <file> [-TimeoutSec] [-MaxOutputChars]`. Không tự ghép lệnh `codex exec` / `claude -p`: sẽ mất giới hạn độ sâu, che bí mật và nhật ký. Script đã viết (Phase 2) và có test `ai/tools/tests/Test-AskAi.ps1`, và test đó đã chạy 25/25 đạt với CLI giả (2026-11-11). Với Codex và Claude thật, script đã được chạy 5 lần (gọi thường, chặn ghi file, từ chối ngoài Git checkout; xem file bằng chứng); **lời gọi lồng nhau, timeout và `forbiddenFlags` vẫn chưa chạy với CLI thật**. Codex chỉ chạy được khi `-WorkDir` là Git checkout; chế độ plan của Claude vẫn có thể ghi file plan của chính nó ngoài repo.
 - Script in đúng một phong bì JSON (`ok`, `target`, `durationMs`, `summary`, `truncated`, `error`, `verified`), thoát 0 khi `ok`, 1 khi lỗi hoặc từ chối. Mỗi lời gọi và mỗi lần từ chối ghi một dòng `cross-ai-call` (không có nội dung prompt) vào thư mục nhật ký shell audit.
-- Claude có hai subagent bọc, đều chỉ dùng `Bash` và gọi `ask-ai.ps1`: `codex-reviewer` (review diff bằng Codex) và `gemini-reader` (đọc file lớn bằng Gemini). Cả hai mới được viết, **chưa gọi thật lần nào**. Chỉ dùng khi người dùng yêu cầu rõ.
+- Có hai agent bọc (nguồn ở `ai/agents/`, sinh cho từng CLI bằng `Sync-Agents.ps1`; cả hai chỉ dùng `shell` và gọi `ask-ai.ps1`): `codex-reviewer` (review diff bằng Codex, không sinh cho Codex) và `gemini-reader` (đọc file lớn bằng Gemini, không sinh cho Gemini). Cả hai **chưa gọi thật lần nào**. Chỉ dùng khi người dùng yêu cầu rõ.
 - Gemini chưa cài trên máy; `gemini-reader` sẽ trả lỗi `no-read-only-mode`/`not-installed`, không gọi được.
 
 ## Mặc định: làm tại chỗ

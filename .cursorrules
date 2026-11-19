@@ -1,15 +1,5 @@
-# Workspace Instructions
+# Cursor (file cũ, giữ để tương thích; quy tắc chính ở .cursor/rules/repo-rules.mdc)
 
-Đọc `ai/README.md`, `AGENTS.md`, `CLAUDE.md` và `documentation/lessons/LESSONS.md` trước khi làm việc. Mọi thông tin riêng của dự án (danh sách repo, remote, nhánh dev, quy ước tên nhánh, file không được commit, chuẩn code) nằm ở `ai-project/workspace.md`, `ai-project/repos.json` và `ai-project/skills/`; không suy đoán và không chép lại vào file này.
+Mọi AI agent làm việc trong repo này: đọc `ai/README.md`, đọc `ai/rules/workspace-conventions.md` (luôn đọc), rồi chỉ đọc các rule khác trong `ai/rules/` đúng với việc đang làm (mục lục và phạm vi ở `ai/README.md`). Ngoài ra đọc `AGENTS.md` và `documentation/lessons/LESSONS.md` ở thư mục gốc.
 
-## Git Workflow
-- Repo nằm trong `reposDir` của `ai/project.json` (mặc định `src/<repo>`), mỗi repo có Git riêng và có thể chứa repo Git lồng bên trong. Luôn xác định git root bằng `git -C <path> rev-parse --show-toplevel` cho đúng thư mục đang sửa.
-- Nhánh dev/UAT của từng repo lấy từ `devBranch` trong `ai-project/repos.json`; không suy đoán nhánh dev.
-- Tên nhánh prelive hoặc nhánh đích khác không cố định. Khi được yêu cầu làm việc với nhánh đó mà chưa được nêu tên, hỏi lại người dùng, không tự giả định.
-
-## Rules
-1. Trước khi sửa mã nguồn hoặc commit, kiểm tra đang ở đúng nhánh quy định của repo đó.
-2. Quy ước tên nhánh, commit, PR và danh sách file/thư mục không được `git add`: theo `ai-project/workspace.md` và skill `git-conventions` (nếu có trong `ai-project/skills/`).
-3. Khi người dùng chỉ yêu cầu checkout và commit, chỉ làm đúng việc đó; không chạy thêm build hay validate lại.
-4. Chuẩn code của từng ngôn ngữ: theo skill tương ứng trong `ai/skills/` hoặc `ai-project/skills/`.
-5. Ưu tiên PowerShell cho script hỗ trợ.
+Quy tắc riêng của các dự án trong workspace nằm ở `ai-project/workspace-rules.md`.

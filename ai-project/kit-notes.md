@@ -13,7 +13,8 @@
 | `work-split.md` | Who does what for the current plan batch (writers, reviewers, routes). Tied to specific plans, so it lives here and not in `ai/agents/`. |
 | `app/` | Files of the AI-Tool-Management .NET app (CI workflows, `docker-compose.yml`, `.dockerignore`, `CHANGELOG.md`, `.editorconfig` section). The app code is not in this repo, so they are parked here; copy them to the app repo's root. See `app/README.md`. |
 | `workspace.md` | Project facts: repos, remotes, dev branches, Jira log layout, how to add a project. |
-| `repos.json` | Per-repo settings (`devBranch`, `codeRoot`, `remote`). Read by `ai/tools/New-TaskWorktree.ps1` and `Remove-TaskWorktree.ps1` through `reposFile` in `ai/project.json`, by `tools/New-GitNames.ps1` and by routines. |
+| `repos.json` | Per-repo settings (`devBranch`, `codeRoot`, `remote`). Read by `ai/tools/New-TaskWorktree.ps1` and `Remove-TaskWorktree.ps1` through `reposFile` in `ai/project.json`, by `tools/New-GitNames.ps1` and by routines. |
+| `workspace-rules.md` | Rules that hold only for the wrapped projects (git habits in the project repos, prelive, files never to commit). |
 | `docs-layout.md`, `docs-layout.json` | `docs-layout.json` holds the playbook-to-folder mapping; `docs-layout.md` holds the workspace overrides and is what `docsLayout` in `ai/project.json` points to. |
 | `worktree-policy.md` | Project-specific worktree additions (location, branch names, `EnterWorktree`, docs-on-`main` rule). Not wired yet: `worktreePolicy` in `ai/project.json` still points to `ai/rules/worktree.md`. |
 
@@ -27,7 +28,15 @@
 
 - `ai/rules/worktree.md` carries per-repo dev branches, the `EnterWorktree` notes and the "PR created, remove worktree" flow. Listed in `ai/tools/portability-baseline.txt`.
 - `ai/rules/build-test.md` and step 5 of `ai/skills/task-workflow/SKILL.md` are merged (default is reading source; build/test only on explicit request).
-- `ai/skills/jira-reply-comment` exists only here.
+
+## Generic changes made here that are not yet in the kit repo (2026-11-19)
+
+These are project-neutral and should be upstreamed to `ai-kit` (needs the user's permission to touch that repo); until then `Install-AiKit.ps1 -Check` will report them as drift:
+
+- Neutral agent sources (`tier`, `access`, `tools`) in `ai/agents/*.md`, `ai/agents/README.md`, `root-git-pusher`, and `tiers` plus the copilot, cursor and opencode entries in `ai/agents/registry.json` and its schema.
+- `ai/tools/Sync-Agents.ps1` (replaces `Sync-ClaudeAgents.ps1`), `ai/tools/Test-AiSetup.ps1`, the updated `ai/hooks/sync-agents-hook.ps1`.
+- `ai/rules/workspace-conventions.md` and the shortened entry files.
+- `AITool` renamed to `AiKit` in the shell audit hook and wezterm scripts (run `ai/tools/Migrate-AiKitState.ps1` once per machine).
 
 ## Workspace facts that skills must not hard-code
 
