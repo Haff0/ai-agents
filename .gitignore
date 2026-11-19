@@ -24,16 +24,7 @@ worktree/
 # --- Per-person editor state and generated snapshots (regenerate locally) ---
 *.code-workspace
 /.vscode/launch.json
-documentation/.vscode/
-documentation/.obsidian/*
-!documentation/.obsidian/snippets/
-documentation/.obsidian/snippets/*
-!documentation/.obsidian/snippets/obsidian-mermaid-dark.css
-documentation/workspace-tree.md
-documentation/tree-command.md
-documentation/skills-index.md
 /HANDOFF-*.md
-
 
 # --- Project source and tests (anchored to the repo root so ai/tools/**/tests stay tracked) ---
 # The src, tests, evals and libs folders stay in the repo through a .gitkeep; everything else inside them is ignored.
@@ -60,31 +51,6 @@ documentation/skills-index.md
 /test/
 /web/*
 !/web/.gitkeep
-
-# --- Per-project work records (belong to the project that uses this kit) ---
-# Keep only the README that explains each folder.
-documentation/plan-tasks/*
-!documentation/plan-tasks/README.md
-documentation/diagram/*
-!documentation/diagram/README.md
-documentation/ecr-docs/*
-!documentation/ecr-docs/README.md
-documentation/jira-tasks/*
-!documentation/jira-tasks/README.md
-documentation/plans/*
-!documentation/plans/README.md
-documentation/plan-tasks/*
-!documentation/plan-tasks/README.md
-documentation/learning/*
-!documentation/learning/README.md
-documentation/archive/*
-!documentation/archive/README.md
-documentation/engineering-director/*
-!documentation/engineering-director/README.md
-
-documentation/stock/*
-documentation/ticketing/*
-documentation/membership/*
 
 # --- External libraries / nested repos (libs/ConnectAI has its own .git) ---
 /libs/*
@@ -138,3 +104,11 @@ vendor/
 # --- Local databases / data dumps ---
 *.sqlite
 *.sqlite3
+
+# --- documentation/: keep the folder tree and READMEs only ---
+# Every folder stays in the repo through a .gitkeep (or a README.md); all other files are ignored.
+documentation/**
+!documentation/**/
+!documentation/**/README.md
+!documentation/**/.gitkeep
+!documentation/temp/
