@@ -1,3 +1,5 @@
+> Project-specific snapshot of the wrapped Membership/Ticketing/Stock code (moved here from the shared docs). It was written before the code moved into `src/<repo>` and has not been re-verified against the current checkout; confirm any claim in code before relying on it.
+
 # Current Architecture - Phat hien ban dau
 
 ## Tom tat

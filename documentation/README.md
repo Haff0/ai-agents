@@ -5,7 +5,7 @@ Entry point of `documentation/` in this AI workspace. The workspace root is a Gi
 ## Start here
 
 - What is this workspace and how do I add a project → [Workspace README](../README.md), [Workspace profile](../ai-project/workspace.md)
-- How does the workspace work (architecture snapshot) → [Current architecture](current-architecture.md)
+- How do the wrapped projects work (architecture snapshot) → [Current architecture](../ai-project/docs/current-architecture.md)
 - What does the system do (features) → [Feature overview](feature/README.md)
 - Flows and diagrams → [Diagram index](diagram/README.md)
 - Planning a feature → [Plans](plans/README.md); task logs of plans → [Plan tasks](plan-tasks/README.md)
@@ -21,7 +21,7 @@ Entry point of `documentation/` in this AI workspace. The workspace root is a Gi
 | --- | --- | --- |
 | `lessons/` | What did agents get wrong and which rules followed? | Yes |
 | `plans/`, `plan-tasks/`, `jira-tasks/`, `diagram/` | What to do next, what was done, how does a flow run? | Only each folder's `README.md`; the content is local to the person working |
-| `feature/`, `runbook/`, `local-deployment/` | What does it do, how do I operate it, how do I run it? | Yes |
+| `feature/`, `runbook/`, `local-deployment/` | What does it do, how do I operate it, how do I run it? | Yes. These are the slots of the docs layout ([ai-project/docs-layout.md](../ai-project/docs-layout.md)); their current content describes AI-Tool-Management (HRM), a project that is no longer checked out here, so treat it as unverified and replace it per project |
 | `<repo>/` (for example `membership/`) | Business documentation of one wrapped project | No (ignored; lives with the person or the project) |
 
 Content ignored by `.gitignore` is not on GitHub, so pages in this index link only to tracked files. If you need a link into ignored content, write the path as text, not as a link.

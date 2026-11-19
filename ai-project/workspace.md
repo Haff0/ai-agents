@@ -31,3 +31,8 @@ Ticketing and Stock share one remote, so they are told apart only by folder. Dev
 2. Add `<repo>` to `repos` in `ai/project.json`.
 3. Add an entry to `ai-project/repos.json` with its `devBranch`, and a row to the table above.
 4. Add project-only skills to `ai-project/skills/` and run `ai/tools/Sync-SkillRedirects.ps1`.
+
+## Project docs and routines
+
+- `ai-project/docs/current-architecture.md`: architecture snapshot of the wrapped code (project-specific, unverified against the current checkout).
+- `ai-project/routines/`: Jira-related routines (`cleanup-worktree-weekday`, `summarize-jira-tasks-to-docs`). Scheduled tasks keep pointing at `.claude/routines/<name>/SKILL.md`, which is a redirect stub to the real file here. `daily-lessons-distill` stays in `.claude/routines/` because it only touches lessons and works for any project.
