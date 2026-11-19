@@ -2,16 +2,22 @@
 
 - This workspace root is itself a Git repo (remote `origin`, branch `main`) that tracks only the shared AI setup and docs (`ai/`, `ai-project/`, `.claude/`, `documentation/`, ...). The projects it wraps are separate Git repos checked out under `reposDir` of `ai/project.json` (default `src/<repo>`), and `.gitignore` excludes them, `worktree/` and local tooling folders. Resolve the real root with `git rev-parse --show-toplevel`; never assume a fixed path. The list of projects, their remotes and dev branches is in `ai-project/workspace.md` and `ai-project/repos.json`.
 - `worktree` (`worktreesDir` in `ai/project.json`) holds task checkout directories, split per repo: `worktree\wt-<repo>\<name>` for each `<repo>` in `repos` of `ai/project.json`. Create new checkouts in the subfolder of the repo they belong to. Verify their Git root and remote before use; the presence of `.git` alone does not prove a checkout is usable.
-- Before code work, confirm the target path with `Test-Path`; run `git -C <repo> rev-parse --show-toplevel` and `git -C <repo> status --short`. Preserve unrelated changes.
+- Before code work, confirm the target path with `Test-Path`; run `git -C <repo> rev-parse --show-toplevel` and `git -C <repo> status --short`. Preserve unrelated changes. This applies to the repos under `src/`, not to the workspace root repo (see "Workspace root Git repo" below).
 - In PowerShell, assign paths to variables (or use `$()`) before passing them to native tools like `rg`; never pass raw `(Join-Path ...)`. Search only directories confirmed with `Test-Path`.
 - Wrap piped `foreach` output in `@(...)` or assign it to a variable first.
 - If optional discovery finds no repo or matches, correct the path or query and continue. Stop for blocking errors or explicit user instructions.
 - End with one short error line stating the error, impact, and whether workspace state changed.
 - Shared rules for every AI live in `ai/rules/`; the index and scope of each rule is in `ai/README.md`. Read the README, then only the rules that match the task (for example `ai/rules/worktree.md` before editing files in a repo). If a rule conflicts with this file or `CLAUDE.md`, this file wins; tell the user about the conflict.
 
+# Workspace root Git repo
+
+- When working in this workspace, ignore Git checks, branch/worktree rules and Git conventions for the workspace root repo itself. Do not run `status`, `branch`, `commit` or `push` on it, do not report its Git state, and do not let it block or slow the task. Focus all Git work on the repos under `src/` (and their worktrees), which keep every rule in this file, `ai/rules/` and `git-conventions`.
+- Changes to files tracked by the root repo (`ai/`, `ai-project/`, `.claude/`, `documentation/`, `CLAUDE.md`, `AGENTS.md`, ...) are published automatically: when a turn has changed such files, spawn the `root-git-pusher` subagent (model haiku, in the background) as the last step, with the workspace root path in its prompt. It commits and pushes to `main` and reports one line. Never do this by hand and never push root changes yourself.
+- If `root-git-pusher` reports it stopped (not on `main`, conflict, secret-like file, hook failure), tell the user in one line; do not fix the root repo's Git state yourself unless asked.
+
 # Repository instructions
 
-Do not use subagents unless the user explicitly requests their use.
+Do not use subagents unless the user explicitly requests their use. Exception (standing permission from the user): `root-git-pusher` as described in "Workspace root Git repo".
 
 # Tools
 
