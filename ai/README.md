@@ -7,7 +7,7 @@ Giá trị riêng của workspace (tên dự án, các repo, thư mục tài li�
 ## Cấu trúc
 
 - `rules/`: quy tắc dùng chung, mỗi file một chủ đề. Đọc file đúng với việc đang làm; nếu một rule mâu thuẫn với `AGENTS.md` hoặc `CLAUDE.md` thì hai file này thắng và phải báo người dùng.
-  - `worktree.md`: luôn làm task trong git worktree riêng — vị trí, base branch của từng repo, tạo, kiểm tra, merge, dọn và gỡ ngay khi đã tạo PR.
+  - `worktree.md`: luôn làm task trong git worktree riêng — vị trí, base branch của từng repo, tạo, kiểm tra, merge, dọn và gỡ mọi worktree sạch (không còn thay đổi chưa commit).
   - `csharpier.md`: định dạng C# bằng CSharpier.
   - `voice.md`: đọc thành tiếng bằng giọng Andrew đa ngôn ngữ, chỉ khi người dùng yêu cầu.
   - `docs-reading.md`: đọc `<docs-dir>/` có chọn lọc. Được thực thi bằng `permissions.deny` trong `.claude/settings.json`; hook `doc-read-guard.ps1` là tùy chọn và chưa được đăng ký.

@@ -10,9 +10,10 @@ Start with the README for the relevant project. Read focused rule documents befo
 
 ```text
 Claude/
-├── Membership/                 # Git repository; solution BoApi/BoApi.sln
-├── Ticketing/                  # Git repository; solution BoApi/BoApi.sln
-├── Stock/                      # Git repository; solution BoApi/BoApi.sln
+├── src/
+│   ├── Membership/             # Git repository; solution BoApi/BoApi.sln
+│   ├── Ticketing/              # Git repository; solution BoApi/BoApi.sln
+│   └── Stock/                  # Git repository; solution BoApi/BoApi.sln
 ├── Test/
 │   ├── PostmanTest/
 │   │   ├── PostmanPlaywrightRunner/  # Git repository riêng
@@ -44,16 +45,16 @@ Claude/
 
 | Đường dẫn | Vai trò / cách sử dụng |
 | --- | --- |
-| `Membership/` | Source Membership; code nằm trong `BoApi/`, có thêm `docs/` và `Scripts/`. |
-| `Ticketing/` | Source Ticketing; code nằm trong `BoApi/`, có thêm `Scripts/`. |
-| `Stock/` | Source Stock; code nằm trong `BoApi/`. |
+| `src/Membership/` | Source Membership; code nằm trong `BoApi/`, có thêm `docs/` và `Scripts/`. |
+| `src/Ticketing/` | Source Ticketing; code nằm trong `BoApi/`, có thêm `Scripts/`. |
+| `src/Stock/` | Source Stock; code nằm trong `BoApi/`. |
 | `Test/` | Thư mục chứa tài nguyên kiểm thử; không phải Git root chung. Git root runner là `Test/PostmanTest/PostmanPlaywrightRunner/`. |
 | `Script/` | Script workspace, khác với `Scripts/` bên trong từng repo. |
 | `documentation/` | `membership/` và `ticketing/` là tài liệu, khác với các thư mục source viết hoa ở root. |
 | `worktree/` | Chia theo repo với tiền tố `wt-`: `worktree/wt-Membership/`, `worktree/wt-Ticketing/`, `worktree/wt-Stock/`; mỗi checkout nằm trong thư mục con của repo tương ứng, tên checkout giữ nguyên. Hiện có `wt-Membership/{YS-12474-membership,dep-308-membership}` và `wt-Ticketing/{dep-308-ticketing,RAIL-1099,YT-2558-merge-dev-generic-ticket}`; `wt-Stock/` đang trống. `YS-12474-membership` được repo `Claude/Membership` quản lý; `dep-308-membership`, `dep-308-ticketing`, `RAIL-1099`, `YT-2558-merge-dev-generic-ticket` có `.git` trỏ tới metadata ở workspace `Codex`. Cần kiểm tra Git root và remote trước khi sử dụng. |
 | `Directory.Build.props` / `Directory.Build.targets` | Tắt implicit Git SourceLink; với project `Entities`, loại các migration khỏi compile mặc định rồi include lại `*ModelSnapshot.cs`. Các project con có thể có cấu hình riêng. |
 
-Ba solution `Membership/BoApi/BoApi.sln`, `Ticketing/BoApi/BoApi.sln`, `Stock/BoApi/BoApi.sln` đều tồn tại. Các nhóm project/thư mục trực tiếp gồm `BoApi`, `Common`, `DTOs`, `Entities`, `Infrastructure`, `Repositories`, `Services`. Phần này định nghĩa cấu trúc thư mục; chưa xác nhận toàn bộ hành vi nghiệp vụ hoặc trạng thái chạy của từng hệ thống.
+Ba solution `src/Membership/BoApi/BoApi.sln`, `src/Ticketing/BoApi/BoApi.sln`, `src/Stock/BoApi/BoApi.sln` đều tồn tại. Các nhóm project/thư mục trực tiếp gồm `BoApi`, `Common`, `DTOs`, `Entities`, `Infrastructure`, `Repositories`, `Services`. Phần này định nghĩa cấu trúc thư mục; chưa xác nhận toàn bộ hành vi nghiệp vụ hoặc trạng thái chạy của từng hệ thống.
 
 Khi thao tác Git, dùng repo cụ thể, ví dụ `git -C Membership status --short`. Không chạy Git ở root `Claude/`. `wt/` và `.worktrees/` không có ở root trong lần kiểm tra này.
 

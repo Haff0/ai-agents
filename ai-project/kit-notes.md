@@ -26,3 +26,8 @@
 
 - Jira log folders are `jt-<Membership|Ticketing|Stock>` (the `<repo>` token); do not use `Script/get_jira_details.ps1` to read Jira, use the Atlassian connector.
 - Ticketing and Stock share the remote `ecr-your-stock`; dev branches are Membership `dev`, Ticketing `dev-generic-ticket`, Stock `dev-generic-mobile` (L-005).
+
+## Repo locations
+
+- The three code repos live in `src/` (`src\Membership`, `src\Ticketing`, `src\Stock`; `reposDir` in `ai/project.json`), ignored by the root repo through `/src/*`. A repo's `<git-root>` is `src\<repo>`.
+- Worktrees stay in `worktree\wt-<repo>\<slug>`. After moving a repo, run `git -C src\<repo> worktree repair <worktree-paths>` so the checkouts relink to it.

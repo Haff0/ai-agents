@@ -10,7 +10,7 @@
 			"path": "."
 		},
 		{
-			"path": "../Stock"
+			"path": "../src/Stock"
 		},
 		{
 			"path": "../worktree/wt-Stock/DEP-322-ontc-prelive"

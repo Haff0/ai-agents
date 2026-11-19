@@ -10,7 +10,7 @@ Tóm tắt các task trong `documentation/jira-tasks/jt-*/<key>/log.md` thành t
 
 BƯỚC 0 — Đọc trước khi làm
 - Đọc `AGENTS.md`, `documentation/lessons/LESSONS.md` (chỉ áp dụng rule đúng phạm vi), `documentation/jira-tasks/README.md`, `documentation/_template.md`, `documentation/membership/README.md`, `documentation/ticketing/README.md`.
-- Không `git add/commit/push`, không đổi Jira, không sửa gì trong `Membership/`, `Ticketing/`, `Stock/`, `worktree/`. Chỉ ghi dưới `documentation/`.
+- Không `git add/commit/push`, không đổi Jira, không sửa gì trong `src/Membership/`, `src/Ticketing/`, `src/Stock/`, `worktree/`. Chỉ ghi dưới `documentation/`.
 
 BƯỚC 1 — Liệt kê task
 - Quét `documentation/jira-tasks/jt-Membership/*/log.md`, `jt-Ticketing/*/log.md`, `jt-Stock/*/log.md`. Bỏ qua `_template`, `_cleanup-backup`, `_cleanup-log.md`.

@@ -155,7 +155,7 @@ function Set-TaskDone($c, $key, $log, $mergeDetail) {
 
 # Bước 4 — gỡ worktree
 function Remove-Checkout($c) {
-    $gitRoot = Join-Path $Root $c.Repo
+    $gitRoot = Join-Path $Root "src\$($c.Repo)"
     $gitFile = Join-Path $c.Path '.git'
     $content = [IO.File]::ReadAllText($gitFile).Trim()
     $m = [regex]::Match($content, '^gitdir:\s*(.+)$')
@@ -213,10 +213,8 @@ foreach ($c in $checkouts) {
     $isDone = ($logStatus -match '^(?i)Done\b')
 
     # Bước 3
-    if ($t.Log -and $logStatus -match '^(?i)Verifying\b') {
-        if (-not $c.CleanPushed) {
-            Add-Row $label $c.Branch $t.Key 'Giữ: log Verifying nhưng có thay đổi chưa commit/chưa push'; $keptCount++; continue
-        }
+    # Chưa sạch/chưa push thì không thể ghi Done; vẫn rơi xuống Bước 4 (Bước 4 chỉ chặn khi còn thay đổi chưa commit).
+    if ($t.Log -and $logStatus -match '^(?i)Verifying\b' -and $c.CleanPushed) {
         $mg = Test-MergedToDev $c.Path $c.Repo
         # Nhiều checkout dùng chung một log (vd DEP-317 và DEP-317-uat): chỉ Done khi tất cả đều sạch, đã push, đã merge dev.
         if ($mg.Known -and $mg.Merged) {
@@ -235,28 +233,25 @@ foreach ($c in $checkouts) {
             if ($DryRun) { Add-Row $label $c.Branch $t.Key "[DryRun] sẽ đánh dấu Done ($($mg.Detail))"; $keptCount++; continue }
             Set-TaskDone $c $t.Key $t.Log $mg.Detail
             $Changed = $true; $doneCount++; $isDone = $true
-        } else {
-            $why = if (-not $mg.Known) { $mg.Detail } else { "chưa merge dev ($($mg.Detail))" }
-            Add-Row $label $c.Branch $t.Key "Giữ: log Verifying, $why; chưa Done"; $keptCount++; continue
         }
+        # Chưa merge dev: chưa Done, nhưng vẫn rơi xuống Bước 4 (Status log không chặn việc gỡ).
     }
 
     # Bước 4
-    if (-not $c.CleanPushed) {
-        $why = if ($c.StatusLines.Count -gt 0) { "status bẩn ($($c.StatusLines[0].Trim()))" }
-               elseif (-not $c.HasUpstream) { 'chưa có upstream' } else { "$($c.Ahead) commit chưa push" }
+    # Chưa push KHÔNG chặn việc gỡ (commit vẫn còn trên branch local, gỡ worktree không xoá branch); chỉ chặn khi còn thay đổi chưa commit.
+    if ($c.StatusLines.Count -gt 0) {
         $logNote = if ($t.Log) { ", log $logStatus" } else { '' }
-        Add-Row $label $c.Branch $t.Key "Giữ: $why$logNote"; $keptCount++; continue
+        Add-Row $label $c.Branch $t.Key "Giữ: status bẩn ($($c.StatusLines[0].Trim()))$logNote"; $keptCount++; continue
     }
+    $unpushedNote = if (-not $c.CleanPushed) { if (-not $c.HasUpstream) { ' (chưa push: chưa có upstream; commit còn trên branch local)' } else { " ($($c.Ahead) commit chưa push, còn trên branch local)" } } else { '' }
+    # Status của log KHÔNG còn chặn việc gỡ: mọi checkout không còn thay đổi chưa commit đều được gỡ (branch giữ nguyên).
     $prCreated = ($t.Log -and -not $isDone -and (Test-PrCreated $logStatus))
-    if ($t.Log -and -not $isDone -and -not $prCreated) {
-        Add-Row $label $c.Branch $t.Key "Giữ: log Status '$logStatus', chưa Done và chưa tạo PR"; $keptCount++; continue
-    }
     if ($DryRun) {
-        Add-Row $label $c.Branch $t.Key $(if ($prCreated) { '[DryRun] đủ điều kiện gỡ (PR đã tạo)' } else { '[DryRun] đủ điều kiện gỡ' }); $keptCount++; continue
+        Add-Row $label $c.Branch $t.Key $(if ($prCreated) { "[DryRun] đủ điều kiện gỡ (PR đã tạo)$unpushedNote" } else { "[DryRun] đủ điều kiện gỡ$unpushedNote" }); $keptCount++; continue
     }
     $res = Remove-Checkout $c
     if ($prCreated -and $res -eq 'Đã gỡ') { $res = 'Đã gỡ (PR đã tạo)' }
+    if ($res -like 'Đã gỡ*') { $res += $unpushedNote }
     if ($res -like 'Đã gỡ*') { $removedCount++; $Changed = $true } else { $keptCount++ }
     Add-Row $label $c.Branch $t.Key $res
 }

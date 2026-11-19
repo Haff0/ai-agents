@@ -30,7 +30,6 @@ worktree/
 !/tests/.gitkeep
 /evals/*
 !/evals/.gitkeep
-/Membership/
 /scripts/*
 !/scripts/.gitkeep
 /prompts/*
@@ -45,8 +44,6 @@ worktree/
 !/director/.gitkeep
 /Script/
 /Sql/
-/Stock/
-/Ticketing/
 /test/
 /web/*
 !/web/.gitkeep

@@ -18,8 +18,8 @@
 	],
 	"settings": {
 		"csharp-dev-tools.solutionViewer.selectedWorkspaceSolutions": [
-			"Membership/BoApi/BoApi.sln"
+			"src/Membership/BoApi/BoApi.sln"
 		],
-		"dotnet.defaultSolution": "Membership/BoApi/BoApi.sln"
+		"dotnet.defaultSolution": "src/Membership/BoApi/BoApi.sln"
 	}
 }

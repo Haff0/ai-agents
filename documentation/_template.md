@@ -19,8 +19,8 @@ Explain the business rule or workflow in 2-4 sentences.
 
 ## Entry Points
 
-- `Membership/BoApi/...` - `<method or class>`
-- `Ticketing/BoApi/...` - `<method or class>`
+- `src/Membership/BoApi/...` - `<method or class>`
+- `src/Ticketing/BoApi/...` - `<method or class>`
 
 ## Inputs
 

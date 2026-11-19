@@ -7,6 +7,7 @@
     "Stock"
   ],
   "paths": {
+    "reposDir": "src",
     "docsDir": "documentation",
     "plansDir": "documentation/plans",
     "planTasksDir": "documentation/plan-tasks",

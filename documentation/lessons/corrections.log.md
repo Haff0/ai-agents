@@ -597,3 +597,9 @@ Chưa có lỗi được ghi nhận. Thêm COR/EVT thực tế bên dưới; kh�
 - **Trạng thái mới:** promoted (ghi bổ sung)
 - **Tham chiếu:** L-006 trong `documentation/lessons/LESSONS.md` (nguồn COR-0021, COR-0025, COR-0029; EVT-0009 đã ghi phần của COR-0029).
 - **Phê duyệt:** Không xác định từ log: COR-0021 vẫn "new" dù là nguồn của L-006. Người duyệt thực tế chưa xác minh. Sự kiện này chỉ ghi bổ sung cho khớp log với `LESSONS.md`, theo yêu cầu của người dùng ngày 2026-11-19 sau khi đối chiếu.
+
+## EVT-0013 · 2026-11-19 · Đổi phạm vi rule do chuyển repo vào src/
+
+- **Trạng thái mới:** không đổi (rule vẫn có hiệu lực, chỉ đổi glob).
+- **Tham chiếu:** L-001, L-002, L-003, L-005, L-006 trong `documentation/lessons/LESSONS.md`: `Membership/**`, `Ticketing/**`, `Stock/**` thành `src/Membership/**`, `src/Ticketing/**`, `src/Stock/**`.
+- **Phê duyệt:** Người dùng yêu cầu chuyển ba repo vào `src/` ngày 2026-11-19; log lịch sử giữ nguyên đường dẫn cũ.

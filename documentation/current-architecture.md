@@ -4,10 +4,10 @@
 
 Tai thoi diem ghi tai lieu nay, workspace co hai source chinh da duoc research:
 
-- `Membership\BoApi`
-- `Ticketing\BoApi`
+- `src\Membership\BoApi`
+- `src\Ticketing\BoApi`
 
-Cap nhat 2026-10-09: workspace con co source thu ba `Stock\BoApi` (`Stock\BoApi\BoApi.sln`, cung 7 project `BoApi`, `Services`, `Repositories`, `Entities`, `DTOs`, `Common`, `Infrastructure`). `Stock\BoApi\BoApi\BoApi.csproj` target `net8.0` va `global.json` pin SDK `8.0.100`, khac voi mo ta `.NET Core 3.1` ben duoi. Stock chua duoc research trong tai lieu nay; cac nhan xet ve kien truc, so lieu va flow ben duoi chi ap dung cho Membership va Ticketing.
+Cap nhat 2026-10-09: workspace con co source thu ba `src\Stock\BoApi` (`src\Stock\BoApi\BoApi.sln`, cung 7 project `BoApi`, `Services`, `Repositories`, `Entities`, `DTOs`, `Common`, `Infrastructure`). `src\Stock\BoApi\BoApi\BoApi.csproj` target `net8.0` va `global.json` pin SDK `8.0.100`, khac voi mo ta `.NET Core 3.1` ben duoi. Stock chua duoc research trong tai lieu nay; cac nhan xet ve kien truc, so lieu va flow ben duoi chi ap dung cho Membership va Ticketing.
 
 Ca hai deu la ASP.NET Core API chay tren `.NET Core 3.1`, co cau truc project gan tuong tu nhau: `BoApi`, `Services`, `Repositories`, `Entities`, `DTOs`, `Common`, `Infrastructure`. Kien truc hien tai co dang layered architecture truyen thong: controller nhan request, goi service, service goi repository hoac dung truc tiep `DbContext`, sau do ghi database hoac goi tich hop ngoai.
 
@@ -18,25 +18,25 @@ Day la tai lieu ghi lai nhung gi da research duoc truoc khi dung lai, chua phai 
 Da xem cac nhom file sau:
 
 - Solution/project files:
-  - `Membership\BoApi\BoApi.sln`
-  - `Ticketing\BoApi\BoApi.sln`
-  - Cac `*.csproj` trong `Membership\BoApi` va `Ticketing\BoApi`
+  - `src\Membership\BoApi\BoApi.sln`
+  - `src\Ticketing\BoApi\BoApi.sln`
+  - Cac `*.csproj` trong `src\Membership\BoApi` va `src\Ticketing\BoApi`
 - Composition root va startup:
-  - `Membership\BoApi\BoApi\Startup.cs`
-  - `Ticketing\BoApi\BoApi\Startup.cs`
-  - `Membership\BoApi\BoApi\Extensions\ServiceCollectionExtensions.cs`
-  - `Ticketing\BoApi\BoApi\Extensions\ServiceCollectionExtensions.cs`
+  - `src\Membership\BoApi\BoApi\Startup.cs`
+  - `src\Ticketing\BoApi\BoApi\Startup.cs`
+  - `src\Membership\BoApi\BoApi\Extensions\ServiceCollectionExtensions.cs`
+  - `src\Ticketing\BoApi\BoApi\Extensions\ServiceCollectionExtensions.cs`
 - Mot so entry point va flow tieu bieu:
-  - `Membership\BoApi\BoApi\Controllers\GiftAidAllocationController.cs`
-  - `Membership\BoApi\Services\Implement\MembershipGiftAidAllocationService.cs`
-  - `Ticketing\BoApi\Services\Implement\TicketingBookingService.cs`
-  - `Ticketing\BoApi\Services\Implement\MembershipService.cs`
-  - `Ticketing\BoApi\Services\Common\Implement\MembershipServiceBase.cs`
-  - `Membership\BoApi\Services\Implement\MembershipStripeService.cs`
-  - `Membership\BoApi\Services\Implement\MembershipWebhookService.cs`
-  - `Membership\BoApi\Services\Jobs\StripeJob.cs`
-  - `Ticketing\BoApi\BoApi\Background\SqsBackgroundService.cs`
-  - `Ticketing\BoApi\Services\Implement\CustomAmazonSQSService.cs`
+  - `src\Membership\BoApi\BoApi\Controllers\GiftAidAllocationController.cs`
+  - `src\Membership\BoApi\Services\Implement\MembershipGiftAidAllocationService.cs`
+  - `src\Ticketing\BoApi\Services\Implement\TicketingBookingService.cs`
+  - `src\Ticketing\BoApi\Services\Implement\MembershipService.cs`
+  - `src\Ticketing\BoApi\Services\Common\Implement\MembershipServiceBase.cs`
+  - `src\Membership\BoApi\Services\Implement\MembershipStripeService.cs`
+  - `src\Membership\BoApi\Services\Implement\MembershipWebhookService.cs`
+  - `src\Membership\BoApi\Services\Jobs\StripeJob.cs`
+  - `src\Ticketing\BoApi\BoApi\Background\SqsBackgroundService.cs`
+  - `src\Ticketing\BoApi\Services\Implement\CustomAmazonSQSService.cs`
 - Docs hien co trong `documentation`:
   - `membership/membership-webhook-service.md`
   - `membership/membership-ticketing-gift-aid-allocation-api.md`
@@ -51,8 +51,8 @@ So lieu dem nhanh tu file source:
 
 | Area | Controllers | Services impl | Service interfaces | Repositories impl | Repository interfaces | Jobs | Entity files | DTO files |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| `Membership\BoApi` | 44 | 44 | 42 | 34 | 34 | 9 | 448 | 83 |
-| `Ticketing\BoApi` | 191 | 192 | 190 | 175 | 175 | 6 | 2198 | 309 |
+| `src\Membership\BoApi` | 44 | 44 | 42 | 34 | 34 | 9 | 448 | 83 |
+| `src\Ticketing\BoApi` | 191 | 192 | 190 | 175 | 175 | 6 | 2198 | 309 |
 
 Nhan xet ban dau: Ticketing lon hon Membership rat nhieu ve so controller/service/repository/entity. Mot so service trong Ticketing, vi du `TicketingBookingService`, gom nhieu luong nghiep vu lon trong mot class.
 
@@ -138,13 +138,13 @@ Ticketing:
 | Entry point | File | Vai tro |
 | --- | --- | --- |
 | HTTP controllers | `BoApi\Controllers\*Controller.cs` | Nhan request API, validate model co ban, goi service |
-| Proxy Membership tu Ticketing | `Ticketing\BoApi\BoApi\Controllers\MembershipProxyController.cs` | Forward `api/Members/{*any}` sang Membership API |
-| Proxy Membership Website | `Ticketing\BoApi\BoApi\Controllers\MembershipWebsiteProxyController.cs` | Forward `api/Members/Website/{*path}` sang Membership API |
-| Gift Aid Allocation API | `Membership\BoApi\BoApi\Controllers\GiftAidAllocationController.cs` | Membership nhan create/get/update/delete Gift Aid allocation tu Ticketing |
-| Stripe webhook | `Membership\BoApi\BoApi\Controllers\MembershipWebhookController.cs` | Nhan webhook Stripe va enqueue Hangfire job xu ly webhook |
-| Auto-renewal job | `Membership\BoApi\Services\Jobs\StripeJob.cs` | Chay renewal debit, tao Stripe payment intent, poll ket qua |
+| Proxy Membership tu Ticketing | `src\Ticketing\BoApi\BoApi\Controllers\MembershipProxyController.cs` | Forward `api/Members/{*any}` sang Membership API |
+| Proxy Membership Website | `src\Ticketing\BoApi\BoApi\Controllers\MembershipWebsiteProxyController.cs` | Forward `api/Members/Website/{*path}` sang Membership API |
+| Gift Aid Allocation API | `src\Membership\BoApi\BoApi\Controllers\GiftAidAllocationController.cs` | Membership nhan create/get/update/delete Gift Aid allocation tu Ticketing |
+| Stripe webhook | `src\Membership\BoApi\BoApi\Controllers\MembershipWebhookController.cs` | Nhan webhook Stripe va enqueue Hangfire job xu ly webhook |
+| Auto-renewal job | `src\Membership\BoApi\Services\Jobs\StripeJob.cs` | Chay renewal debit, tao Stripe payment intent, poll ket qua |
 | Hangfire recurring jobs | `Services\Jobs\InitDailyJob.cs` cua hai app | Dang ky job dinh ky |
-| SQS background consumer | `Ticketing\BoApi\BoApi\Background\SqsBackgroundService.cs` | Vong lap background doc SQS va xu ly transaction |
+| SQS background consumer | `src\Ticketing\BoApi\BoApi\Background\SqsBackgroundService.cs` | Vong lap background doc SQS va xu ly transaction |
 
 ## Data flow tieu bieu: API request noi bo trong mot service
 
@@ -273,7 +273,7 @@ Diem dang chu y:
 | Async bi block bang `.Wait()`/`.Result` | Gift Aid sync, SQS send, email/render/cache, Stripe/member flows co `.Wait()`/`.Result` | Tang nguy co deadlock/thread starvation, kho scale |
 | HTTP proxy tu tao `HttpClient` | `MembershipServiceBase` giu va tao `HttpClient` truc tiep | Kho quan ly connection lifetime, retry, timeout, resiliency |
 | Domain model bi gan voi EF/framework | Entities chua `DbContext`, IdentityDbContext, EF packages; entity base nam trong project ten `Infrastructure` | Domain rule kho tach thanh pure domain |
-| Khong co test project trong cac solution | Doi chieu 2026-10-09: ca ba `BoApi.sln` (Membership, Ticketing, Stock) chi co 7 project san xuat, khong co `*Test*.csproj`; `Ticketing\BoApi\Tests` ton tai nhung rong. Kiem thu nam ngoai solution, o workspace: `Test\ticketing\GiftAidRegression\GiftAidRegression.csproj` va `Test\PostmanTest\PostmanPlaywrightRunner` | Refactor kien truc van rui ro ngoai pham vi Gift Aid/Postman neu khong them characterization tests |
+| Khong co test project trong cac solution | Doi chieu 2026-10-09: ca ba `BoApi.sln` (Membership, Ticketing, Stock) chi co 7 project san xuat, khong co `*Test*.csproj`; `src\Ticketing\BoApi\Tests` ton tai nhung rong. Kiem thu nam ngoai solution, o workspace: `Test\ticketing\GiftAidRegression\GiftAidRegression.csproj` va `Test\PostmanTest\PostmanPlaywrightRunner` | Refactor kien truc van rui ro ngoai pham vi Gift Aid/Postman neu khong them characterization tests |
 
 ## Clean Architecture target state de huong toi
 
