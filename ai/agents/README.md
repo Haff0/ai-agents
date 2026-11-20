@@ -36,6 +36,25 @@ Instructions for the agent (the body is copied unchanged to every CLI).
 
 The formats follow each vendor's documented agent file layout. Only Claude Code's has been exercised in this workspace; Codex, Copilot, Cursor, Gemini and opencode files are generated but **not yet verified against the CLI** (Copilot, Cursor and Gemini are not installed here). If a CLI rejects its file, fix the renderer in `Sync-Agents.ps1`, not the generated file.
 
+## Which step uses which agent
+
+Policy (when an agent may be used at all): `ai/rules/agent-usage.md`, section "Chính sách subagent và giao việc". By default no step below uses an agent; the middle column is what the user may ask for.
+
+| Step of `task-workflow` | Default | If the user allows or asks | Agent |
+|---|---|---|---|
+| 1 Intake | AI reads the source itself | broad "where is X" search | `repo-explorer` |
+| 2 Research code | AI reads the code itself | wide search needing only a conclusion; a huge file | `repo-explorer`; `gemini-reader` (Gemini installed) |
+| 3 Proposal | AI decides | none (the decision stays with the main AI) | - |
+| 4 Code change | AI writes | delegate one writing task to another CLI | skill `agent-orchestrator` (not an agent file) |
+| 5 Verification | AI runs the allowed checks | none | - |
+| 6 Review / handover | AI self-reviews the diff | independent review of the uncommitted diff | `change-reviewer`; `codex-reviewer` for a different model family |
+| after any turn that changed root-repo files | `root-git-pusher` in the background (standing permission) | - | `root-git-pusher` |
+
+At step 6 the AI offers the review in one line only when the change is non-trivial (several files, or logic that tests do not cover); it never starts it without the user's answer.
+
+## Accounts on one machine (`registry.local.json`)
+
+A second account of a CLI (for example `claude-work`) is not another agent file. It is a target in `ai/agents/registry.local.json` (git-ignored; schema `registry.local.schema.json`, example `registry.local.example.json`) that `extends` an entry of `registry.json` and may change only `command` and `env`. `ask-ai.ps1 -Target <name>` and `Invoke-AiWorker.ps1 -Target <name>` accept it; read-only flags always come from the entry it extends. `routes` (ordered target lists) are read by the orchestrator skill, not by scripts.
 ## Commands
 
 ```
@@ -50,7 +69,7 @@ The Claude hook `ai/hooks/sync-agents-hook.ps1` runs the sync after an edit of `
 
 1. Create `ai/agents/<name>.md` in the format above.
 2. Run `pwsh ai/tools/Sync-Agents.ps1`.
-3. `AGENTS.md` forbids using subagents unless the user asks; an agent that needs a standing permission must be named there.
+3. Add a row to the table "Which step uses which agent". `AGENTS.md` forbids subagents unless the user asks; an agent that needs a standing permission must be named in `AGENTS.md`.
 
 ## Adding a CLI
 

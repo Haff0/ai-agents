@@ -1,0 +1,42 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Machine overlay of the AI registry (registry.local.json)",
+  "description": "Git-ignored, per machine. Defines extra targets (for example a second account of the same CLI) on top of registry.json. ask-ai.ps1 and Invoke-AiWorker.ps1 read targets[*].extends, command and env. roles and routes are selection data for the orchestrator (skills/agent-orchestrator); no script reads them. Flag fields (readOnlyFlags, forbiddenFlags, ...) are not allowed here: they always come from the registry.json entry a target extends.",
+  "type": "object",
+  "required": ["version", "targets"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "type": "string" },
+    "description": { "type": "string" },
+    "version": { "type": "integer", "const": 1 },
+    "targets": {
+      "type": "object",
+      "additionalProperties": { "$ref": "#/definitions/target" }
+    },
+    "routes": {
+      "type": "object",
+      "description": "Route name to an ordered list of target names. The orchestrator tries them in order.",
+      "additionalProperties": { "type": "array", "items": { "type": "string" } }
+    }
+  },
+  "definitions": {
+    "target": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "extends": { "type": "string", "description": "Name of a registry.json entry whose flags this target uses. Defaults to the target's own name." },
+        "command": { "type": "string", "pattern": "^[A-Za-z0-9_.-]+$", "description": "Bare executable name found on PATH (no path, no arguments)." },
+        "env": {
+          "type": "object",
+          "propertyNames": { "pattern": "^[A-Za-z_][A-Za-z0-9_]*$" },
+          "additionalProperties": { "type": "string" },
+          "description": "Extra environment variables for the child process (for example a per-account home folder). AI_CALL_DEPTH, AI_CALLER and PATH are refused."
+        },
+        "roles": { "type": "array", "items": { "type": "string" } },
+        "tier": { "type": "string" },
+        "dailyCalls": { "type": "integer", "minimum": 0 },
+        "notes": { "type": "string" }
+      }
+    }
+  }
+}

@@ -18,7 +18,7 @@
         "--approve-for-me",
         "--add-dir"
       ],
-      "tiers": { "T1": null, "T2": null, "T3": null, "T4": null },
+      "tiers": { "T1": null, "T2": "gpt-5.6-luna", "T3": null, "T4": null },
       "strengths": ["independent code review by a different model family", "second opinion on a diff"],
       "costTier": "unknown",
       "verified": true,

@@ -2,7 +2,7 @@
 
 Revised 2026-11-15: almost all writing is done by the two Claude accounts (`claude-agent`, `claude-work`); Codex (free) only does a few light steps and reviews. Machine-specific launch facts stay in `registry.local.json` (git-ignored); this file is the human-readable split, made from the phase tables of the five plans.
 
-The orchestrator (paid `claude`, the interactive session) only dispatches, reads `diff --stat`, test results and findings, and decides the next step; it writes no feature code. Writers run through `ai/tools/Invoke-AiWorker.ps1` in one worktree per task; reviewers run through `ai/tools/ask-ai.ps1 -Route ...`. There is no daily call limit; a route still skips a CLI that answers with a rate-limit or quota error. At most 4 delegated agents run at once (`agent-usage.md`); one account may run 2 threads, each in its own worktree and sharing that account's quota.
+The orchestrator (paid `claude`, the interactive session) only dispatches, reads `diff --stat`, test results and findings, and decides the next step; it writes no feature code. Writers run through `ai/tools/Invoke-AiWorker.ps1` in one worktree per task; reviewers run through `ai/tools/ask-ai.ps1 -Target <name>`, taking the names in order from the matching route in `registry.local.json`. There is no daily call limit; the orchestrator moves to the next name of the route when a CLI answers with a rate-limit or quota error. At most 4 delegated agents run at once (`agent-usage.md`); one account may run 2 threads, each in its own worktree and sharing that account's quota.
 
 ## What the plans' dependencies say
 
@@ -44,7 +44,7 @@ Wave 2 writers all register routes and menu entries: merge their branches one at
 
 ## Routes in `registry.local.json`
 
-`implement-heavy` (claude-agent, claude-work), `implement-light` (codex x3), `review-of-claude` (codex-work, codex-agent, codex), `review-of-codex` (claude-work, claude-agent). Writers are chosen by name in `Invoke-AiWorker.ps1 -Target`; review routes are used with `ask-ai.ps1 -Route`.
+`implement-heavy` (claude-agent, claude-work), `implement-light` (codex x3), `review-of-claude` (codex-work, codex-agent, codex), `review-of-codex` (claude-work, claude-agent). Writers are chosen by name in `Invoke-AiWorker.ps1 -Target`; review routes are lists of target names that the orchestrator walks, one `ask-ai.ps1 -Target` call at a time.
 
 ## Limits
 

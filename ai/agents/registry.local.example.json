@@ -1,5 +1,5 @@
 {
-  "$schema": "./registry.schema.json",
+  "$schema": "./registry.local.schema.json",
   "description": "Example of registry.local.json for a machine that has claude (paid), claude-work, claude-agent, codex (free), codex-work, codex-agent. Copy to registry.local.json (git-ignored) and edit. ASSUMPTIONS to correct: which account is paid/free, the daily caps, and what each name is for. A name that exists in registry.json (claude, codex) overrides single fields; a new name adds a target (extends copies another and resets tier to unknown). Nothing here was verified on a real machine.",
   "version": 1,
   "targets": {

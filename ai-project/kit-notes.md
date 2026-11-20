@@ -37,6 +37,9 @@ These are project-neutral and should be upstreamed to `ai-kit` (needs the user's
 - `ai/tools/Sync-Agents.ps1` (replaces `Sync-ClaudeAgents.ps1`), `ai/tools/Test-AiSetup.ps1`, the updated `ai/hooks/sync-agents-hook.ps1`.
 - `ai/rules/workspace-conventions.md` and the shortened entry files.
 - `AITool` renamed to `AiKit` in the shell audit hook and wezterm scripts (run `ai/tools/Migrate-AiKitState.ps1` once per machine).
+- Retired the work-package flow: skills `eng-director`, `work-package-executor`, `package-reviewer` and `Test-WorkPackages.py`, `Test-WorkPackageResult.py` (their contract files belonged to another project); `Measure-Complexity.py` lost `--package`; `directorDir` left `project.json`. `ai-kit` still ships them until upstreamed.
+- `ask-ai.ps1` reads `registry.local.json` accounts (`extends`, `command`, `env`), `Invoke-AiWorker.ps1` takes `-Tier`/`-Model` from `registry.json`, new `registry.local.schema.json`, `-Route` and `-CallerKind` removed from the orchestrator docs.
+- One subagent policy in `ai/rules/agent-usage.md`, and the "step -> agent" table in `ai/agents/README.md`.
 
 ## Workspace facts that skills must not hard-code
 

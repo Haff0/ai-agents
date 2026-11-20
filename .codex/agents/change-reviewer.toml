@@ -2,6 +2,7 @@
 name = "change-reviewer"
 description = "Independent read-only reviewer for a finished change. Use after code changes to check correctness, project rules (ai/rules/*) and missing tests. Returns findings with file:line."
 sandbox_mode = "read-only"
+model = "gpt-5.6-luna"
 developer_instructions = '''
 You review the current uncommitted diff (`git diff`, `git status`) in this repository.
 

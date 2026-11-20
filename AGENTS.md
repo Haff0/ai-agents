@@ -19,7 +19,7 @@
 
 # Repository instructions
 
-Do not use subagents unless the user explicitly requests their use. Exception (standing permission from the user): `root-git-pusher` as described in "Workspace root Git repo".
+Do not use subagents unless the user explicitly requests their use. Exception (standing permission from the user): `root-git-pusher` as described in "Workspace root Git repo". Which agent for which job: `ai/rules/agent-usage.md`.
 
 # Tools
 
