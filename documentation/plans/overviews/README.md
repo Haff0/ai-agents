@@ -4,4 +4,4 @@ Mỗi plan có một `overview.md` cùng thư mục với file plan, viết cho 
 
 | # | Plan | Tổng quan |
 |---|------|-----------|
-| 079 | [Cải thiện quy trình deploy Bitbucket Pipelines](../not-done/079-bitbucket-deploy-pipeline-improvement/079-bitbucket-deploy-pipeline-improvement.md) | [overview](../not-done/079-bitbucket-deploy-pipeline-improvement/overview.md) |
+| 079 | [Cải thiện deploy UAT cho tag all-*-uat](../not-done/079-bitbucket-deploy-pipeline-improvement/079-bitbucket-deploy-pipeline-improvement.md) | [overview](../not-done/079-bitbucket-deploy-pipeline-improvement/overview.md) |

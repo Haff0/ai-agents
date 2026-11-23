@@ -90,7 +90,7 @@ Quy tắc:
 | 052 | [YT-2597: sửa Gift Aid sai trên booking](052-yt-2597-gift-aid-fix.md) | in-progress — BE-02/03/05 Verified locally; còn UAT/Data nghiệm thu | — |
 | 053 | [DEP-308: backend cherry-pick 17 ticket](053-dep-308-backend-cherry-pick.md) | in-progress — dừng ở YS-12311 chờ quyết định | — |
 | 054 | [Dọn database customer AWC trên UAT](054-awc-uat-customer-database-cleanup.md) | draft | repo AWC; inventory từ Data |
-| 079 | [Cải thiện quy trình deploy Bitbucket Pipelines (Membership, Ticketing, Stock)](not-done/079-bitbucket-deploy-pipeline-improvement/079-bitbucket-deploy-pipeline-improvement.md) | draft — mới khảo sát, chưa sửa pipeline/script nào | — (liên quan: repo Membership, Ticketing, Stock) |
+| 079 | [Cải thiện deploy UAT cho tag all-mem-uat, all-ticketing-uat và all-mobile-uat](not-done/079-bitbucket-deploy-pipeline-improvement/079-bitbucket-deploy-pipeline-improvement.md) | in-progress — đã sửa script và yml ở local (chưa commit, chưa chạy trên server); chờ người dùng triển khai và thử UAT | — (liên quan: repo Membership, Ticketing, Stock) |
 
 ## Quy ước đóng plan theo quyết định người dùng (2026-10-14)
 

@@ -2,6 +2,7 @@
 
 | Plan | Log | Trạng thái |
 |------|-----|-----------|
+| 079-bitbucket-deploy-pipeline-improvement | [log](jt-Claude-Workspace/079-bitbucket-deploy-pipeline-improvement/log.md) | in-progress: đã sửa ở local, chờ người dùng triển khai |
 | 009-web-dashboard | [log](jt-AI-Tool-Management/009-web-dashboard/log.md) | done — code + test tự động Phase 1–4 xong (52 unit, 18 e2e, 9 CORS, 6 dispatch report); còn nghiệm thu với API/Worker/DB/nginx thật và CI GitHub |
 | 044-local-deployment-all-features | [log](jt-AI-Tool-Management/044-local-deployment-all-features/log.md) | draft — plan + 8 file hướng dẫn + workflow 22/code-flow 17; chưa triển khai |
 | 041-connectai-unified-ai-connectivity | [log](jt-AI-Tool-Management/041-connectai-unified-ai-connectivity/log.md) | in-progress — code Phase 0–7 xong; còn test tự động và nghiệm thu thật |
