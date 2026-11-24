@@ -3,18 +3,7 @@
 Project-specific half of the `docs-author` skill (`ai/skills/docs-author/SKILL.md`). It is referenced by `docsLayout` in `ai/project.json`; the generic method lives in the skill and its playbook.
 
 ## Mapping to this repo
-Paths are relative to the docs root, `documentation/` (formerly `docs/`). If the docs root moves again, update this table in the same change.
-
-| Playbook concept | Where it lives here |
-|---|---|
-| Entry point / index by task | `README.md` at the docs root |
-| Overview, "what does the system do" | `feature/README.md` |
-| Flow page (workflow) | `diagram/NN-*.md` (business/runtime), `diagram/code-flow/NN-*.md` (function-level) |
-| Reference (API, config, per-feature contract) | topic files at the docs root (`api-contract.md`, `sandbox.md`, ...), `openapi/v1.json` |
-| How-to / runbook | `runbook/` |
-| Tutorial / first run | `local-deployment/` |
-| Decision record (ADR) | the plan's "Nhật ký thay đổi" section in `plans/`; create a separate decision folder only for a decision that belongs to no plan |
-| Plans, per-task logs, lessons | `plans/`, `plan-tasks/`, `lessons/` (follow `plan-author` / `plan-task`; do not restructure) |
+The mapping from playbook concepts to folders is data and lives in `ai-project/docs-layout.json` (`docsRoot` and `mapping`). Read it together with the rules below. If the docs root moves, update the JSON in the same change.
 
 ## Repo rules that override the generic playbook
 - **Diagrams:** Mermaid source only, using the dark-background colour standard in `diagram/README-mermaid-style.md`. Add new diagrams to the index rows in `diagram/README.md` (and `diagram/code-flow/README.md`), with the plan id.

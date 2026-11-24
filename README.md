@@ -18,7 +18,7 @@ A framework that wraps one or more separate projects and gives AI agents (Claude
 
 1. Clone or create it as `src/<repo>` (own Git history).
 2. Add `<repo>` to `repos` in `ai/project.json`.
-3. Add its `devBranch` to `ai-project/repos.json` and a row to `ai-project/workspace.md`.
+3. Add its `devBranch`, `codeRoot` and `remote` to `ai-project/repos.json`.
 4. Put project-only skills in `ai-project/skills/` and run `pwsh ai/tools/Sync-SkillRedirects.ps1`.
 
 ## Rules of the setup

@@ -1,6 +1,18 @@
 {
-  "description": "Per-repo settings for the projects checked out under reposDir (see ai/project.json). One entry per name in ai/project.json 'repos'. Read by ai-project/routines/cleanup-worktree-weekday/run.ps1. Add an entry here when you add a project.",
-  "Membership": { "devBranch": "dev" },
-  "Ticketing": { "devBranch": "dev-generic-ticket" },
-  "Stock": { "devBranch": "dev-generic-mobile" }
+  "description": "Per-repo settings for the projects checked out under reposDir (see ai/project.json). One entry per name in ai/project.json 'repos'. 'devBranch' is read by ai/tools/New-TaskWorktree.ps1, Remove-TaskWorktree.ps1, ai-project/tools/New-GitNames.ps1 and ai-project/routines/cleanup-worktree-weekday/run.ps1; 'remote' and 'codeRoot' are facts for people and agents (formerly the table in workspace.md). Add an entry here when you add a project.",
+  "Membership": {
+    "devBranch": "dev",
+    "codeRoot": "src/Membership/BoApi",
+    "remote": { "provider": "bitbucket", "repo": "ecr-your-membership-api" }
+  },
+  "Ticketing": {
+    "devBranch": "dev-generic-ticket",
+    "codeRoot": "src/Ticketing/BoApi",
+    "remote": { "provider": "bitbucket", "repo": "ecr-your-stock", "sharedWith": ["Stock"] }
+  },
+  "Stock": {
+    "devBranch": "dev-generic-mobile",
+    "codeRoot": "src/Stock/BoApi",
+    "remote": { "provider": "bitbucket", "repo": "ecr-your-stock", "sharedWith": ["Ticketing"] }
+  }
 }

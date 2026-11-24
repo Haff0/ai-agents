@@ -1,0 +1,14 @@
+{
+  "description": "Mapping of the docs-author playbook concepts onto this workspace's documentation folder. Paths are relative to docsRoot. Override rules (diagrams, callouts, language, no renumbering) stay in docs-layout.md, which is the file ai/project.json 'docsLayout' points to.",
+  "docsRoot": "documentation",
+  "mapping": [
+    { "concept": "entry-point", "playbook": "Entry point / index by task", "paths": ["README.md"] },
+    { "concept": "overview", "playbook": "Overview, what does the system do", "paths": ["feature/README.md"] },
+    { "concept": "flow", "playbook": "Flow page (workflow)", "paths": ["diagram/NN-*.md", "diagram/code-flow/NN-*.md"], "note": "diagram/ is business/runtime; diagram/code-flow/ is function-level" },
+    { "concept": "reference", "playbook": "Reference (API, config, per-feature contract)", "paths": ["<topic>.md at docsRoot", "openapi/v1.json"] },
+    { "concept": "how-to", "playbook": "How-to / runbook", "paths": ["runbook/"] },
+    { "concept": "tutorial", "playbook": "Tutorial / first run", "paths": ["local-deployment/"] },
+    { "concept": "decision-record", "playbook": "Decision record (ADR)", "paths": ["plans/"], "note": "the plan's change-log section; create a separate decision folder only for a decision that belongs to no plan" },
+    { "concept": "plans-logs-lessons", "playbook": "Plans, per-task logs, lessons", "paths": ["plans/", "plan-tasks/", "lessons/"], "note": "follow plan-author / plan-task; do not restructure" }
+  ]
+}

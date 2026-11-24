@@ -6,11 +6,7 @@ Everything that is true only for the projects wrapped by this workspace lives he
 
 Each project is its own Git repository checked out under `reposDir` (`src/<repo>`, see `ai/project.json`). The workspace root repo ignores `src/*`, so a project's history never mixes with the framework's history.
 
-| Repo | Code root | Remote | Dev branch (UAT) |
-|---|---|---|---|
-| `Membership` | `src/Membership/BoApi` | Bitbucket `ecr-your-membership-api` | `dev` |
-| `Ticketing` | `src/Ticketing/BoApi` | Bitbucket `ecr-your-stock` (shared remote, separate checkout) | `dev-generic-ticket` |
-| `Stock` | `src/Stock/BoApi` | Bitbucket `ecr-your-stock` (shared remote, separate checkout) | `dev-generic-mobile` |
+The list of projects, their code roots, remotes and dev branches (UAT) is in `ai-project/repos.json` (one entry per repo: `codeRoot`, `remote`, `devBranch`). Read it from there; do not copy it into other files.
 
 Ticketing and Stock share one remote, so they are told apart only by folder. Dev branches also live in `ai-project/repos.json` and in `documentation/lessons/LESSONS.md` (L-005).
 
@@ -29,7 +25,7 @@ Ticketing and Stock share one remote, so they are told apart only by folder. Dev
 
 1. Clone or create it as `src/<repo>` (its own Git repo).
 2. Add `<repo>` to `repos` in `ai/project.json`.
-3. Add an entry to `ai-project/repos.json` with its `devBranch`, and a row to the table above.
+3. Add an entry to `ai-project/repos.json` with its `devBranch`, `codeRoot` and `remote`.
 4. Add project-only skills to `ai-project/skills/` and run `ai/tools/Sync-SkillRedirects.ps1`.
 
 ## Project docs and routines
