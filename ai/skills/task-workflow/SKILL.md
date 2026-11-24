@@ -11,7 +11,7 @@ This skill defines **how to work** and **how to log**, regardless of where the t
 
 | Task source | Skill | Log directory |
 |---|---|---|
-| Jira (keys like `YT-2597`, `DEP-308`...) | [`jira-task`](../jira-task/SKILL.md) | `<jira-tasks-dir>/jt-<repo>/<key>/` |
+| Jira (keys like `ABC-123`) | [`jira-task`](../jira-task/SKILL.md) | `<jira-tasks-dir>/jt-<repo>/<key>/` |
 | Plans folder (`001-ai-cli-runner`...) | [`plan-task`](../plan-task/SKILL.md) | `<plan-tasks-dir>/jt-<project>/<plan-id>/` |
 
 Below, `<task-dir>` is the log directory defined by the source skill and `<root>` is that source's root directory (`<jira-tasks-dir>` or `<plan-tasks-dir>`).

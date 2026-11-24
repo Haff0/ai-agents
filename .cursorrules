@@ -1,19 +1,15 @@
-# Workspace Specific Instructions
+# Workspace Instructions
+
+Đọc `ai/README.md`, `AGENTS.md`, `CLAUDE.md` và `documentation/lessons/LESSONS.md` trước khi làm việc. Mọi thông tin riêng của dự án (danh sách repo, remote, nhánh dev, quy ước tên nhánh, file không được commit, chuẩn code) nằm ở `ai-project/workspace.md`, `ai-project/repos.json` và `ai-project/skills/`; không suy đoán và không chép lại vào file này.
 
 ## Git Workflow
-- Danh sách repo, remote và nhánh làm việc chính (UAT) của từng repo nằm ở `ai-project/workspace.md` và `ai-project/repos.json` (trường `devBranch`); không suy đoán nhánh dev. Xem thêm `documentation/lessons/LESSONS.md` (L-005) và skill `git-conventions`.
-- **Prelive Branch**: Tên nhánh prelive có thể thay đổi theo từng thời điểm.
+- Repo nằm trong `reposDir` của `ai/project.json` (mặc định `src/<repo>`), mỗi repo có Git riêng và có thể chứa repo Git lồng bên trong. Luôn xác định git root bằng `git -C <path> rev-parse --show-toplevel` cho đúng thư mục đang sửa.
+- Nhánh dev/UAT của từng repo lấy từ `devBranch` trong `ai-project/repos.json`; không suy đoán nhánh dev.
+- Tên nhánh prelive hoặc nhánh đích khác không cố định. Khi được yêu cầu làm việc với nhánh đó mà chưa được nêu tên, hỏi lại người dùng, không tự giả định.
 
 ## Rules
-1. Luôn kiểm tra xem đang ở đúng nhánh quy định của từng sub-project trước khi thực hiện các thay đổi mã nguồn hoặc commit.
-2. **Đối với yêu cầu check trên Prelive**: Tuyệt đối không tự ý giả định tên nhánh. Luôn luôn phải hỏi người dùng: "Bạn muốn tôi kiểm tra trên nhánh prelive cụ thể nào?" trước khi thực hiện.
-3. Nếu cần tạo nhánh mới, hãy tuân thủ format: `feature/{Mã-task}-Description` (đối với tính năng mới) hoặc `fixbug/{Mã-task}-Description` (đối với sửa lỗi).
-4. Ưu tiên sử dụng PowerShell cho các script hỗ trợ (như `fetch_jira.ps1`).
-5. Khi người dùng yêu cầu commit, luôn luôn kiểm tra và thực hiện checkout branch tương ứng theo format ở quy tắc 3 trước khi tiến hành commit.
-6. Khi thực hiện `git add`, hãy bỏ qua các file/thư mục sau: `agent`, các file liên quan đến `Antigravity`, `boapi.xml` và `appsettings.json`. Tuyệt đối không commit hoặc push các file này.
-7. Tránh việc chạy thêm hay validate lại các thay đổi code khi yêu cầu checkout và commit change. Chỉ thực hiện việc checkout và commit.
-8. **C# Coding Standards**: Tuân thủ nghiêm ngặt quy tắc tại `.agents/skills/csharp-coding-standards/SKILL.md`.
-    - PascalCase cho Methods/Properties, camelCase cho local vars, _camelCase cho private fields.
-    - Sử dụng Allman style cho braces (dấu ngoặc nhọn ở dòng mới).
-    - Sử dụng `async/await` và hậu tố `Async`.
-    - Logic tính chỗ ngồi: `Quantity * (PassengerType.Number ?? 1)`.
+1. Trước khi sửa mã nguồn hoặc commit, kiểm tra đang ở đúng nhánh quy định của repo đó.
+2. Quy ước tên nhánh, commit, PR và danh sách file/thư mục không được `git add`: theo `ai-project/workspace.md` và skill `git-conventions` (nếu có trong `ai-project/skills/`).
+3. Khi người dùng chỉ yêu cầu checkout và commit, chỉ làm đúng việc đó; không chạy thêm build hay validate lại.
+4. Chuẩn code của từng ngôn ngữ: theo skill tương ứng trong `ai/skills/` hoặc `ai-project/skills/`.
+5. Ưu tiên PowerShell cho script hỗ trợ.

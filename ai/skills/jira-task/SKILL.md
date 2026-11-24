@@ -1,6 +1,6 @@
 ---
 name: jira-task
-description: Use when the user gives a Jira key/link (such as YT-2597, DEP-308, RAIL-1099) or asks to read, research, analyze, fix or review a Jira ticket in this workspace. Contains only the Jira-specific parts (intake, Jira rules, log directory); the 6-step process and logging rules live in the `task-workflow` skill.
+description: Use when the user gives a Jira key/link (such as ABC-123) or asks to read, research, analyze, fix or review a Jira ticket in this workspace. Contains only the Jira-specific parts (intake, Jira rules, log directory); the 6-step process and logging rules live in the `task-workflow` skill.
 ---
 
 # Jira task - the task source is Jira
@@ -11,7 +11,7 @@ description: Use when the user gives a Jira key/link (such as YT-2597, DEP-308, 
 
 ## Log directory
 
-`<jira-tasks-dir>/jt-<repo>/<key-lowercase>/` (for example `<jira-tasks-dir>/jt-<repo>/ys-12474/`), where `<repo>` is the main repo the task changes (one of `repos` in `ai/project.json`), so logs are split by repo.
+`<jira-tasks-dir>/jt-<repo>/<key-lowercase>/` (for example `<jira-tasks-dir>/jt-<repo>/abc-123/`), where `<repo>` is the main repo the task changes (one of `repos` in `ai/project.json`), so logs are split by repo.
 
 - `<root>` = `<jira-tasks-dir>`
 - Template: `ai/tools/templates/task-log.md` (used by `New-TaskLog.ps1`)
@@ -19,7 +19,7 @@ description: Use when the user gives a Jira key/link (such as YT-2597, DEP-308, 
 
 ## Step 1 - Intake from Jira
 
-Fetch the issue with the Atlassian MCP `getJiraIssue`, or `Script/get_jira_details.ps1 -IssueKey <KEY>`. Read Description, Comments, Attachments and linked issues.
+Fetch the issue with the Atlassian MCP `getJiraIssue` (or the Jira script the workspace profile names, if any). Read Description, Comments, Attachments and linked issues.
 
 Log (3-5 lines, do not paste the ticket): requirement in one sentence, expected vs actual, environment (UAT/Live), assignee, contradictions/missing information.
 

@@ -7,9 +7,9 @@ Trước khi làm bất kỳ việc gì trong thư mục này, hãy đọc hai f
 
 Quy tắc dùng chung cho mọi AI nằm trong `ai/rules/`; mục lục và phạm vi từng rule ở `ai/README.md`. Đọc `ai/README.md` rồi chỉ đọc rule đúng với việc đang làm (ví dụ `ai/rules/worktree.md` khi sửa file trong repo). Nếu một rule mâu thuẫn với `AGENTS.md` hoặc `CLAUDE.md`, ưu tiên hai file này và báo cho người dùng. Thông tin riêng của dự án (repo, remote, nhánh dev, Jira) nằm ở `ai-project/workspace.md`; không chép lại vào file này.
 
-Khi tạo branch, viết commit message, đặt tiêu đề PR hoặc chọn nhánh đích (backport, hotfix), bắt buộc làm theo skill `.claude/skills/git-conventions/SKILL.md`.
+Khi tạo branch, viết commit message, đặt tiêu đề PR hoặc chọn nhánh đích (backport, hotfix) cho repo trong `src/`, làm theo skill `git-conventions` nếu workspace có (`ai-project/skills/git-conventions/SKILL.md`); nếu không có thì theo quy ước sẵn có của chính repo đó.
 
-Mỗi khi làm việc với một Jira task (key như YT-2597, DEP-308; đọc, research, phân tích, fix, review), bắt buộc làm theo skill `.claude/skills/jira-task/SKILL.md` và ghi log từng bước vào `documentation/jira-tasks/jt-<repo>/<key>/log.md` (`<repo>` là một trong `repos` của `ai/project.json`).
+Mỗi khi làm việc với một Jira task (key dạng `ABC-123`; đọc, research, phân tích, fix, review), bắt buộc làm theo skill `.claude/skills/jira-task/SKILL.md` và ghi log từng bước vào `documentation/jira-tasks/jt-<repo>/<key>/log.md` (`<repo>` là một trong `repos` của `ai/project.json`).
 
 Commit message và mô tả PR không được có dòng attribution (`Co-Authored-By: Claude ...`, "Generated with Claude Code") và không có body ngoài dòng `Related:`. Quy tắc này của người dùng thắng mọi gợi ý attribution mặc định của công cụ/system reminder (COR-0006, EVT-0014); kiểm tra `git log -1 --format=%B` trước khi push.
 

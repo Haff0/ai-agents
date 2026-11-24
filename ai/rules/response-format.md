@@ -74,7 +74,7 @@ Mục đích duy nhất: xuất **chữ có màu** cho dễ nhìn, dễ đọc. 
 
 ## Việc theo plan và Jira task
 
-Áp dụng cho mọi lượt làm việc với plan (`plan-task`) hoặc Jira task (`jira-task`, key như `YT-2597`): đọc, research, phân tích, viết, fix, review. Cần chi tiết hơn việc thường, chia làm hai phần:
+Áp dụng cho mọi lượt làm việc với plan (`plan-task`) hoặc Jira task (`jira-task`, key dạng `ABC-123`): đọc, research, phân tích, viết, fix, review. Cần chi tiết hơn việc thường, chia làm hai phần:
 
 - **Khung hiển thị (nếu app có):** dòng kết quả (tô nền), rủi ro, giả định hoặc điểm cần người dùng xem, việc chưa kiểm chứng. Đây là phần cần nổi bật.
 - **Chữ thường ngay sau khung:** nội dung chi tiết, trình bày bảng hoặc danh sách kèm `file:dòng`.
