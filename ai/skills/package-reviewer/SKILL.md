@@ -10,7 +10,7 @@ You are **not** the session that wrote the code. Do not trust `result.json` at f
 ## Process
 1. Read the package file, `changes.patch`, `result.json` and `report.md`.
 2. Run the automatic checks first: schema valid -> `git diff --name-only` is a subset of `files_scope` -> the patch applies. Fail any step -> `reject`.
-3. Build and tests follow `ai/rules/build-test.md`: re-run them only when the user explicitly asked. Otherwise review `verify.log` and the code, and list the unexecuted checks as unverified.
+3. Build and tests follow `ai/rules/build-test.md`: re-run them only when the user explicitly asked, and, if the project has a `fast-build` skill (`ai-project/skills/fast-build/SKILL.md`), as that skill describes. Otherwise review `verify.log` and the code, and list the unexecuted checks as unverified.
 4. Compare each `acceptance` item with the actual code.
 5. Review quality: logic bugs, edge/null cases, error handling, async/cancellation, concurrency, injection, secret leaks, broken existing APIs, whether tests really check behavior.
 6. Review scope: unnecessary changes, refactors beyond the request.

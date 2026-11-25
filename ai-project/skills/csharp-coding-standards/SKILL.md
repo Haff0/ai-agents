@@ -64,4 +64,4 @@ Build and test execution is governed by `ai/rules/build-test.md`: do not run `do
 
 - **Self-check the code**: after writing a block of code, reread the whole function for anything that would break the build (wrong types, missing `using`, missing semicolons, and so on).
 - **Rely on reading and IDE feedback** instead of repeated builds.
-- When the user does ask for a build, run it once after all edits of the task are done.
+- When the user does ask for a build, run it once after all edits of the task are done. For `Membership`, `Ticketing` and `Stock`, run it as the `fast-build` skill describes (in a `fast-build-<task>` worktree, not in the task worktree). New EF migrations follow the `add-migration` skill.
