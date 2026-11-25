@@ -1,30 +1,8 @@
 {
   "$schema": "./registry.local.schema.json",
-  "description": "Example of registry.local.json for a machine with extra accounts made by ai/tools/accounts/New-AiAccount.ps1. Copy to registry.local.json (git-ignored) and edit. An account is the same command as its base CLI plus the config-dir environment variable that the helper function sets (claude: CLAUDE_CONFIG_DIR, codex: CODEX_HOME); the shell functions claude-work and so on are not executables, so do not put them in command. Replace <home> with the absolute path of the user profile. Roles, tier and dailyCalls are your own notes for the orchestrator; ask-ai.ps1 and Invoke-AiWorker.ps1 read only extends, command and env.",
+  "description": "Example of registry.local.json for a machine with extra accounts made by ai/tools/accounts/New-AiAccount.ps1. Copy to registry.local.json (git-ignored) and edit. An account is the same command as its base CLI plus the config-dir environment variable that the helper function sets (claude: CLAUDE_CONFIG_DIR, codex: CODEX_HOME; an extra Claude account would use the same pattern); the shell functions codex-work and so on are not executables, so do not put them in command. Replace <home> with the absolute path of the user profile. Roles, tier and dailyCalls are your own notes for the orchestrator; ask-ai.ps1 and Invoke-AiWorker.ps1 read only extends, command and env.",
   "version": 1,
   "targets": {
-    "claude-work": {
-      "extends": "claude",
-      "env": {
-        "CLAUDE_CONFIG_DIR": "<home>\\.claude-work"
-      },
-      "tier": "free",
-      "dailyCalls": 10,
-      "roles": [
-        "overflow"
-      ]
-    },
-    "claude-agent": {
-      "extends": "claude",
-      "env": {
-        "CLAUDE_CONFIG_DIR": "<home>\\.claude-agent"
-      },
-      "tier": "free",
-      "dailyCalls": 20,
-      "roles": [
-        "background"
-      ]
-    },
     "codex-work": {
       "extends": "codex",
       "env": {
@@ -47,15 +25,12 @@
       "codex",
       "codex-work",
       "codex-agent",
-      "claude-agent",
-      "claude-work",
       "claude"
     ],
     "read-large": [
       "codex",
       "codex-work",
       "codex-agent",
-      "claude-agent",
       "claude"
     ],
     "deep": [

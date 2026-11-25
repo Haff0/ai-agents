@@ -53,7 +53,7 @@ At step 6 the AI offers the review in one line only when the change is non-trivi
 
 ## Accounts on one machine (`registry.local.json`)
 
-A second account of a CLI (for example `claude-work`) is not another agent file. It is a target in `ai/agents/registry.local.json` (git-ignored; schema `registry.local.schema.json`, example `registry.local.example.json`) that `extends` an entry of `registry.json` and may change only `command` and `env`. `ask-ai.ps1 -Target <name>` and `Invoke-AiWorker.ps1 -Target <name>` accept it; read-only flags always come from the entry it extends. `routes` (ordered target lists) are read by the orchestrator skill, not by scripts.
+A second account of a CLI (for example `codex-work`) is not another agent file. It is a target in `ai/agents/registry.local.json` (git-ignored; schema `registry.local.schema.json`, example `registry.local.example.json`) that `extends` an entry of `registry.json` and may change only `command` and `env`. `ask-ai.ps1 -Target <name>` and `Invoke-AiWorker.ps1 -Target <name>` accept it; read-only flags always come from the entry it extends. `routes` (ordered target lists) are read by the orchestrator skill, not by scripts.
 ## Commands
 
 ```

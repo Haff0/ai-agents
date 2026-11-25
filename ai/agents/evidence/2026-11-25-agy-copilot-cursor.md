@@ -39,8 +39,8 @@ Before the runs above, with the same flags typed by hand in a scratch Git repo: 
 
 | Target | Read prompt | Write prompt |
 |---|---|---|
-| claude-work | `exit-1`: "Claude Code can't use your Claude subscription... payment is past due" | same |
-| claude-agent | `exit-1`: "Not logged in" | same |
+| claude-work (removed from the registry afterwards) | `exit-1`: "Claude Code can't use your Claude subscription... payment is past due" | same |
+| claude-agent (removed from the registry afterwards) | `exit-1`: "Not logged in" | same |
 | codex-work | `ok: true` (said it had no file viewing tool; prompt told it not to use shell) | `BLOCKED`, no file |
 | codex-agent | same as codex-work | `BLOCKED`, no file |
 
