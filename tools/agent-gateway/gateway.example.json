@@ -1,0 +1,247 @@
+{
+  "AiConnections": {
+    "claude-cli": {
+      "Kind": "Cli",
+      "Cli": "claude",
+      "Model": "claude-sonnet-5-5",
+      "TextOnly": true
+    },
+    "codex": {
+      "Kind": "Cli",
+      "Cli": "codex",
+      "Model": "gpt-6-luna"
+    },
+    "codex-work": {
+      "Kind": "Cli",
+      "Cli": "codex-work",
+      "Model": "gpt-6-luna"
+    },
+    "codex-agent": {
+      "Kind": "Cli",
+      "Cli": "codex-agent",
+      "Model": "gpt-6-luna"
+    },
+    "agy": {
+      "Kind": "Cli",
+      "Cli": "agy"
+    },
+    "pollinations": {
+      "Kind": "Http",
+      "Provider": "openai-compatible",
+      "BaseUrl": "https://text.pollinations.ai/openai",
+      "Model": "openai"
+    },
+    "mistral": {
+      "Kind": "Http",
+      "Provider": "openai-compatible",
+      "BaseUrl": "https://api.mistral.ai/v1",
+      "Model": "ministral-3b-latest",
+      "ApiKeyEnv": "MISTRAL_API_KEY"
+    },
+    "groq": {
+      "Kind": "Http",
+      "Provider": "openai-compatible",
+      "BaseUrl": "https://api.groq.com/openai/v1",
+      "Model": "openai/gpt-oss-20b",
+      "ApiKeyEnv": "GROQ_API_KEY"
+    },
+    "openrouter-free": {
+      "Kind": "Http",
+      "Provider": "openai-compatible",
+      "BaseUrl": "https://openrouter.ai/api/v1",
+      "Model": "google/gemma-4-31b-it:free",
+      "ApiKeyEnv": "OPENROUTER_API_KEY"
+    },
+    "nvidia-nim": {
+      "Kind": "Http",
+      "Provider": "openai-compatible",
+      "BaseUrl": "https://integrate.api.nvidia.com/v1",
+      "Model": "meta/llama-3.3-70b-instruct",
+      "ApiKeyEnv": "NVIDIA_API_KEY"
+    }
+  },
+  "AiCli": {
+    "Providers": {
+      "claude": {
+        "Executable": "claude"
+      },
+      "codex": {
+        "Executable": "codex",
+        "ExtraArgs": [
+          "--skip-git-repo-check",
+          "--sandbox",
+          "read-only"
+        ]
+      },
+      "codex-work": {
+        "Executable": "codex",
+        "ExtraArgs": [
+          "--skip-git-repo-check",
+          "--sandbox",
+          "read-only"
+        ]
+      },
+      "codex-agent": {
+        "Executable": "codex",
+        "ExtraArgs": [
+          "--skip-git-repo-check",
+          "--sandbox",
+          "read-only"
+        ]
+      },
+      "agy": {
+        "Executable": "agy"
+      }
+    }
+  },
+  "Gateway": {
+    "CliAliases": {
+      "codex-work": {
+        "Base": "codex",
+        "Env": {
+          "CODEX_HOME": "~/.codex-work"
+        }
+      },
+      "codex-agent": {
+        "Base": "codex",
+        "Env": {
+          "CODEX_HOME": "~/.codex-agent"
+        }
+      }
+    },
+    "Combos": {
+      "codex-pool": {
+        "Strategy": "RoundRobin",
+        "StepTimeoutSeconds": 180,
+        "Steps": [
+          {
+            "Connection": "codex",
+            "Tier": "Subscription"
+          },
+          {
+            "Connection": "codex-work",
+            "Tier": "Subscription"
+          },
+          {
+            "Connection": "codex-agent",
+            "Tier": "Subscription"
+          }
+        ]
+      },
+      "review": {
+        "Strategy": "Priority",
+        "Steps": [
+          {
+            "Connection": "codex",
+            "Tier": "Subscription"
+          },
+          {
+            "Connection": "codex-work",
+            "Tier": "Subscription"
+          },
+          {
+            "Connection": "codex-agent",
+            "Tier": "Subscription"
+          },
+          {
+            "Connection": "agy",
+            "Tier": "Subscription"
+          }
+        ]
+      },
+      "keyless": {
+        "Strategy": "Priority",
+        "Steps": [
+          {
+            "Connection": "pollinations",
+            "Tier": "Free"
+          }
+        ]
+      },
+      "free-pool": {
+        "Strategy": "RoundRobin",
+        "StepTimeoutSeconds": 60,
+        "Steps": [
+          {
+            "Connection": "mistral",
+            "Tier": "Free"
+          },
+          {
+            "Connection": "groq",
+            "Tier": "Free"
+          },
+          {
+            "Connection": "openrouter-free",
+            "Tier": "Free",
+            "Model": "auto:free"
+          },
+          {
+            "Connection": "nvidia-nim",
+            "Tier": "Free"
+          },
+          {
+            "Connection": "pollinations",
+            "Tier": "Free"
+          }
+        ]
+      },
+      "openrouter-auto": {
+        "Strategy": "Priority",
+        "Steps": [
+          {
+            "Connection": "openrouter-free",
+            "Tier": "Free",
+            "Model": "auto:free"
+          }
+        ]
+      }
+    },
+    "Policy": {
+      "DefaultSensitivity": "Internal",
+      "MaxPromptChars": 20000,
+      "FreeModelCacheHours": 6,
+      "FreeModelPreference": [
+        "openrouter/free",
+        "google/gemma",
+        "nvidia/nemotron"
+      ],
+      "Connections": {
+        "claude-cli": {
+          "MaxSensitivity": "Internal"
+        },
+        "codex": {
+          "MaxSensitivity": "Internal"
+        },
+        "codex-work": {
+          "MaxSensitivity": "Internal"
+        },
+        "codex-agent": {
+          "MaxSensitivity": "Internal"
+        },
+        "agy": {
+          "MaxSensitivity": "Internal"
+        },
+        "mistral": {
+          "MaxSensitivity": "Public",
+          "DailyCalls": 100
+        },
+        "groq": {
+          "MaxSensitivity": "Public",
+          "DailyCalls": 200
+        },
+        "openrouter-free": {
+          "MaxSensitivity": "Public",
+          "DailyCalls": 40
+        },
+        "nvidia-nim": {
+          "MaxSensitivity": "Public",
+          "DailyCalls": 100
+        },
+        "pollinations": {
+          "MaxSensitivity": "Public",
+          "DailyCalls": 200
+        }
+      }
+    }
+  }
+}

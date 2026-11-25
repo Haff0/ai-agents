@@ -1,0 +1,5 @@
+external/
+bin/
+obj/
+gateway.json
+.env
