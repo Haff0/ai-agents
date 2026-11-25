@@ -29,6 +29,7 @@ switch ($env:STUB_MODE) {
     'env'   { [Console]::Out.Write("OVERLAY=$($env:OVERLAY_VAR)") }
     'empty' { [Console]::Error.Write('tool was denied in headless mode') }
     'agyjson' { [Console]::Out.Write('{"status":"SUCCESS","response":"agy says hi\n"}') }
+    'eventsjson' { [Console]::Out.WriteLine('{"type":"step_start","part":{}}'); [Console]::Out.WriteLine('{"type":"text","part":{"text":"first"}}'); [Console]::Out.WriteLine('{"type":"text","part":{"text":"second"}}'); [Console]::Out.WriteLine('{"type":"step_finish","part":{}}') }
     'cursorjson' { [Console]::Out.Write('{"type":"result","result":"cursor says hi"}') }
     'nest-scrubbed' {
         # Same chain, but this CLI drops AI_CALL_DEPTH from its environment (what a sandboxed shell might do).
@@ -187,6 +188,9 @@ Assert 'json: agy response field is the answer' ($r.Env.ok -and $r.Env.summary -
 $env:STUB_MODE = 'cursorjson'
 $r = Invoke-Ask $jsonReg $prompt
 Assert 'json: result field is the answer' ($r.Env.ok -and $r.Env.summary -eq 'cursor says hi') $r.Raw
+$env:STUB_MODE = 'eventsjson'
+$r = Invoke-Ask $jsonReg $prompt
+Assert 'json: line-per-event output (opencode) joins the text events' ($r.Env.ok -and $r.Env.summary -eq "first`nsecond") $r.Raw
 $env:STUB_MODE = 'empty'
 $r = Invoke-Ask $reg $prompt
 Assert 'empty answer: exit 0 without text is error=empty-answer with the stderr text' ($r.Code -eq 1 -and $r.Env.error -eq 'empty-answer' -and $r.Env.summary -match 'denied') $r.Raw

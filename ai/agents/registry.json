@@ -96,24 +96,24 @@
       "verified": true,
       "helpChecked": "cursor-agent 2026.11.22-e9042b2, 2026-11-25",
       "evidence": "ai/agents/evidence/2026-11-25-agy-copilot-cursor.md",
-      "notes": "`-p` is a switch; the prompt is the last argument. `--mode ask` is read-only Q&A. Without `--trust` a headless call stops with 'Workspace Trust Required' (exit 1), so `--trust` is a read-only flag here: it only trusts the working directory. No stdin prompt. The installer adds %LOCALAPPDATA%\\cursor-agent to the user PATH; sessions started before that do not see it."
+      "notes": "`-p` is a switch; the prompt is the last argument. `--mode ask` is read-only Q&A. Without `--trust` a headless call stops with 'Workspace Trust Required' (exit 1), so `--trust` is a read-only flag here: it only trusts the working directory (accepted by the user, 2026-11-25). No stdin prompt. The installer adds %LOCALAPPDATA%\\cursor-agent to the user PATH; sessions started before that do not see it."
     },
     "opencode": {
       "command": "opencode",
       "installCheck": "opencode --version",
       "installed": true,
       "nonInteractive": ["run"],
-      "readOnlyFlags": [],
-      "promptViaStdin": null,
+      "readOnlyFlags": ["--agent", "plan"],
+      "promptViaStdin": false,
       "outputFlags": ["--format", "json"],
-      "forbiddenFlags": ["--auto"],
+      "forbiddenFlags": ["--auto", "--agent build", "--fork"],
       "tiers": { "T1": null, "T2": null, "T3": null, "T4": null },
       "strengths": ["provider-neutral CLI; agent files in .opencode/agents"],
       "costTier": "unknown",
-      "verified": false,
-      "helpChecked": "opencode v2.1.4, 2026-11-19",
-      "evidence": null,
-      "notes": "`opencode run --help` shows no read-only or sandbox flag (only --agent, --model, --auto), so readOnlyFlags is empty and ask-ai.ps1 refuses it. A read-only call would need a read-only agent selected with --agent; not tested."
+      "verified": true,
+      "helpChecked": "opencode v2.1.4, 2026-11-25",
+      "evidence": "ai/agents/evidence/2026-11-25-agy-copilot-cursor.md",
+      "notes": "Read-only is the built-in `plan` agent selected with `--agent plan`: it read a file and refused to write one or to run `echo > file`. Without `--agent plan` the default `build` agent DID write a file even without `--auto` (2026-11-25), so the flag is what protects. `--format json` prints one JSON event per line; ask-ai joins the `text` events. The prompt is the last argument. The model comes from the user's opencode config; with the ollama default exhausted (402) the call fails, and there is no flag in the registry to pick another model."
     }
   }
 }

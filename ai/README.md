@@ -65,7 +65,7 @@ Mọi file điểm vào dùng cùng một chỉ dẫn: đọc `ai/README.md`, đ
 | Cline | `.clinerules` | chưa sinh agent | chưa có thư mục riêng |
 | Windsurf | `.windsurfrules` | chưa sinh agent | chưa có thư mục riêng |
 
-Agent sinh ra đã được kiểm với CLI thật cho Claude, Copilot và Cursor (2026-11-25). Codex và opencode: định dạng theo tài liệu của hãng nhưng **chưa kiểm chứng** (xem `agents/README.md`).
+Agent sinh ra đã được kiểm với CLI thật cho Claude, Copilot và Cursor (2026-11-25). Codex và opencode: định dạng theo tài liệu của hãng nhưng **chưa kiểm chứng** (xem `agents/README.md`); `ask-ai.ps1` thì đã chạy thật với cả 6 CLI.
 
 ## Khi thêm hoặc đổi quy tắc
 

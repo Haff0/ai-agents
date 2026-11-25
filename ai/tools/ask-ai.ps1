@@ -319,12 +319,20 @@ function Invoke-AskAi {
         $body = $r.StdOut
         if ($tmpFile -and (Test-Path -LiteralPath $tmpFile)) { $body = [IO.File]::ReadAllText($tmpFile, $script:Utf8) }
         elseif ($outputFlags -contains 'json') {
-            try {
+            # opencode prints one JSON event per line; the answer is the text of the 'text' events.
+            $texts = @()
+            foreach ($line in ($r.StdOut -split "`r?`n")) {
+                if (-not $line.StartsWith('{')) { continue }
+                try { $ev = $line | ConvertFrom-Json } catch { continue }
+                if ($ev.type -eq 'text' -and $null -ne $ev.part -and $null -ne $ev.part.text) { $texts += [string]$ev.part.text }
+            }
+            if ($texts.Count -gt 0) { $body = ($texts -join "`n") }
+            else { try {
                 $j = $r.StdOut | ConvertFrom-Json
                 if ($null -ne $j.result) { $body = [string]$j.result }          # claude, cursor-agent
                 elseif ($null -ne $j.response) { $body = [string]$j.response }  # agy
             }
-            catch { } # keep the raw stdout
+            catch { } } # keep the raw stdout
         }
     }
     finally {

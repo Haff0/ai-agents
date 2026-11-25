@@ -25,7 +25,7 @@
       "additionalProperties": false,
       "properties": {
         "extends": { "type": "string", "description": "Name of a registry.json entry whose flags this target uses. Defaults to the target's own name." },
-        "command": { "type": "string", "pattern": "^[A-Za-z0-9_.-]+$", "description": "Bare executable name found on PATH (no path, no arguments)." },
+        "command": { "type": "string", "pattern": "^[A-Za-z0-9_.-]+$", "description": "Bare executable name found on PATH (no path, no arguments). Optional: an account normally keeps the command of the entry it extends and only sets env." },
         "env": {
           "type": "object",
           "propertyNames": { "pattern": "^[A-Za-z_][A-Za-z0-9_]*$" },
