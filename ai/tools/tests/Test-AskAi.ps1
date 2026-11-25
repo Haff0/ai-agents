@@ -26,6 +26,11 @@ switch ($env:STUB_MODE) {
     'long'  { [Console]::Out.Write('x' * 50000) }
     'fail'  { [Console]::Error.Write('stub failed'); exit 3 }
     'depth' { [Console]::Out.Write("DEPTH=$($env:AI_CALL_DEPTH)") }
+    'env'   { [Console]::Out.Write("OVERLAY=$($env:OVERLAY_VAR)") }
+    'empty' { [Console]::Error.Write('tool was denied in headless mode') }
+    'agyjson' { [Console]::Out.Write('{"status":"SUCCESS","response":"agy says hi\n"}') }
+    'eventsjson' { [Console]::Out.WriteLine('{"type":"step_start","part":{}}'); [Console]::Out.WriteLine('{"type":"text","part":{"text":"first"}}'); [Console]::Out.WriteLine('{"type":"text","part":{"text":"second"}}'); [Console]::Out.WriteLine('{"type":"step_finish","part":{}}') }
+    'cursorjson' { [Console]::Out.Write('{"type":"result","result":"cursor says hi"}') }
     'nest-scrubbed' {
         # Same chain, but this CLI drops AI_CALL_DEPTH from its environment (what a sandboxed shell might do).
         Remove-Item Env:\AI_CALL_DEPTH -ErrorAction SilentlyContinue
@@ -174,6 +179,52 @@ $out = & $pwsh -NoProfile -Command $cmdText
 $wrapped = $null
 try { $wrapped = ($out | Out-String).Trim() | ConvertFrom-Json } catch { }
 Assert 'no false positive: call launched from a -Command shell is allowed' ($null -ne $wrapped -and $wrapped.ok -eq $true) ($out | Out-String)
+
+# 9d2. JSON answers of agy (`response`) and cursor-agent/claude (`result`); an exit-0 call without text is an error.
+$jsonReg = New-Registry @{ outputFlags = @('--output-format', 'json') }
+$env:STUB_MODE = 'agyjson'
+$r = Invoke-Ask $jsonReg $prompt
+Assert 'json: agy response field is the answer' ($r.Env.ok -and $r.Env.summary -eq 'agy says hi') $r.Raw
+$env:STUB_MODE = 'cursorjson'
+$r = Invoke-Ask $jsonReg $prompt
+Assert 'json: result field is the answer' ($r.Env.ok -and $r.Env.summary -eq 'cursor says hi') $r.Raw
+$env:STUB_MODE = 'eventsjson'
+$r = Invoke-Ask $jsonReg $prompt
+Assert 'json: line-per-event output (opencode) joins the text events' ($r.Env.ok -and $r.Env.summary -eq "first`nsecond") $r.Raw
+$env:STUB_MODE = 'empty'
+$r = Invoke-Ask $reg $prompt
+Assert 'empty answer: exit 0 without text is error=empty-answer with the stderr text' ($r.Code -eq 1 -and $r.Env.error -eq 'empty-answer' -and $r.Env.summary -match 'denied') $r.Raw
+$env:STUB_MODE = 'ok'
+
+# 9e. Machine overlay (registry.local.json): an account extends a registry entry and changes only how it is launched.
+function New-Local([hashtable]$Targets) {
+    $p = Join-Path $work ('local-' + [guid]::NewGuid().ToString('N') + '.json')
+    ([ordered]@{ version = 1; targets = $Targets } | ConvertTo-Json -Depth 8) | Set-Content -LiteralPath $p -Encoding UTF8
+    return $p
+}
+$env:STUB_MODE = 'env'
+$local = New-Local @{ 'stub-work' = @{ extends = 'stub'; env = @{ OVERLAY_VAR = 'hello' } } }
+$r = Invoke-Ask $reg $prompt @('-LocalRegistryPath', $local) -Target 'stub-work'
+Assert 'overlay: account extends a registry entry and its env reaches the CLI' ($r.Code -eq 0 -and $r.Env.summary -eq 'OVERLAY=hello') $r.Raw
+Assert 'overlay: envelope reports the account name as target' ($r.Env.target -eq 'stub-work') $r.Raw
+$env:STUB_MODE = 'ok'
+$local = New-Local @{ 'stub-work' = @{ extends = 'stub'; readOnlyFlags = @('--write'); forbiddenFlags = @() } }
+$r = Invoke-Ask $reg $prompt @('-LocalRegistryPath', $local) -Target 'stub-work'
+Assert 'overlay: flag fields in the machine file are ignored' ($r.Env.ok -and $r.Env.summary -match '--read-only' -and $r.Env.summary -notmatch '--write') $r.Raw
+$local = New-Local @{ 'stub-work' = @{ extends = 'stub'; command = 'definitely-not-an-installed-cli-067' } }
+$r = Invoke-Ask $reg $prompt @('-LocalRegistryPath', $local) -Target 'stub-work'
+Assert 'overlay: command override is used' ($r.Env.error -eq 'not-installed') $r.Raw
+$local = New-Local @{ 'stub-work' = @{ extends = 'stub'; command = '..\evil' } }
+$r = Invoke-Ask $reg $prompt @('-LocalRegistryPath', $local) -Target 'stub-work'
+Assert 'overlay: command must be a bare executable name' ($r.Env.error -eq 'invalid-local-target') $r.Raw
+$local = New-Local @{ 'stub-work' = @{ extends = 'stub'; env = @{ AI_CALL_DEPTH = '0' } } }
+$r = Invoke-Ask $reg $prompt @('-LocalRegistryPath', $local) -Target 'stub-work'
+Assert 'overlay: env may not touch AI_CALL_DEPTH' ($r.Env.error -eq 'invalid-local-target') $r.Raw
+$local = New-Local @{ 'stub-work' = @{ extends = 'no-such-base' } }
+$r = Invoke-Ask $reg $prompt @('-LocalRegistryPath', $local) -Target 'stub-work'
+Assert 'overlay: unknown base entry is refused' ($r.Env.error -eq 'unknown-target') $r.Raw
+$r = Invoke-Ask $reg $prompt -Target 'stub-work'
+Assert 'overlay: not read when only -RegistryPath is given' ($r.Env.error -eq 'unknown-target') $r.Raw
 
 # 10. Every call and refusal wrote one audit record, none of them containing prompt text.
 $records = @(Get-ChildItem -LiteralPath $auditDir -Filter *.jsonl | Get-Content | Where-Object { $_ } | ForEach-Object { $_ | ConvertFrom-Json })

@@ -8,18 +8,18 @@
 - Wrap piped `foreach` output in `@(...)` or assign it to a variable first.
 - If optional discovery finds no repo or matches, correct the path or query and continue. Stop for blocking errors or explicit user instructions.
 - End with one short error line stating the error, impact, and whether workspace state changed.
-- Shared rules for every AI live in `ai/rules/`; the index and scope of each rule is in `ai/README.md`. Read the README, then only the rules that match the task (for example `ai/rules/worktree.md` before editing files in a repo). If a rule conflicts with this file or `CLAUDE.md`, this file wins; tell the user about the conflict.
+- Shared rules for every AI live in `ai/rules/`; the index and scope of each rule is in `ai/README.md`. Read the README, then `ai/rules/workspace-conventions.md` (always), then only the other rules that match the task (for example `ai/rules/worktree.md` before editing files in a repo). If a rule conflicts with this file or `CLAUDE.md`, this file wins; tell the user about the conflict.
 
 # Workspace root Git repo
 
 - When working in this workspace, ignore Git checks, branch/worktree rules and Git conventions for the workspace root repo itself. Do not run `status`, `branch`, `commit` or `push` on it, do not report its Git state, and do not let it block or slow the task. Focus all Git work on the repos under `src/` (and their worktrees), which keep every rule in this file, `ai/rules/` and `git-conventions`.
-- Changes to files tracked by the root repo (`ai/`, `ai-project/`, `.claude/`, `documentation/`, `CLAUDE.md`, `AGENTS.md`, ...) are published automatically: when a turn has changed such files, spawn the `root-git-pusher` subagent (model haiku, in the background) as the last step, with the workspace root path in its prompt. It commits and pushes to `main` and reports one line. Never do this by hand and never push root changes yourself.
+- Changes to files tracked by the root repo (`ai/`, `ai-project/`, the per-CLI agent and skill folders such as `.claude/`, `.codex/`, `.github/`, `.cursor/`, `.opencode/`, `.agents/`, `documentation/`, entry files such as `CLAUDE.md` and `AGENTS.md`, ...) are published automatically: when a turn has changed such files, start the `root-git-pusher` agent (definition in `ai/agents/root-git-pusher.md`, generated for every CLI; lowest tier, in the background where the CLI supports it) as the last step, with the workspace root path in its prompt. It commits and pushes to `main` and reports one line. Never do this by hand and never push root changes yourself. A CLI that cannot start agents does not push; it tells the user in one line that the root repo has pending changes.
 - Explicit root request: when the user's message combines a Git action (`pull`, `push`, `merge`, `commit`, `rebase`, `checkout`, `branch`, `status`, `fetch`, ...) with the word `ai` (for example "push ai", "pull ai", "merge ai"), the target is the workspace root repo (the shared AI setup), never a repo under `src/` or `worktree/`. For that request only, the "ignore the root repo" rule above is lifted: run the action on the root repo with `git -C <ws>` (resolve `<ws>` with `git rev-parse --show-toplevel` from the workspace root) and do not touch any `src/` repo. Apply the same safety as `root-git-pusher`: stay on `main`, no `--force`/`--no-verify`, no secret-like files, no attribution lines or body in commit messages; on conflict or failure stop and report. Without the word `ai`, Git actions keep targeting the repos under `src/` as before.
 - If `root-git-pusher` reports it stopped (not on `main`, conflict, secret-like file, hook failure), tell the user in one line; do not fix the root repo's Git state yourself unless asked.
 
 # Repository instructions
 
-Do not use subagents unless the user explicitly requests their use. Exception (standing permission from the user): `root-git-pusher` as described in "Workspace root Git repo".
+Do not use subagents unless the user explicitly requests their use. Exception (standing permission from the user): `root-git-pusher` as described in "Workspace root Git repo". Which agent for which job: `ai/rules/agent-usage.md`.
 
 # Tools
 

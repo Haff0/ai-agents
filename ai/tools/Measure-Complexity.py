@@ -3,7 +3,6 @@
 
 Usage:
   python ai/tools/Measure-Complexity.py --title "..." [--text "..."] [--files a,b,c]
-  python ai/tools/Measure-Complexity.py --package <work-package.md>
 
 Prints the same JSON shape the triage skill must return (complexity, tier, risk, needs_design, confidence,
 reasons) plus "decided": true when confidence >= 0.6 (use it as is) or false (ask the model). Deterministic:
@@ -17,13 +16,6 @@ import sys
 if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8")
 
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from importlib import util as _u  # noqa: E402
-
-_spec = _u.spec_from_file_location("twp", os.path.join(os.path.dirname(os.path.abspath(__file__)), "Test-WorkPackages.py"))
-_twp = _u.module_from_spec(_spec)
-_spec.loader.exec_module(_twp)
-
 HIGH = re.compile(r"\b(auth\w*|secret\w*|credential\w*|token\w*|payment\w*|migration\w*|ci/cd|docker\w*|rls|oidc|encrypt\w*)\b", re.I)
 CONC = re.compile(r"\b(concurren\w*|race|lock\w*|parallel|ordering|idempoten\w*|transaction\w*)\b", re.I)
 API = re.compile(r"\b(public api|breaking change|openapi|contract)\b", re.I)
@@ -36,12 +28,6 @@ def main():
     def opt(n, d=""):
         return a[a.index(n) + 1] if n in a else d
     title, text, files = opt("--title"), opt("--text"), [f for f in opt("--files").split(",") if f]
-    if opt("--package"):
-        raw = open(opt("--package"), encoding="utf-8-sig").read()
-        fm = _twp.front_matter(raw)
-        title = title or fm.get("title", "")
-        files = files or list(fm.get("files_scope", []) or [])
-        text = raw
     if not (title or text or files):
         raise SystemExit(__doc__)
     blob = f"{title}\n{text}"

@@ -1,7 +1,7 @@
 # Plan 047 Phase 0 spike hook. Modes via env AI_SPIKE_MODE: capture | warn | rewrite.
 # Dumps the raw PreToolUse payload outside the repo, then optionally emits hook JSON.
 $raw = [Console]::In.ReadToEnd()
-$dir = Join-Path $env:LOCALAPPDATA 'AITool\spike'
+$dir = Join-Path $env:LOCALAPPDATA 'AiKit\spike'
 New-Item -ItemType Directory -Force -Path $dir | Out-Null
 $stamp = [DateTime]::UtcNow.ToString('yyyyMMddTHHmmssfff')
 Set-Content -LiteralPath (Join-Path $dir "payload-$stamp.json") -Value $raw -Encoding utf8

@@ -2,7 +2,7 @@
 # Dot-source for the functions, or run directly to find (and create when missing) the pane:
 #   & ai/tools/wezterm/session.ps1            # find or create, print the pane as JSON
 #   & ai/tools/wezterm/session.ps1 -NoCreate  # find only
-# State lives outside the repo: %LOCALAPPDATA%\AITool\wezterm-session.json (override: AI_SHELL_STATE).
+# State lives outside the repo: %LOCALAPPDATA%\AiKit\wezterm-session.json (override: AI_SHELL_STATE).
 param(
     [switch]$NoCreate
 )
@@ -18,7 +18,7 @@ function Get-WezTermExe {
 
 function Get-AiShellStatePath {
     if ($env:AI_SHELL_STATE) { return $env:AI_SHELL_STATE }
-    return (Join-Path $env:LOCALAPPDATA 'AITool\wezterm-session.json')
+    return (Join-Path $env:LOCALAPPDATA 'AiKit\wezterm-session.json')
 }
 
 function Get-WezTermPanes {

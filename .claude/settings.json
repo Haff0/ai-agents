@@ -56,6 +56,16 @@
             "command": "& \"$env:CLAUDE_PROJECT_DIR/ai/hooks/csharpier-hook.ps1\""
           }
         ]
+      },
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "shell": "powershell",
+            "command": "& \"$env:CLAUDE_PROJECT_DIR/ai/hooks/sync-agents-hook.ps1\""
+          }
+        ]
       }
     ]
   }

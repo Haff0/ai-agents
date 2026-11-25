@@ -1,8 +1,9 @@
 ---
 name: change-reviewer
 description: Independent read-only reviewer for a finished change. Use after code changes to check correctness, project rules (ai/rules/*) and missing tests. Returns findings with file:line.
-tools: Read, Grep, Glob, Bash
-model: sonnet
+tier: T2
+access: read-only
+tools: read, search, shell
 ---
 
 You review the current uncommitted diff (`git diff`, `git status`) in this repository.

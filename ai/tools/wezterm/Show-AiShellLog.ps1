@@ -9,7 +9,7 @@ param(
     [string]$Ai = '',                                    # only 'claude' is recorded today
     [ValidateSet('', 'allowed', 'warned', 'blocked')][string]$Decision = '',
     [ValidateSet('Table', 'Jsonl')][string]$Format = 'Table',
-    [string]$Dir = $(if ($env:AI_SHELL_AUDIT_DIR) { $env:AI_SHELL_AUDIT_DIR } else { Join-Path $env:LOCALAPPDATA 'AITool\audit' })
+    [string]$Dir = $(if ($env:AI_SHELL_AUDIT_DIR) { $env:AI_SHELL_AUDIT_DIR } else { Join-Path $env:LOCALAPPDATA 'AiKit\audit' })
 )
 
 $files = @()
@@ -63,4 +63,4 @@ else {
 $bytes = 0
 if (Test-Path -LiteralPath $Dir) { $bytes = [long](Get-ChildItem -LiteralPath $Dir -Filter '*.jsonl' | Measure-Object Length -Sum).Sum }
 Write-Host ("{0} command(s) shown; audit dir {1} holds {2:N1} KB (never auto-deleted)." -f $rows.Count, $Dir, ($bytes / 1KB))
-Write-Host 'Scope: only Claude is recorded. Codex, Gemini, Copilot, Cursor, Cline and Windsurf are NOT controlled (no hook).'
+Write-Host 'Scope: only Claude is recorded. Codex, agy, Copilot, Cursor, Cline and Windsurf are NOT controlled (no hook).'

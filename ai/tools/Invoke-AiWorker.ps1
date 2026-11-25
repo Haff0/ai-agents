@@ -16,7 +16,10 @@ param(
     [Parameter(Mandatory)][string]$Worktree,
     [Parameter(Mandatory)][string]$PromptFile,
     [int]$TimeoutSec = 1800,
-    [string]$CodexModel = 'gpt-5.6-luna',
+    # Model: -Model wins; else the model of -Tier in ai/agents/registry.json (agents.<codex|claude>.tiers); a codex worker
+    # defaults to T2, a claude worker uses its account's default model unless -Tier is given. A null tier means the CLI default.
+    [ValidateSet('T1', 'T2', 'T3', 'T4')][string]$Tier,
+    [string]$Model,
     [switch]$DryRun
 )
 $ErrorActionPreference = 'Stop'
@@ -55,23 +58,32 @@ $family = if ($Target -like 'codex*') { 'codex' } elseif ($Target -like 'claude*
 if (-not $family) { Out-Result $false $null 0 $null $null "unknown target family: $Target" }
 if ($Target -notin 'codex', 'claude' -and -not $entry) { Out-Result $false $null 0 $null $null "target '$Target' is not in registry.local.json" }
 
+# Model for this run (see the parameter comment above).
+$tierName = if ($Tier) { $Tier } elseif ($family -eq 'codex') { 'T2' } else { $null }
+$model = $Model
+$registryPath = Join-Path $repoRoot 'ai\agents\registry.json'
+if (-not $model -and $tierName -and (Test-Path -LiteralPath $registryPath)) {
+    $tiers = (Get-Content -Raw -Encoding UTF8 -LiteralPath $registryPath | ConvertFrom-Json).agents.$family.tiers
+    if ($tiers) { $model = $tiers.$tierName }
+}
+
 # The task worktree lives under <repo>/<worktreesDir>/, so deny edits to every other top-level folder of the main checkout and to each file already in its root (new files in the root are not covered by a rule).
 $denyMain = @(Get-ChildItem -LiteralPath $repoRoot -Force | Where-Object { $_.Name -ne $wtTop } | ForEach-Object { if ($_.PSIsContainer) { "Edit(/$($_.Name)/**)" } else { "Edit(/$($_.Name))" } })
 $lastFile = Join-Path $wt ".ai-worker-$Target-last.md"
 if ($family -eq 'codex') {
     $cmd = 'codex'
-    $argv = @('exec', '-m', $CodexModel, '-s', 'workspace-write', '-C', $wt, '-o', $lastFile, '-')
+    $argv = @('exec') + $(if ($model) { @('-m', $model) } else { @() }) + @('-s', 'workspace-write', '-C', $wt, '-o', $lastFile, '-')
 }
 else {
     $cmd = 'claude'
     # The session is saved (so /resume shows it) under the repo root, which is the cwd for claude; the task worktree is added as an allowed directory.
-    $argv = @('-p', '--permission-mode', 'acceptEdits', '--add-dir', $wt, '--allowedTools') + $extraTools +
+    $argv = @('-p') + $(if ($model) { @('--model', $model) } else { @() }) + @('--permission-mode', 'acceptEdits', '--add-dir', $wt, '--allowedTools') + $extraTools +
         @('Bash(git status:*)', 'Bash(git diff:*)', 'Bash(git add:*)', 'Bash(git commit:*)', 'Bash(git log:*)', 'Bash(git -C:*)',
         '--disallowedTools', 'Bash(git push:*)', 'Bash(git * push*)') + $denyMain
 }
 
 if ($DryRun) {
-    [Console]::Out.WriteLine(([ordered]@{ dryRun = $true; target = $Target; cwd = $wt; branch = $branch; command = $cmd; args = $argv; env = @($envMap.Keys) } | ConvertTo-Json -Compress))
+    [Console]::Out.WriteLine(([ordered]@{ dryRun = $true; target = $Target; cwd = $wt; branch = $branch; model = $model; command = $cmd; args = $argv; env = @($envMap.Keys) } | ConvertTo-Json -Compress))
     exit 0
 }
 

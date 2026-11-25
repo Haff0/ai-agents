@@ -13,7 +13,7 @@ Read [`../../rules/agent-usage.md`](../../rules/agent-usage.md) first; this skil
 
 ## 0. Preconditions (stop if one fails)
 
-1. **The user asked for delegation.** `AGENTS.md` forbids subagents and other AIs unless the user asks. A request such as "run this plan with the agents", "use claude-agent for this" or "split the work" counts; "do the plan" does not. When unsure, ask once.
+1. **The user asked for delegation.** The policy is in `ai/rules/agent-usage.md` (section "Chính sách subagent và giao việc"). A request such as "run this plan with the agents", "use claude-agent for this" or "split the work" counts; "do the plan" does not. When unsure, ask once.
 2. **Name the checkout.** Writers edit only inside a task worktree on its own branch, created with `ai/tools/New-TaskWorktree.ps1` (see [`../../rules/worktree.md`](../../rules/worktree.md)). Never let a worker touch the main checkout. Files under `<docs-dir>/` are the exception: you write them on `main` yourself, not a worker.
 3. **Build and test.** [`../../rules/build-test.md`](../../rules/build-test.md) still applies to workers. Put in the brief exactly what the user allowed (nothing, build only, or tests too). If the user allowed nothing, the worker verifies by reading and says so. When the project has a `fast-build` skill (`ai-project/skills/fast-build/SKILL.md`), tell the worker to run an allowed build as that skill describes, and, when the project has an `add-migration` skill (`ai-project/skills/add-migration/SKILL.md`), to add any EF migration as that skill describes.
 4. **No secrets in a brief.** No tokens, `.env` content, connection strings or customer data; respect the denied paths in `.claude/settings.json`.
@@ -32,12 +32,13 @@ Use the roles and routes in the registry, not your preference:
 
 | Job | How to run it | Who |
 |---|---|---|
-| A question or a read (search, summary, review) | `ai/tools/ask-ai.ps1 -Route <route> -CallerKind <your family>` | a route such as `review`, `read-large`, or a role route such as `review-of-claude` |
+| A question or a read (search, summary, review) | `ai/tools/ask-ai.ps1 -Target <name> -PromptFile <brief>` | the first working target of a route such as `review` or `read-large` (see below) |
 | Writing code or files in a task worktree | `ai/tools/Invoke-AiWorker.ps1 -Target <name> -Worktree <path> -PromptFile <brief>` | a target whose `roles` include `implement-heavy` or `implement-light` |
-| An independent check of what a writer produced | `ask-ai.ps1 -Route review-of-<writer family>` | a different AI family from the writer; the same family only as a stated fallback |
+| An independent check of what a writer produced | `ask-ai.ps1 -Target <name>` from the route `review-of-<writer family>` | a different AI family from the writer; the same family only as a stated fallback |
 
 - A name is a target, not a product: use exactly the name the registry gives. A target with `verified: false` needs the user's agreement first.
-- If a route answers with `no-target-available`, report it; do not run the task yourself silently on a worse target.
+- A route is an ordered list of target names under `routes` in `registry.local.json` (schema `registry.local.schema.json`); the scripts do not read it, you do. `ask-ai.ps1` takes one `-Target` per call and knows the accounts defined there (they extend a `registry.json` entry; only the command name and environment differ). Walk the list in order, skip a target of your own family or the writer's family unless it is the only one left, move on when a call answers `not-installed` or a rate-limit or quota error, and stop at the first answer. Writers use `Invoke-AiWorker.ps1 -Target <name> [-Tier T1..T4]`; the model of a tier is in `registry.json` (`tiers`), never typed into a command.
+- If no target of a route works, report it; do not run the task yourself silently on a worse target.
 - A process that hits a quota or rate limit stops half-done: ask workers to commit in small steps so the work is not lost.
 
 ## 3. Write the brief
