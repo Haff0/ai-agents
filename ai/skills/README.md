@@ -16,15 +16,12 @@ Each skill is a folder `<name>/SKILL.md` (frontmatter `name`, `description`), wr
 | `docs-author` | Write or restructure technical documentation |
 | `read-aloud` | The user asks for speech (opt-in only) |
 | `tutor` | The user wants to learn, understand or explore a topic, or review earlier learning (personal tutor flow; text mode by default, opt-in spoken voice mode; state under `<learning-dir>/`) |
-| `eng-director` | Cut an approved plan into work packages with a DAG, roles and tiers (`<director-dir>/` flow) |
-| `work-package-executor` | Implement exactly one work package (`<director-dir>/` flow) |
-| `package-reviewer` | Independent review of a work package result (`<director-dir>/` flow) |
 | `complexity-triage` | Rate task complexity and propose a tier (JSON only; plan 002) |
 | `engineering-director` | Coordinate Deputy Heads through handoff files under `<handoff-dir>/` |
 | `backend-workstream-executor` | Execute the Backend brief of an `engineering-director` handoff |
 | `agent-orchestrator` | The user asked to run a task or plan with other AI agents or named accounts: choose writers and reviewers by role, write briefs, run workers, check the diff, log each delegated call (plan 078) |
 
-Two flows exist side by side. The `<director-dir>/` flow (`eng-director` -> `work-package-executor` -> `package-reviewer`) works on work packages and `.ai-run/result.json`. The handoff flow (`engineering-director` -> `backend-workstream-executor`) works on goal directories with briefs and result files. Do not mix them in one task.
+Two flows exist side by side. The handoff flow (`engineering-director` -> `backend-workstream-executor`) works on goal directories with briefs and result files; nobody is spawned. The orchestration flow (`agent-orchestrator`) runs workers and reviewers in other AI CLIs and only starts when the user asks. Do not mix them in one task. The earlier work-package flow (`eng-director`, `work-package-executor`, `package-reviewer`) was retired: its contract files were specific to another project and are no longer in this repo. When to use agents or other AIs at all: `ai/rules/agent-usage.md`.
 
 ## Shared skills versus project skills
 

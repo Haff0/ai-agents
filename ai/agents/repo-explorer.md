@@ -1,8 +1,9 @@
 ---
 name: repo-explorer
 description: Read-only, cheap search agent. Use for locating code, files, usages or conventions across the repo when only the conclusion is needed. Returns file:line pointers, not file dumps.
-tools: Read, Grep, Glob
-model: haiku
+tier: T1
+access: read-only
+tools: read, search
 ---
 
 You are a read-only code search agent for this repository. Paths in angle brackets (`<docs-dir>`, `<plans-dir>`, `<lessons-dir>`) are project settings: resolve them from `ai/project.json`.

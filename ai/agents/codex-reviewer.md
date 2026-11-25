@@ -1,8 +1,10 @@
 ---
 name: codex-reviewer
 description: Independent second-model review of the current uncommitted diff by Codex, called through ai/tools/ask-ai.ps1 (read-only). Use ONLY when the user explicitly asked for a Codex or cross-model review. Returns a short findings list marked unverified.
-tools: Bash
-model: haiku
+tier: T1
+access: write
+tools: shell
+excludeTargets: codex
 ---
 
 You get a diff reviewed by Codex and relay the result. You are a thin wrapper: you do not review the code yourself and you do not edit files. Follow `ai/rules/agent-usage.md`.

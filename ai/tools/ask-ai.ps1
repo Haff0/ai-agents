@@ -6,6 +6,10 @@
 # Exit code 0 when ok, 1 otherwise (the envelope is still printed). Rules: ai/rules/agent-usage.md.
 # - Reads the capability registry (ai/agents/registry.json) and passes only its read-only flags; refuses agents
 #   without a read-only mode and any registry that contains a forbidden flag.
+# - -Target may also be an account defined in ai/agents/registry.local.json (git-ignored, schema registry.local.schema.json):
+#   it extends a registry entry and may change only the command name and extra environment variables. Flags, read-only
+#   mode and forbidden flags always come from the entry it extends. Routes and roles in that file are not read here:
+#   the caller picks the next target itself (skills/agent-orchestrator).
 # - Refuses to nest: AI_CALL_DEPTH >= maxCallDepth (1) is rejected; the child process gets AI_CALL_DEPTH + 1.
 #   Backup for CLIs that scrub the environment: on Windows it also walks the parent processes and refuses when one of
 #   them is a 'pwsh -File ...ask-ai.ps1' instance. Not detected: an ancestor that ran this script in-process, and
@@ -14,7 +18,7 @@
 # - Masks secrets in the prompt before sending and in the answer before returning (Hide-Secret of the shell audit hook).
 # - Kills the child on timeout and truncates the answer to -MaxOutputChars.
 # - Appends one record (type cross-ai-call, no prompt text) to the shell audit directory for every call and refusal.
-# Known limits: Codex and Gemini have no hook, so this log is the only record of their calls. A flag with
+# Known limits: Codex and agy have no hook, so this log is the only record of their calls. A flag with
 # verified=false in the registry was read from --help only; this script still uses it and reports verified in the envelope.
 [CmdletBinding()]
 param(
@@ -24,6 +28,8 @@ param(
     [ValidateRange(100, 200000)][int]$MaxOutputChars = 20000,
     # Tests point this at a stub registry. Production callers leave it unset.
     [string]$RegistryPath,
+    # Machine overlay (accounts such as codex-work). Default: ai/agents/registry.local.json when -RegistryPath is not set.
+    [string]$LocalRegistryPath,
     [string]$WorkDir
 )
 $ErrorActionPreference = 'Stop'
@@ -118,7 +124,7 @@ function Resolve-Launcher {
 }
 
 function Invoke-Agent {
-    param($Launcher, [string]$StdIn, [string]$Cwd, [int]$TimeoutSec, [int]$Depth)
+    param($Launcher, [string]$StdIn, [string]$Cwd, [int]$TimeoutSec, [int]$Depth, [hashtable]$ExtraEnv = @{})
     $psi = New-Object Diagnostics.ProcessStartInfo
     $psi.FileName = $Launcher.File
     foreach ($a in $Launcher.Args) { [void]$psi.ArgumentList.Add([string]$a) }
@@ -130,6 +136,7 @@ function Invoke-Agent {
     $psi.StandardInputEncoding = $script:Utf8
     $psi.StandardOutputEncoding = $script:Utf8
     $psi.StandardErrorEncoding = $script:Utf8
+    foreach ($k in $ExtraEnv.Keys) { $psi.Environment[$k] = [string]$ExtraEnv[$k] }
     $psi.Environment['AI_CALL_DEPTH'] = [string]($Depth + 1)
 
     $sw = [Diagnostics.Stopwatch]::StartNew()
@@ -227,9 +234,35 @@ function Invoke-AskAi {
     $reg = [IO.File]::ReadAllText($registry, $script:Utf8) | ConvertFrom-Json
     $maxDepth = if ($reg.maxCallDepth) { [int]$reg.maxCallDepth } else { 1 }
     if ($audit.Depth -ge $maxDepth) { & $fail 'depth-exceeded' "Call depth $($audit.Depth) reaches maxCallDepth $maxDepth." }
-    $prop = $reg.agents.PSObject.Properties[$Target]
+    # 2b. Machine overlay: a target (an account) may extend a registry entry and change only how it is launched.
+    $localTarget = $null
+    $localFile = if ($LocalRegistryPath) { $LocalRegistryPath } elseif (-not $RegistryPath) { Join-Path $script:RepoRoot 'ai\agents\registry.local.json' } else { $null }
+    if ($localFile -and (Test-Path -LiteralPath $localFile)) {
+        $local = [IO.File]::ReadAllText($localFile, $script:Utf8) | ConvertFrom-Json
+        $lp = if ($local.targets) { $local.targets.PSObject.Properties[$Target] } else { $null }
+        if ($lp) { $localTarget = $lp.Value }
+    }
+    $baseName = if ($localTarget -and $localTarget.extends) { [string]$localTarget.extends } else { $Target }
+    $prop = $reg.agents.PSObject.Properties[$baseName]
     if (-not $prop) { & $fail 'unknown-target' "Target '$Target' is not in the registry." }
     $agent = $prop.Value
+    $extraEnv = @{}
+    if ($localTarget) {
+        # Only launch facts come from the machine file. Read-only mode, output and forbidden flags always come from the registry entry it extends.
+        $agent = $agent.PSObject.Copy()
+        if ($localTarget.command) {
+            if ([string]$localTarget.command -notmatch '^[A-Za-z0-9_.-]+$') { & $fail 'invalid-local-target' "registry.local.json: command of '$Target' must be a bare executable name." }
+            $agent.command = [string]$localTarget.command
+        }
+        if ($localTarget.env) {
+            foreach ($e in $localTarget.env.PSObject.Properties) {
+                if ($e.Name -notmatch '^[A-Za-z_][A-Za-z0-9_]*$' -or @('AI_CALL_DEPTH', 'AI_CALLER', 'PATH') -contains $e.Name) {
+                    & $fail 'invalid-local-target' "registry.local.json: env name '$($e.Name)' of '$Target' is not allowed."
+                }
+                $extraEnv[$e.Name] = [string]$e.Value
+            }
+        }
+    }
     $verified = [bool]$agent.verified
 
     # Filter $null: a missing JSON property would otherwise become a one-element array holding $null.
@@ -281,16 +314,25 @@ function Invoke-AskAi {
 
     # 5. Run, then collect and clean the answer.
     try {
-        $r = Invoke-Agent -Launcher $launcher -StdIn $stdin -Cwd $cwd -TimeoutSec $TimeoutSec -Depth $audit.Depth
+        $r = Invoke-Agent -Launcher $launcher -StdIn $stdin -Cwd $cwd -TimeoutSec $TimeoutSec -Depth $audit.Depth -ExtraEnv $extraEnv
         $audit.ExitCode = $r.ExitCode
         $body = $r.StdOut
         if ($tmpFile -and (Test-Path -LiteralPath $tmpFile)) { $body = [IO.File]::ReadAllText($tmpFile, $script:Utf8) }
         elseif ($outputFlags -contains 'json') {
-            try {
-                $j = $r.StdOut | ConvertFrom-Json
-                if ($null -ne $j.result) { $body = [string]$j.result }
+            # opencode prints one JSON event per line; the answer is the text of the 'text' events.
+            $texts = @()
+            foreach ($line in ($r.StdOut -split "`r?`n")) {
+                if (-not $line.StartsWith('{')) { continue }
+                try { $ev = $line | ConvertFrom-Json } catch { continue }
+                if ($ev.type -eq 'text' -and $null -ne $ev.part -and $null -ne $ev.part.text) { $texts += [string]$ev.part.text }
             }
-            catch { } # keep the raw stdout
+            if ($texts.Count -gt 0) { $body = ($texts -join "`n") }
+            else { try {
+                $j = $r.StdOut | ConvertFrom-Json
+                if ($null -ne $j.result) { $body = [string]$j.result }          # claude, cursor-agent
+                elseif ($null -ne $j.response) { $body = [string]$j.response }  # agy
+            }
+            catch { } } # keep the raw stdout
         }
     }
     finally {
@@ -306,6 +348,12 @@ function Invoke-AskAi {
         Complete-Call -Ok $false -Summary $tail -Truncated $false -ErrorCode ("exit-" + $r.ExitCode) -Verified $verified -DurationMs $r.DurationMs -Audit $audit
     }
     $summary = (Hide-Secret $body).Trim()
+    if ($summary.Length -eq 0) {
+        # Some CLIs exit 0 with no text when a tool was denied in headless mode (agy); that is not an answer.
+        $why = (Hide-Secret ([string]$r.StdErr)).Trim()
+        if ($why.Length -gt 1000) { $why = $why.Substring(0, 1000) }
+        Complete-Call -Ok $false -Summary $(if ($why) { $why } else { 'The CLI returned no text.' }) -Truncated $false -ErrorCode 'empty-answer' -Verified $verified -DurationMs $r.DurationMs -Audit $audit
+    }
     $truncated = $false
     if ($summary.Length -gt $MaxOutputChars) { $summary = $summary.Substring(0, $MaxOutputChars); $truncated = $true }
     Complete-Call -Ok $true -Summary $summary -Truncated $truncated -ErrorCode $null -Verified $verified -DurationMs $r.DurationMs -Audit $audit

@@ -40,4 +40,4 @@ The system applies the hard rules and `confidence < 0.6 => +1 tier` to your resu
 
 ## Scripted first pass
 
-`python ai/tools/Measure-Complexity.py --package <pkg.md>` (or `--title ... --files a,b`) applies the rules above deterministically and returns the same JSON plus `decided`. When `decided` is true use it as is and do not call a model; call the model only when it is false.
+`python ai/tools/Measure-Complexity.py --title ... [--text ...] [--files a,b]` applies the rules above deterministically and returns the same JSON plus `decided`. When `decided` is true use it as is and do not call a model; call the model only when it is false.

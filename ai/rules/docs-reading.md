@@ -10,4 +10,4 @@
 - `<lessons-dir>/archive.md` is not denied: the daily `daily-lessons-distill` routine and `AGENTS.md` let the AI read and update it. Outside that routine, still read it only when the task needs it (it holds retired rules, not active ones).
 - Do not cat or Get-Content a documentation wildcard, and do not Grep the whole `<docs-dir>/` tree without a filter.
 - Enforced by the `permissions.deny` list in `.claude/settings.json`. The optional hook `ai/hooks/doc-read-guard.ps1` (blocks files over 40 KB read whole, unfiltered Grep on docs roots, wildcard dumps) is **not registered** in this workspace; register it under `PreToolUse` (`Read|Grep|PowerShell|Bash`) to enforce the rest. Without it, follow the points above yourself.
-- For broad "where is X documented" questions, use a narrow Grep. Use the `Explore` subagent only when the user has asked for subagents (`AGENTS.md`).
+- For broad "where is X documented" questions, use a narrow Grep. Delegating the search to an agent (`repo-explorer`) follows `ai/rules/agent-usage.md`.

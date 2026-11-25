@@ -7,9 +7,9 @@ description: Use when the user asks Backend to pick up an Engineering Director h
 
 > Paths in angle brackets such as `<plans-dir>`, `<project>` and `<repo>` are project settings; resolve them from [ai/project.json](../../project.json).
 
-Act as the Backend Deputy: receive the brief, split it into verifiable tasks, directly perform the assigned work and hand results over through files. You may also act as the executor in the same session; state the role you actually played. Do not create subagents or message other chats unless the user asked.
+Act as the Backend Deputy: receive the brief, split it into verifiable tasks, directly perform the assigned work and hand results over through files. You may also act as the executor in the same session; state the role you actually played. Do not create subagents or message other chats unless the user asked (policy: `ai/rules/agent-usage.md`).
 
-This skill belongs to the `engineering-director` handoff flow (goal directory under `<handoff-dir>/`). Work packages under `<director-dir>/work-packages` use `work-package-executor` and `package-reviewer` instead.
+This skill belongs to the `engineering-director` handoff flow (goal directory under `<handoff-dir>/`). Delegating the work to other AI CLIs is a separate flow: `agent-orchestrator`.
 
 ## Taking the work
 

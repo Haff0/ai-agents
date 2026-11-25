@@ -19,7 +19,7 @@ Diagrams are optional at plan time and are the user's call. Once the plan file i
 1. Read `<plans-dir>/README.md` and `<plans-dir>/_template.md`; read related plans to avoid duplication and to identify dependencies.
 2. Survey the existing code layout (projects, layers, entry points) so the design follows the real structure. State which projects are touched.
 3. Create `<plans-dir>/<group>/NNN-kebab-name/NNN-kebab-name.md` (one folder per plan) (NNN = next number, never reuse), fill every template section. `<group>` is `done-verified`, `done-unverified` or `not-done`; a new plan starts in `not-done`.
-4. Each phase needs a **verification** that can be run and a **complexity 1-5** (based on `<director-dir>/model-registry.md`).
+4. Each phase needs a **verification** that can be run and a **complexity 1-5** (scale in the `complexity-triage` skill).
 5. The Definition of Done is a checklist of observable items; every risk has a mitigation.
 6. Create or synchronize `<plans-dir>/<group>/NNN-kebab-name/overview.md` (same folder as the plan), using `plan-customer-overview`. Add the overview link to the plan header and its catalog row to `<plans-dir>/overviews/README.md`.
 7. Update the index table in `<plans-dir>/README.md`. Check the plan/overview pair for consistent scope, prerequisites, status, and evidence before handover.
@@ -45,11 +45,11 @@ Rules:
 When the change also needs documentation pages outside the plan itself (a docs index, a reference page, a runbook, a restructure of existing docs), follow the `docs-author` skill. Diagrams still follow `<diagram-dir>/README-mermaid-style.md`.
 
 ## Rules
-- A plan says *what to do / when it is done*; it does not assign work to a specific AI (that belongs to `<director-dir>/`).
+- A plan says *what to do / when it is done*; it does not assign work to a specific AI (that belongs to the orchestration flow, `agent-orchestrator`).
 - Changing an `approved` plan means adding a change-log ("Nhật ký thay đổi") entry with the reason, and updating the diagrams in the same change; never edit silently.
 - Do not invent APIs or libraries: verify in the repo or put it under open questions.
 - Emphasis in plan text follows "Nhấn mạnh trong plan" in `<plans-dir>/README.md` (same integrated-labels + signaling method as the diagrams): labelled callouts (`Quyết định`, `Chưa kiểm chứng`, `Cảnh báo`, `Câu hỏi mở`) placed next to the item they qualify, used sparingly, never colour or bold alone. Apply when creating or editing a plan; retrofit older plans only when touched.
-- A phase that is too large (> ~10 files or > 2 projects) must be split so the Director can cut work packages easily.
+- A phase that is too large (> ~10 files or > 2 projects) must be split so it can be handed to one worker as a single task.
 
 ## Output
 A valid plan file and its customer-value overview (linked both ways), their index/catalog entries, the diagram files and their index rows if the user asked for them, and a summary of open questions that need a human decision. Link both plan and overview in the handover.

@@ -1,6 +1,6 @@
 # AI workspace
 
-A framework that wraps one or more separate projects and gives AI agents (Claude, Codex, Gemini, Cursor, OpenCode) the same rules, skills, hooks and docs for all of them.
+A framework that wraps one or more separate projects and gives AI agents (Claude, Codex, Antigravity, Copilot, Cursor, OpenCode) the same rules, skills, hooks and docs for all of them.
 
 ## Layout
 

@@ -14,7 +14,6 @@
     "planOverviewsDir": "documentation/plans/overviews",
     "jiraTasksDir": "documentation/jira-tasks",
     "diagramDir": "documentation/diagram",
-    "directorDir": "director",
     "handoffDir": "documentation/engineering-director",
     "lessonsDir": "documentation/lessons",
     "learningDir": "documentation/learning",

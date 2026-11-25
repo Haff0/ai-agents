@@ -1,7 +1,7 @@
 {
   "$schema": "./registry.schema.json",
   "version": 1,
-  "description": "Plan 067. Capability registry for cross-AI calls through ai/tools/ask-ai.ps1. Flags below were read from --help on 2026-11-11; none has been exercised with a real run, so every entry stays verified=false.",
+  "description": "Capability registry of the AI CLIs this kit supports. Used by ai/tools/ask-ai.ps1 (cross-AI calls, plan 067) and by ai/tools/Sync-Agents.ps1 (tier to model mapping when it generates agent files). Flags were read from --help; an entry stays verified=false until every flag was exercised with a real run.",
   "maxCallDepth": 1,
   "agents": {
     "codex": {
@@ -18,12 +18,13 @@
         "--approve-for-me",
         "--add-dir"
       ],
+      "tiers": { "T1": null, "T2": "gpt-5.6-luna", "T3": null, "T4": null },
       "strengths": ["independent code review by a different model family", "second opinion on a diff"],
       "costTier": "unknown",
-      "verified": false,
-      "helpChecked": "codex-cli 0.167.0, 2026-11-11",
-      "evidence": null,
-      "notes": "No timeout or budget flag; the caller must enforce the timeout. Exit codes not documented in --help."
+      "verified": true,
+      "helpChecked": "codex-cli 0.170.0, 2026-11-19",
+      "evidence": "ai/agents/evidence/2026-11-19-codex-claude.md",
+      "notes": "Exercised 2026-11-19: exec, --sandbox read-only (blocked a file write) and --output-last-message work; runs only inside a Git checkout. forbiddenFlags were not exercised. No timeout or budget flag; the caller must enforce the timeout. Exit codes not documented in --help. Tier models are null: generated agents inherit the CLI's default model until a model id is pinned here."
     },
     "claude": {
       "command": "claude",
@@ -38,28 +39,81 @@
         "--permission-mode bypassPermissions",
         "--add-dir"
       ],
+      "tiers": { "T1": "haiku", "T2": "sonnet", "T3": "sonnet", "T4": "opus" },
       "strengths": ["repo-aware reading with project rules and skills", "second opinion from the primary workspace model"],
       "costTier": "unknown",
-      "verified": false,
-      "helpChecked": "Claude Code 2.1.322, 2026-11-11",
-      "evidence": null,
-      "notes": "Read-only could instead use --tools \"Read,Grep,Glob\"; which combination really blocks writes is untested. Has --max-budget-usd but no timeout flag. Stdin behaviour of -p is not described in --help."
+      "verified": true,
+      "helpChecked": "Claude Code 2.1.326, 2026-11-19",
+      "evidence": "ai/agents/evidence/2026-11-19-codex-claude.md",
+      "notes": "Exercised 2026-11-19: -p, --permission-mode plan (blocked a file write in the working directory) and --output-format json work. Plan mode may still write its own plan file outside the repo. Read-only could instead use --tools \"Read,Grep,Glob\"; that combination was not tested. Has --max-budget-usd but no timeout flag. Stdin behaviour of -p is not described in --help. Tier models are the aliases accepted by the agent frontmatter."
     },
-    "gemini": {
-      "command": "gemini",
-      "installCheck": "gemini --version",
-      "installed": false,
+    "agy": {
+      "command": "agy",
+      "installCheck": "agy --version",
+      "installed": true,
       "nonInteractive": [],
-      "readOnlyFlags": [],
-      "promptViaStdin": null,
-      "outputFlags": [],
-      "forbiddenFlags": [],
-      "strengths": ["reading very large files or many files at once (assumed, not measured)"],
+      "readOnlyFlags": ["--mode", "plan"],
+      "promptViaStdin": false,
+      "outputFlags": ["--output-format", "json", "--print"],
+      "forbiddenFlags": ["--dangerously-skip-permissions", "--sandbox", "--mode accept-edits", "--mode auto", "--add-dir"],
+      "tiers": { "T1": null, "T2": null, "T3": null, "T4": null },
+      "strengths": ["reading large files with a long context window (not measured)", "Gemini models through the Antigravity CLI"],
       "costTier": "unknown",
-      "verified": false,
-      "helpChecked": null,
-      "evidence": null,
-      "notes": "Not installed on the author's machine (gemini --version: command not found, 2026-11-11). Flags unknown; do not call until installed and Phase 0 is repeated for it."
+      "verified": true,
+      "helpChecked": "agy 1.5.16, 2026-11-25",
+      "evidence": "ai/agents/evidence/2026-11-25-agy-copilot-cursor.md",
+      "notes": "Antigravity CLI (replaces gemini here). `--print` takes the prompt as its value, so it is the last output flag and ask-ai appends the prompt right after it. No stdin prompt. In plan mode headless runs deny shell commands: the answer is empty (exit 0) when the model tries `cat`; the prompt must tell it to use its file viewing tool. Plan mode also writes its own plan.md under ~/.gemini/antigravity-cli outside the repo. agy has no subagent file format: Sync-Agents generates nothing for it; rules come from GEMINI.md/AGENTS.md and skills from .agents/skills."
+    },
+    "copilot": {
+      "command": "copilot",
+      "installCheck": "copilot --version",
+      "installed": true,
+      "nonInteractive": [],
+      "readOnlyFlags": ["--deny-tool", "write", "--deny-tool", "shell"],
+      "promptViaStdin": false,
+      "outputFlags": ["-s", "-p"],
+      "forbiddenFlags": ["--allow-all", "--allow-all-tools", "--allow-all-paths", "--yolo", "--allow-tool", "--autopilot", "--add-dir"],
+      "tiers": { "T1": null, "T2": null, "T3": null, "T4": null },
+      "strengths": ["GitHub-hosted models behind one login; agent files under .github/agents"],
+      "costTier": "unknown",
+      "verified": true,
+      "helpChecked": "GitHub Copilot CLI 1.0.115, 2026-11-25",
+      "evidence": "ai/agents/evidence/2026-11-25-agy-copilot-cursor.md",
+      "notes": "`-p` takes the prompt as its value, so it is the last output flag. No stdin prompt (`-p -` ignores stdin). Non-interactive runs deny any tool that no allow rule approves; `--deny-tool write` and `--deny-tool shell` make that explicit and deny rules win over allow rules. Reading files still works. Untrusted folders print a warning about skipped repository hooks (harmless here). The VS Code `copilot` shim earlier on PATH is not the CLI."
+    },
+    "cursor": {
+      "command": "cursor-agent",
+      "installCheck": "cursor-agent --version",
+      "installed": true,
+      "nonInteractive": ["-p"],
+      "readOnlyFlags": ["--trust", "--mode", "ask"],
+      "promptViaStdin": false,
+      "outputFlags": ["--output-format", "json"],
+      "forbiddenFlags": ["--yolo", "--force", "-f", "--sandbox", "--approve-mcps", "--add-dir"],
+      "tiers": { "T1": null, "T2": null, "T3": null, "T4": null },
+      "strengths": ["editor-integrated agent; rules in .cursor/rules, agent files in .cursor/agents"],
+      "costTier": "unknown",
+      "verified": true,
+      "helpChecked": "cursor-agent 2026.11.22-e9042b2, 2026-11-25",
+      "evidence": "ai/agents/evidence/2026-11-25-agy-copilot-cursor.md",
+      "notes": "`-p` is a switch; the prompt is the last argument. `--mode ask` is read-only Q&A. Without `--trust` a headless call stops with 'Workspace Trust Required' (exit 1), so `--trust` is a read-only flag here: it only trusts the working directory (accepted by the user, 2026-11-25). No stdin prompt. The installer adds %LOCALAPPDATA%\\cursor-agent to the user PATH; sessions started before that do not see it."
+    },
+    "opencode": {
+      "command": "opencode",
+      "installCheck": "opencode --version",
+      "installed": true,
+      "nonInteractive": ["run"],
+      "readOnlyFlags": ["--agent", "plan"],
+      "promptViaStdin": false,
+      "outputFlags": ["--format", "json"],
+      "forbiddenFlags": ["--auto", "--agent build", "--fork"],
+      "tiers": { "T1": null, "T2": null, "T3": null, "T4": null },
+      "strengths": ["provider-neutral CLI; agent files in .opencode/agents"],
+      "costTier": "unknown",
+      "verified": true,
+      "helpChecked": "opencode v2.1.4, 2026-11-25",
+      "evidence": "ai/agents/evidence/2026-11-25-agy-copilot-cursor.md",
+      "notes": "Read-only is the built-in `plan` agent selected with `--agent plan`: it read a file and refused to write one or to run `echo > file`. Without `--agent plan` the default `build` agent DID write a file even without `--auto` (2026-11-25), so the flag is what protects. `--format json` prints one JSON event per line; ask-ai joins the `text` events. The prompt is the last argument. The model comes from the user's opencode config; with the ollama default exhausted (402) the call fails, and there is no flag in the registry to pick another model."
     }
   }
 }
