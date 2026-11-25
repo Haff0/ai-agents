@@ -21,7 +21,7 @@ An `approved` plan in `<plans-dir>/` (read it fully), `<director-dir>/roles.md`,
 6. **Write package files** to `<director-dir>/work-packages/<plan-id>/<pkg-id>.md` using the template; the "Bối cảnh" (context) section must be self-sufficient (plan excerpts, needed interface signatures) so the AI does not read the whole repo.
 7. **Check the DAG**: no cycles; a topological order exists; put the diagram at the top of `<director-dir>/reports/<plan-id>.md`. Stop and wait for human approval before dispatching work.
 8. **Orchestrate and collect**: rely only on `.ai-run/result.json` and `review.json`. Rejected -> at most 2 fix rounds, then escalate tier (see registry). Out of tiers -> `blocked`, tell the user.
-9. **Integrate (integrator role)**: merge sequentially in topological order into `integration/<plan-id>`. Build and tests of the integrated result follow `ai/rules/build-test.md`: run `dotnet build` / `dotnet test` only when the user explicitly asked, otherwise record them as unverified. Conflicts -> resolve preserving the intent of both sides; if unsure, `blocked`.
+9. **Integrate (integrator role)**: merge sequentially in topological order into `integration/<plan-id>`. Build and tests of the integrated result follow `ai/rules/build-test.md`: run `dotnet build` / `dotnet test` only when the user explicitly asked (as the `fast-build` skill describes when the project has it, `ai-project/skills/fast-build/SKILL.md`), otherwise record them as unverified. Conflicts -> resolve preserving the intent of both sides; if unsure, `blocked`.
 10. **Report** `<director-dir>/reports/<plan-id>.md`: table of package / model / tier / run count / escalations / review result / time; list of follow-ups.
 
 ## Hard rules

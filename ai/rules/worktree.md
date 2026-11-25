@@ -50,7 +50,7 @@ Phiên nền (background) từ chối sửa file ở checkout chính cho tới k
 1. Merge nhánh về base branch (nhánh dev của đúng repo, xem mục "Tạo worktree"):
    - `git -C <git-root> checkout <base>`
    - `git -C <git-root> merge <branch>` (dùng `--ff-only` khi fast-forward được)
-2. Push nếu người dùng cho phép.
+2. Push nếu người dùng cho phép. Ngay sau khi push thành công, nếu dự án có skill `fast-build` (`ai-project/skills/fast-build/SKILL.md`) và `add-migration` (`ai-project/skills/add-migration/SKILL.md`) thì gỡ luôn worktree và nhánh `fast-build-<task>`, `migration-<task>` của task đó theo mục "Clean up when the task branch is pushed" của hai skill.
 3. Dọn worktree: `git -C <git-root> worktree remove <path>` — không `--force`, không xoá branch thủ công, không chạy `git worktree prune` khi chưa kiểm tra.
 4. Xoá nhánh local đã merge: `git -C <git-root> branch -d <branch>`.
 

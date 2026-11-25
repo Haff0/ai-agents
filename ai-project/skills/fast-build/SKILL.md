@@ -1,0 +1,100 @@
+---
+name: fast-build
+description: Build and test Membership, Ticketing or Stock quickly. Do it in a worktree on a branch `fast-build-<task>` cut from the local base branch `local/fast-build` (all old EF migrations squashed into one empty Baseline per DbContext), not in the task worktree. This skill also owns the base branch `local/fast-build` itself. Adding a new EF migration is a different skill (`add-migration`). Applies only inside the ai-agents workspace and the repos listed in `ai/project.json` under `repos`; never use it for any other project. Use when a build or test is explicitly allowed for these repos, or when the user asks to create, refresh or use a fast-build worktree.
+---
+
+# Fast build worktree
+
+## Scope
+
+- Only the ai-agents workspace and the repos in `ai/project.json` `repos` (`Membership`, `Ticketing`, `Stock`). Any other project does not use this skill.
+- Every allowed build or test of these repos runs in the `fast-build-<task>` worktree. Do not build in the task worktree, in the base worktree or in the main checkout. The one exception is refreshing the base's build cache (see "Build cache").
+- New EF migrations are not made here: use the `add-migration` skill (Entities-only branch `migration-<task>`).
+- It does not lift `ai/rules/build-test.md`: a build or test still needs an explicit user request. This skill only says where it runs.
+
+## Why
+
+These repos carry hundreds to thousands of EF migration Designer files (about 500 MB of C# in `Stock`). A clean build compiles all of them (`Stock` 17 to 49 minutes). In the fast-build worktree they are squashed into one empty `Baseline` migration per DbContext, so a build takes seconds to a few minutes.
+
+## Two layers of branches
+
+| Layer | Branch | Worktree | Life |
+|---|---|---|---|
+| Base | `local/fast-build` | `worktree\wt-<Repo>\fast-build` | Long-lived. The baseline commit plus merges of the repo's dev branch (`ai-project/repos.json`). No task work, never built for a task. Holds the build cache (its git-ignored `bin/` and `obj/`). `add-migration` also cuts its branch from here. |
+| Task | `fast-build-<task>` | `worktree\wt-<Repo>\fast-build-<task>` | Created when the task first needs a build. Kept between consecutive builds of the same task so the incremental build stays fast. Removed, together with its branch, at the moment the task branch is pushed (see "Clean up when the task branch is pushed"). |
+
+`<task>` is the Jira key or a short kebab-case name of the work: `fast-build-YS-12559`, `fast-build-plan-079`.
+
+Rules for both layers:
+
+- Local only, no upstream, push blocked: `git config branch.<branch>.pushRemote no-push-local-branch`. Never push them and never merge them into a real branch.
+- Baseline id is `<yyyyMMdd>000000_Baseline`, dated about one month before it was made, so it sorts after every old migration of that DbContext. `Up()` and `Down()` are empty; the Designer and `ModelSnapshot` hold the full model.
+- Never cherry-pick the baseline commit. A local DB that already has the old migrations just records the empty baseline on the first `Migrate()`; migrations dated after the baseline that the DB does not have yet are applied normally. That is intended, so do not ask the user about it.
+
+## Prepare the task worktree (before a build)
+
+1. **Update the base.** If the base worktree is missing (the weekly worktree cleanup removes clean worktrees but keeps the branches), recreate it from the branch: `git -C <git-root> worktree add <ws>\worktree\wt-<Repo>\fast-build local/fast-build`. Then `git -C <base-worktree> fetch origin` and `git -C <base-worktree> merge --no-edit origin/<devBranch>`. Do not rebuild the baseline while the branch exists.
+2. **Create or refresh the task worktree.**
+   - New: `pwsh ai/tools/New-TaskWorktree.ps1 -Repo <Repo> -Slug fast-build-<task-kebab> -Branch fast-build-<task> -Base local/fast-build -NoPull`, then `git -C <fast-build-task> config branch.fast-build-<task>.pushRemote no-push-local-branch`. Right after creating it, copy the build cache: `pwsh ai-project/tools/Copy-BuildCache.ps1 -From <base-worktree> -To <fast-build-task>` (see "Build cache").
+   - Branch exists but the folder is gone: `git -C <git-root> worktree add <path> fast-build-<task>`.
+   - Then `git -C <fast-build-task> merge --no-edit local/fast-build` so it carries the latest dev.
+3. **Bring the task code in:** `git -C <fast-build-task> merge --no-edit <task-branch>` (branches are shared by all worktrees of the repo, no push needed). Resolve conflicts keeping both sides' intent. The task changes must be committed on the task branch; if they are not, ask the user before committing. For a build-only run you can instead apply the uncommitted diff, `git -C <task-worktree> diff HEAD | git -C <fast-build-task> apply`, and discard it in the fast-build worktree afterwards (`git restore .` and `git clean -fd` there, never in the task worktree).
+4. If any worktree has uncommitted changes that you did not make, leave them alone. Stash only the single path with `git stash push -m "<unique-tag>" -- <path>`, merge, then `git stash apply <sha>` and drop that entry.
+
+## Build cache (`bin/` and `obj/`)
+
+A new worktree has no `bin/` or `obj/`, so its first build restores and compiles everything. The base worktree keeps them from its last build; copying them into a new task worktree makes that first build incremental.
+
+- Measured on 2026-11-25 with `dotnet build -c Debug BoApi/BoApi/BoApi.csproj` right after a base build (compiler server warm), baseline-squashed branches:
+
+  | Repo | Base build (refresh) | New worktree, no cache | New worktree, cache copied (copy time) | No-change build |
+  |---|---|---|---|---|
+  | Membership | 65 s | 81 s | 28 s | 18 s |
+  | Ticketing | 38 s | 24 s | 19 s (2 s) | 5 s |
+  | Stock | 40 s | 24 s | 20 s (4 s) | 7 s |
+
+  So the cache saves little on `Ticketing` and `Stock` (about 5 s, minus the copy) because the squash already removed the big cost; it matters more on `Membership`. A fully cold machine (no warm compiler server, empty NuGet cache) was not measured.
+- `Copy-BuildCache.ps1` keeps the timestamps on purpose: the new worktree's sources are newer than the copied outputs, so MSBuild never treats a stale output as current. Never "touch" the copied files.
+- Do not commit `bin/` or `obj/` into `local/fast-build`. It is as fast (27 s measured) but each build then leaves about 130 tracked files modified, so no fast-build worktree is ever clean (cleanup, `status` checks and `worktree remove` all break), and every refresh adds hundreds of MB to the repo.
+- Keep the cache fresh. The script prints whether the base HEAD is the commit the cache was built at. When it says stale or no marker, and a build is allowed, first build the base once in the base worktree: `dotnet build -c Debug BoApi/BoApi/BoApi.csproj` (same entry project in all three repos), then `pwsh ai-project/tools/Copy-BuildCache.ps1 -From <base-worktree> -Mark`, then copy. A stale cache is still correct (changed projects just rebuild), only slower.
+- If the base worktree is recreated, its cache is gone: the first build refreshes it.
+
+## Build or test
+
+1. Prepare the task worktree (including the build cache).
+2. Run only the build or test the user allowed, inside `<fast-build-task>`.
+3. Log the exact command and the real result in the task log (`task-workflow` step 5), and say that it ran on the squashed baseline: it proves the code compiles and the tests pass without the old migrations, not that the old migrations are valid.
+   The base branch has a commit "Do not generate the XML documentation file in fast build" that removes `<DocumentationFile>BoApi.xml</DocumentationFile>` from `BoApi/BoApi/BoApi.csproj`. Without it, a Debug build rewrites the tracked `BoApi/BoApi/BoApi.xml` in `Ticketing` and `Stock` and the worktree is never clean. With it, a clean worktree stays clean after a build; if a build still changes a tracked file, leave it and tell the user.
+4. Keep the worktree for the next build of the same task so the incremental build stays fast, until the task branch is pushed (next section). Do not remove it earlier just because a build finished.
+
+## Clean up when the task branch is pushed
+
+Whenever the task branch of one of these repos is pushed (only when the user allowed the push; never push without permission), remove that task's fast-build worktree and branch in the same turn, right after the push succeeds. Pushing is the signal; do not try to detect it later. Do the same for the task's `migration-<task>` branch (see `add-migration`).
+
+1. Check nothing unique is left: the fast-build worktree is clean (`git -C <fast-build-task> status --short`; discard build-only leftovers there, never in the task worktree) and `git -C <git-root> cherry <task-branch> fast-build-<task>` prints no `+` line. A `+` line means a commit that is not on the task branch: tell the user before removing it.
+2. `git -C <git-root> worktree remove <fast-build-task path>` (no `--force`). If the folder is already gone, skip this.
+3. `git -C <git-root> branch -D fast-build-<task>` (local only and never merged, so `-d` refuses).
+4. Log the cleanup in the task log. Do not touch `local/fast-build` or its worktree.
+5. If the same task needs another build later, start again from "Prepare the task worktree".
+
+## Create or recreate the base
+
+Do this only when `local/fast-build` does not exist yet, or the user asks to move the baseline date. Details of the first run are in `documentation/plan-tasks/jt-Claude-Workspace/079-bitbucket-deploy-pipeline-improvement/log.md`.
+
+1. Pick the base commit: `git -C <git-root> log --first-parent -1 --before="<date>" --format=%H origin/<devBranch>`. Fetch first. Do not `pull` the main checkout: it may hold the user's uncommitted edits.
+2. `git -C <git-root> worktree add --no-track -b local/fast-build <ws>\worktree\wt-<Repo>\fast-build <commit>`, then `git config branch.local/fast-build.pushRemote no-push-local-branch`. Check `rev-parse --show-toplevel`, `branch --show-current`, `status --short`, `remote -v`, and that `git push --dry-run` fails.
+3. Delete only EF migration code: `git ls-files -z 'BoApi/Entities/Migrations/*.cs' | xargs -0 rm` inside the worktree (snapshots included). Keep non-EF files: `Stock` `Migrations/ArchiveDb/*.sql` are embedded resources run by a separate mechanism, and `BoApi/Resources/sql_init_*.sql` are read by migrations.
+4. For each DbContext (list them from the `[DbContext(typeof(...))]` of the old snapshots; the output folder is the snapshot's folder):
+   - `dotnet ef migrations add Baseline --context <Ctx> --project BoApi/Entities/Entities.csproj --startup-project BoApi/BoApi/BoApi.csproj --output-dir Migrations[/<Sub>] --namespace Entities.Migrations[.<Sub>]` (dotnet-ef 8.0.2 worked on the .NET Core 3.1 projects when the baseline was first made; check `dotnet ef --version` and use the installed tool).
+   - `python ai-project/tools/Set-EfBaseline.py BoApi/Entities <Sub> <yyyyMMdd>000000` to fix the id, move the snapshot and empty `Up()`/`Down()`.
+   - Check the new id is greater than the last old migration of that DbContext.
+5. In the same worktree remove the line `<DocumentationFile>BoApi.xml</DocumentationFile>` from `BoApi/BoApi/BoApi.csproj` (Debug `PropertyGroup`) and commit it on its own with the message "Do not generate the XML documentation file in fast build" (one line, no attribution). Check with `dotnet msbuild BoApi/BoApi/BoApi.csproj -getProperty:DocumentationFile -p:Configuration=Debug`, which only evaluates and prints an empty value.
+6. Compare snapshots with `git status`: an untouched snapshot means identical to the repo's. Commit with the message "Squash EF migrations into a local baseline for fast build" (one line, no attribution), then merge dev into the base and refresh the build cache ("Build cache").
+
+Known DbContexts: `Stock` `ApiDbContext` (root), `CustomerDbContext` (`CustomerDb`), `TransactionDbContext` (`TransactionDb`); `Ticketing` `ApiDbContext` (root), `LogDbContext`, `TicketingCustomerDbContext`, `TicketingDbContext`, `TicketingTransactionDbContext`, `TransactionDbContext`; `Membership` `CustomerDbContext` (`CustomerDb`), `LogDbContext` (`LogDb`). Re-check the list when creating, it can change.
+
+## Limits
+
+- Never touch any database: no `database update`, no scripts against a DB. The user runs the app and handles DBs.
+- Fast-build branches are not release or pipeline branches: CI and deploy always use the real branches.
+- Do not run the app from a fast-build worktree: `ServiceCollectionExtensions.cs` calls `IncludeXmlComments` on `BoApi.xml`, which fast build no longer generates (`Membership` has no tracked copy, `Ticketing` and `Stock` keep the old tracked one). Run the app from the task worktree.
