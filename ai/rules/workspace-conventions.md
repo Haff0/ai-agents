@@ -1,6 +1,6 @@
 # Quy tắc: quy ước chung của workspace (đọc luôn, mọi AI)
 
-> Đây là rule duy nhất mọi AI phải đọc ở đầu phiên, bất kể công cụ (Claude, Codex, Gemini, Copilot, Cursor, opencode). Các rule khác trong `ai/rules/` chỉ đọc khi đúng việc đang làm. Nếu rule này mâu thuẫn với `AGENTS.md` hoặc `CLAUDE.md` thì hai file đó thắng; báo người dùng. Các `<...-dir>` là giá trị trong `ai/project.json`.
+> Đây là rule duy nhất mọi AI phải đọc ở đầu phiên, bất kể công cụ (Claude, Codex, agy, Copilot, Cursor, opencode). Các rule khác trong `ai/rules/` chỉ đọc khi đúng việc đang làm. Nếu rule này mâu thuẫn với `AGENTS.md` hoặc `CLAUDE.md` thì hai file đó thắng; báo người dùng. Các `<...-dir>` là giá trị trong `ai/project.json`.
 
 ## Ngôn ngữ
 

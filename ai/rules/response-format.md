@@ -57,7 +57,7 @@ Mỗi loại thông tin chỉ nằm ở một chỗ:
 
 ## Khung hiển thị trong app (tuỳ chọn)
 
-Chỉ áp dụng khi phiên có công cụ vẽ trực quan của app Claude (ví dụ `mcp__visualize__show_widget`). Terminal và agent khác (Codex, Gemini, Copilot...) không có thì bỏ qua mục này, dùng chữ như các mục trên.
+Chỉ áp dụng khi phiên có công cụ vẽ trực quan của app Claude (ví dụ `mcp__visualize__show_widget`). Terminal và agent khác (Codex, agy, Copilot...) không có thì bỏ qua mục này, dùng chữ như các mục trên.
 
 Mục đích duy nhất: xuất **chữ có màu** cho dễ nhìn, dễ đọc. Không dùng để chọn phương án (không nút bấm); việc hỏi và chọn dùng công cụ hỏi hoặc khung wrap-up của app.
 

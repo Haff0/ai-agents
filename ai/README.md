@@ -1,6 +1,6 @@
 # Thiết lập AI cho workspace
 
-Thư mục này là nơi duy nhất chứa quy tắc, hook, agent, skill và công cụ dùng chung cho mọi AI agent (Claude, Codex, Gemini, Copilot, Cursor, opencode). Các file ở gốc repo (mỗi công cụ buộc phải đặt ở đúng chỗ của nó) chỉ là điểm vào và trỏ về đây; thư mục agent/skill của từng công cụ chỉ chứa bản sinh ra hoặc bản chuyển hướng.
+Thư mục này là nơi duy nhất chứa quy tắc, hook, agent, skill và công cụ dùng chung cho mọi AI agent (Claude, Codex, Antigravity/agy, Copilot, Cursor, opencode). Các file ở gốc repo (mỗi công cụ buộc phải đặt ở đúng chỗ của nó) chỉ là điểm vào và trỏ về đây; thư mục agent/skill của từng công cụ chỉ chứa bản sinh ra hoặc bản chuyển hướng.
 
 Giá trị riêng của workspace (tên dự án, các repo, thư mục tài liệu) nằm ở `project.json`. Phần đi theo dự án (skill riêng, bố cục tài liệu, quy tắc riêng) nằm ở `../ai-project/`, xem `../ai-project/kit-notes.md`. Skill và rule viết `<docs-dir>`, `<plans-dir>`, `<project>`... nghĩa là giá trị tương ứng trong file đó.
 
@@ -46,7 +46,7 @@ Giá trị riêng của workspace (tên dự án, các repo, thư mục tài li�
 
 Xem nhật ký: `ai/tools/wezterm/Show-AiShellLog.ps1 [-Date yyyy-MM-dd|all] [-Decision warned]`. Mở/tìm lại pane cố định: `ai/tools/wezterm/session.ps1`. Định tuyến lệnh `PowerShell` của Claude qua pane `AI-SHELL` mặc định **tắt**; bật bằng cách chạy Claude với `AI_SHELL_ROUTE=1` (khi bật, luật quyền áp lên lệnh forwarder, không phải lệnh gốc — xem plan 047 mục 6).
 
-Chỉ **Claude** được ghi nhật ký và cảnh báo (hook). **Codex, Gemini, Copilot, Cursor, opencode chưa được kiểm soát**: không có hook nên lệnh của chúng không vào nhật ký; chỉ nhìn thấy được trong pane WezTerm tương ứng.
+Chỉ **Claude** được ghi nhật ký và cảnh báo (hook). **Codex, agy, Copilot, Cursor, opencode chưa được kiểm soát**: không có hook nên lệnh của chúng không vào nhật ký; chỉ nhìn thấy được trong pane WezTerm tương ứng.
 
 Quy tắc làm việc chung nằm ở `AGENTS.md`; quy tắc worktree nằm ở `rules/worktree.md`; bài học rút ra từ lỗi ở `<lessons-dir>/LESSONS.md`.
 
@@ -58,14 +58,14 @@ Mọi file điểm vào dùng cùng một chỉ dẫn: đọc `ai/README.md`, đ
 |---|---|---|---|
 | Claude | `CLAUDE.md`, `.claude/settings.json` (đăng ký hook và `deny`) | `.claude/agents/` | `.claude/skills/` |
 | Codex (và agent đọc chuẩn AGENTS) | `AGENTS.md` | `.codex/agents/*.toml` | `.agents/skills/` |
-| Gemini CLI | `GEMINI.md` | `.gemini/agents/` | chưa có thư mục riêng (chưa cài, chưa kiểm chứng) |
+| Antigravity (`agy`) | `GEMINI.md`, `AGENTS.md` | không có định dạng subagent, không sinh | `.agents/skills/` (dùng chung với Codex) |
 | GitHub Copilot | `.github/copilot-instructions.md` | `.github/agents/*.agent.md` | `.github/skills/` |
 | Cursor | `.cursor/rules/repo-rules.mdc`, `.cursorrules` (file cũ) | `.cursor/agents/` | chưa có thư mục riêng (chưa cài, chưa kiểm chứng) |
 | opencode | `AGENTS.md` | `.opencode/agents/` | `.opencode/skills/` |
 | Cline | `.clinerules` | chưa sinh agent | chưa có thư mục riêng |
 | Windsurf | `.windsurfrules` | chưa sinh agent | chưa có thư mục riêng |
 
-Mới sinh agent cho Codex, Copilot, Cursor, Gemini, opencode: định dạng theo tài liệu của từng hãng nhưng **chưa kiểm chứng với CLI thật** (xem `agents/README.md`).
+Agent sinh ra đã được kiểm với CLI thật cho Claude, Copilot và Cursor (2026-11-25). Codex và opencode: định dạng theo tài liệu của hãng nhưng **chưa kiểm chứng** (xem `agents/README.md`).
 
 ## Khi thêm hoặc đổi quy tắc
 

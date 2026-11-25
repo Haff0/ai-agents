@@ -40,6 +40,7 @@ These are project-neutral and should be upstreamed to `ai-kit` (needs the user's
 - Retired the work-package flow: skills `eng-director`, `work-package-executor`, `package-reviewer` and `Test-WorkPackages.py`, `Test-WorkPackageResult.py` (their contract files belonged to another project); `Measure-Complexity.py` lost `--package`; `directorDir` left `project.json`. `ai-kit` still ships them until upstreamed.
 - `ask-ai.ps1` reads `registry.local.json` accounts (`extends`, `command`, `env`), `Invoke-AiWorker.ps1` takes `-Tier`/`-Model` from `registry.json`, new `registry.local.schema.json`, `-Route` and `-CallerKind` removed from the orchestrator docs.
 - One subagent policy in `ai/rules/agent-usage.md`, and the "step -> agent" table in `ai/agents/README.md`.
+- Gemini CLI replaced by Antigravity (`agy`): registry entry, `agy-reader` agent (was `gemini-reader`), no `gemini` target in `Sync-Agents.ps1`. `ask-ai.ps1` reads agy's `response` field and reports an exit-0 call without text as `empty-answer`. `copilot` and `cursor` registry entries filled in, all three verified (`ai/agents/evidence/2026-11-25-agy-copilot-cursor.md`). `ai/tools/accounts/New-GeminiAccount.ps1` was left as is.
 
 ## Workspace facts that skills must not hard-code
 

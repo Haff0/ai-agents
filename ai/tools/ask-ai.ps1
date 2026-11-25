@@ -18,7 +18,7 @@
 # - Masks secrets in the prompt before sending and in the answer before returning (Hide-Secret of the shell audit hook).
 # - Kills the child on timeout and truncates the answer to -MaxOutputChars.
 # - Appends one record (type cross-ai-call, no prompt text) to the shell audit directory for every call and refusal.
-# Known limits: Codex and Gemini have no hook, so this log is the only record of their calls. A flag with
+# Known limits: Codex and agy have no hook, so this log is the only record of their calls. A flag with
 # verified=false in the registry was read from --help only; this script still uses it and reports verified in the envelope.
 [CmdletBinding()]
 param(
@@ -321,7 +321,8 @@ function Invoke-AskAi {
         elseif ($outputFlags -contains 'json') {
             try {
                 $j = $r.StdOut | ConvertFrom-Json
-                if ($null -ne $j.result) { $body = [string]$j.result }
+                if ($null -ne $j.result) { $body = [string]$j.result }          # claude, cursor-agent
+                elseif ($null -ne $j.response) { $body = [string]$j.response }  # agy
             }
             catch { } # keep the raw stdout
         }
@@ -339,6 +340,12 @@ function Invoke-AskAi {
         Complete-Call -Ok $false -Summary $tail -Truncated $false -ErrorCode ("exit-" + $r.ExitCode) -Verified $verified -DurationMs $r.DurationMs -Audit $audit
     }
     $summary = (Hide-Secret $body).Trim()
+    if ($summary.Length -eq 0) {
+        # Some CLIs exit 0 with no text when a tool was denied in headless mode (agy); that is not an answer.
+        $why = (Hide-Secret ([string]$r.StdErr)).Trim()
+        if ($why.Length -gt 1000) { $why = $why.Substring(0, 1000) }
+        Complete-Call -Ok $false -Summary $(if ($why) { $why } else { 'The CLI returned no text.' }) -Truncated $false -ErrorCode 'empty-answer' -Verified $verified -DurationMs $r.DurationMs -Audit $audit
+    }
     $truncated = $false
     if ($summary.Length -gt $MaxOutputChars) { $summary = $summary.Substring(0, $MaxOutputChars); $truncated = $true }
     Complete-Call -Ok $true -Summary $summary -Truncated $truncated -ErrorCode $null -Verified $verified -DurationMs $r.DurationMs -Audit $audit

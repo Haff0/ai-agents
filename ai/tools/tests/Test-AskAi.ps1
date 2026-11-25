@@ -27,6 +27,9 @@ switch ($env:STUB_MODE) {
     'fail'  { [Console]::Error.Write('stub failed'); exit 3 }
     'depth' { [Console]::Out.Write("DEPTH=$($env:AI_CALL_DEPTH)") }
     'env'   { [Console]::Out.Write("OVERLAY=$($env:OVERLAY_VAR)") }
+    'empty' { [Console]::Error.Write('tool was denied in headless mode') }
+    'agyjson' { [Console]::Out.Write('{"status":"SUCCESS","response":"agy says hi\n"}') }
+    'cursorjson' { [Console]::Out.Write('{"type":"result","result":"cursor says hi"}') }
     'nest-scrubbed' {
         # Same chain, but this CLI drops AI_CALL_DEPTH from its environment (what a sandboxed shell might do).
         Remove-Item Env:\AI_CALL_DEPTH -ErrorAction SilentlyContinue
@@ -175,6 +178,19 @@ $out = & $pwsh -NoProfile -Command $cmdText
 $wrapped = $null
 try { $wrapped = ($out | Out-String).Trim() | ConvertFrom-Json } catch { }
 Assert 'no false positive: call launched from a -Command shell is allowed' ($null -ne $wrapped -and $wrapped.ok -eq $true) ($out | Out-String)
+
+# 9d2. JSON answers of agy (`response`) and cursor-agent/claude (`result`); an exit-0 call without text is an error.
+$jsonReg = New-Registry @{ outputFlags = @('--output-format', 'json') }
+$env:STUB_MODE = 'agyjson'
+$r = Invoke-Ask $jsonReg $prompt
+Assert 'json: agy response field is the answer' ($r.Env.ok -and $r.Env.summary -eq 'agy says hi') $r.Raw
+$env:STUB_MODE = 'cursorjson'
+$r = Invoke-Ask $jsonReg $prompt
+Assert 'json: result field is the answer' ($r.Env.ok -and $r.Env.summary -eq 'cursor says hi') $r.Raw
+$env:STUB_MODE = 'empty'
+$r = Invoke-Ask $reg $prompt
+Assert 'empty answer: exit 0 without text is error=empty-answer with the stderr text' ($r.Code -eq 1 -and $r.Env.error -eq 'empty-answer' -and $r.Env.summary -match 'denied') $r.Raw
+$env:STUB_MODE = 'ok'
 
 # 9e. Machine overlay (registry.local.json): an account extends a registry entry and changes only how it is launched.
 function New-Local([hashtable]$Targets) {

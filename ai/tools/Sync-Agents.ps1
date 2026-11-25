@@ -9,7 +9,7 @@
 [CmdletBinding()]
 param(
     [switch]$Check,
-    [ValidateSet('claude', 'codex', 'copilot', 'cursor', 'gemini', 'opencode')][string[]]$Target
+    [ValidateSet('claude', 'codex', 'copilot', 'cursor', 'opencode')][string[]]$Target
 )
 $ErrorActionPreference = 'Stop'
 
@@ -21,7 +21,6 @@ $utf8 = New-Object Text.UTF8Encoding($false)
 $toolMap = @{
     claude  = @{ read = @('Read'); search = @('Grep', 'Glob'); shell = @('Bash'); edit = @('Edit', 'Write') }
     copilot = @{ read = @('read'); search = @('search'); shell = @('execute'); edit = @('edit') }
-    gemini  = @{ read = @('read_file', 'list_directory'); search = @('grep_search', 'glob'); shell = @('run_shell_command'); edit = @('write_file', 'replace') }
 }
 
 function Format-Yaml([string]$Text) { '"' + $Text.Replace('\', '\\').Replace('"', '\"') + '"' }
@@ -63,11 +62,6 @@ $targets = [ordered]@{
             $readonly = if ($a.Access -eq 'read-only' -and $a.Tools -notcontains 'shell') { 'true' } else { 'false' }
             $m = if ($model) { $model } else { 'inherit' }
             Get-Header $a (@("name: $($a.Name)", "description: $(Format-Yaml $a.Description)", "model: $m", "readonly: $readonly") -join "`n") } }
-    gemini   = @{ Dir = '.gemini/agents'; Filter = '*.md'; Suffix = '.md'; Render = {
-            param($a, $model)
-            $l = @("name: $($a.Name)", "description: $(Format-Yaml $a.Description)", 'kind: local', 'tools:') + (Convert-Tools $a 'gemini' | ForEach-Object { "  - $_" })
-            if ($model) { $l += "model: $model" }
-            Get-Header $a ($l -join "`n") } }
     opencode = @{ Dir = '.opencode/agents'; Filter = '*.md'; Suffix = '.md'; Render = {
             param($a, $model)
             $on = { param($t) if ($a.Tools -contains $t) { 'true' } else { 'false' } }

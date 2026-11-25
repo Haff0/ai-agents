@@ -18,7 +18,7 @@ Instructions for the agent (the body is copied unchanged to every CLI).
 ```
 
 - `tier` replaces a model name. Each CLI maps tiers to a model in `registry.json` (`agents.<cli>.tiers`); `null` means the generated file names no model and the CLI uses its default. Pin a model there, not in the agent.
-- `access: read-only` means the agent never changes the repo. `write` means it may (or must, like `root-git-pusher`); wrapper agents that only write a temp prompt file outside the repo (`codex-reviewer`, `gemini-reader`) are also `write` because a read-only sandbox would block that file.
+- `access: read-only` means the agent never changes the repo. `write` means it may (or must, like `root-git-pusher`); wrapper agents that only write a temp prompt file outside the repo (`codex-reviewer`, `agy-reader`) are also `write` because a read-only sandbox would block that file.
 - `tools` is a least-privilege list. `read` = read files, `search` = grep/glob, `shell` = run commands, `edit` = create or change files.
 - `excludeTargets` skips a CLI, for example an agent that calls Codex is not generated for Codex.
 - The body names no tool of any one CLI and no project: paths are tokens (`<docs-dir>`...) resolved from `ai/project.json`.
@@ -31,10 +31,9 @@ Instructions for the agent (the body is copied unchanged to every CLI).
 | Codex | `.codex/agents/<name>.toml` | name, description, sandbox_mode (`read-only` or `workspace-write`), model, developer_instructions |
 | GitHub Copilot | `.github/agents/<name>.agent.md` | name, description, tools, model |
 | Cursor | `.cursor/agents/<name>.md` | name, description, model (`inherit` when unmapped), readonly |
-| Gemini CLI | `.gemini/agents/<name>.md` | name, description, kind, tools, model |
 | opencode | `.opencode/agents/<name>.md` | description, mode, model, tools (write, edit, bash) |
 
-The formats follow each vendor's documented agent file layout. Only Claude Code's has been exercised in this workspace; Codex, Copilot, Cursor, Gemini and opencode files are generated but **not yet verified against the CLI** (Copilot, Cursor and Gemini are not installed here). If a CLI rejects its file, fix the renderer in `Sync-Agents.ps1`, not the generated file.
+The formats follow each vendor's documented agent file layout. Checked against the real CLI on 2026-11-25: Claude Code (used here), GitHub Copilot (`copilot --agent repo-explorer` runs; an unknown name is rejected) and Cursor (it lists all generated agents). Codex and opencode files are generated but **not yet verified against the CLI**. Antigravity (`agy`) has no subagent file format, so nothing is generated for it: it reads rules from `GEMINI.md`/`AGENTS.md` and skills from `.agents/skills/`; it can still be called through `ask-ai.ps1` (`agy-reader`). If a CLI rejects its file, fix the renderer in `Sync-Agents.ps1`, not the generated file.
 
 ## Which step uses which agent
 
@@ -43,7 +42,7 @@ Policy (when an agent may be used at all): `ai/rules/agent-usage.md`, section "C
 | Step of `task-workflow` | Default | If the user allows or asks | Agent |
 |---|---|---|---|
 | 1 Intake | AI reads the source itself | broad "where is X" search | `repo-explorer` |
-| 2 Research code | AI reads the code itself | wide search needing only a conclusion; a huge file | `repo-explorer`; `gemini-reader` (Gemini installed) |
+| 2 Research code | AI reads the code itself | wide search needing only a conclusion; a huge file | `repo-explorer`; `agy-reader` |
 | 3 Proposal | AI decides | none (the decision stays with the main AI) | - |
 | 4 Code change | AI writes | delegate one writing task to another CLI | skill `agent-orchestrator` (not an agent file) |
 | 5 Verification | AI runs the allowed checks | none | - |
