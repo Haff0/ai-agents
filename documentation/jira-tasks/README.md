@@ -17,7 +17,7 @@ Task lớn nhiều workstream vẫn dùng `docs/engineering-director/<slug>/` v�
 
 | Key | Tiêu đề | Status | Log |
 | --- | --- | --- | --- |
-| YS-12560 | [log](jt-Membership/YS-12560/log.md) | đã phân tích flow xóa member, chờ xác nhận bằng log/DB |
+| YS-12560 | [log](jt-Membership/YS-12560/log.md) | đã soạn truy vấn xác nhận, chờ chạy trên Live |
 | YT-2597 | (task có trước khi có thư mục này) | Xem index riêng | [engineering-director/yt-2597](../engineering-director/yt-2597/index.md) |
 | DEP-308 | (task có trước khi có thư mục này) | Done | [engineering-director/dep-308](../engineering-director/dep-308/index.md) |
 | DEP-308 (check comment 2026-10-19; mới nhất: cmt 118237 (11-05, mới intake: đổi email member ở BO xóa hết thông tin cá nhân + không thêm joint member card vào Apple/Google Wallet, pre-live); trước đó cmt 118028 lỗi mua CC membership trên pre-live (PR #2259 đã merge vào hotfix); trước đó cmt 117910 lỗi mua gift khi đã là member, cmt 117784 2 email renewed khi DD renew) | Cadw Pre-live HF deployment 07/10/2026 | Researching (cmt 118028: root cause `GetRenewalDate` trả null (RenewalDay=31, tháng 11 có 30 ngày); UAT chạy dev (đã có fallback) nên không bị; ĐÃ SỬA code trên nhánh bugfix/prelive-DEP-308-Renewal-day-overflow (build OK, đã push 55c53287, chờ tạo PR vào hotfix/cadw/DEP-308); race email DD: chờ chọn hướng fix; cmt 117910: cần video/Network trace, lỗi nhiều khả năng ở website) | [jt-Membership/dep-308](jt-Membership/dep-308/log.md) |
