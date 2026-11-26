@@ -1,1 +1,10 @@
-{}
+{
+	// Hide build-only worktrees (fast-build, migration) from Source Control.
+	// VS Code matches exact paths only (no wildcards): add a line for each new fast-build-<task> or migration-<task> worktree.
+	"git.ignoredRepositories": [
+		"worktree/wt-Membership/fast-build",
+		"worktree/wt-Stock/fast-build",
+		"worktree/wt-Ticketing/fast-build",
+		"worktree/wt-Ticketing/fast-build-yt-2559"
+	]
+}
