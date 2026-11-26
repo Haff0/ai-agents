@@ -30,11 +30,12 @@ Rules for both layers:
 - Local only, no upstream, push blocked: `git config branch.<branch>.pushRemote no-push-local-branch`. Never push them and never merge them into a real branch.
 - Baseline id is `<yyyyMMdd>000000_Baseline`, dated about one month before it was made, so it sorts after every old migration of that DbContext. `Up()` and `Down()` are empty; the Designer and `ModelSnapshot` hold the full model.
 - Never cherry-pick the baseline commit. A local DB that already has the old migrations just records the empty baseline on the first `Migrate()`; migrations dated after the baseline that the DB does not have yet are applied normally. That is intended, so do not ask the user about it.
+- Hidden from VS Code Source Control. **Before** creating or recreating a worktree of either layer, run `pwsh ai-project/tools/Sync-VsCodeIgnoredRepos.ps1 -Add worktree/wt-<Repo>/<folder>` from the workspace root (VS Code does not close a repository it has already opened). After removing one, run it with no arguments. The folder name must be `fast-build` or `fast-build-<task-kebab>`.
 
 ## Prepare the task worktree (before a build)
 
 1. **Update the base.** If the base worktree is missing (the weekly worktree cleanup removes clean worktrees but keeps the branches), recreate it from the branch: `git -C <git-root> worktree add <ws>\worktree\wt-<Repo>\fast-build local/fast-build`. Then `git -C <base-worktree> fetch origin` and `git -C <base-worktree> merge --no-edit origin/<devBranch>`. Do not rebuild the baseline while the branch exists.
-2. **Create or refresh the task worktree.**
+2. **Create or refresh the task worktree.** If a worktree has to be created here or in step 1, register it with VS Code first ("Rules for both layers").
    - New: `pwsh ai/tools/New-TaskWorktree.ps1 -Repo <Repo> -Slug fast-build-<task-kebab> -Branch fast-build-<task> -Base local/fast-build -NoPull`, then `git -C <fast-build-task> config branch.fast-build-<task>.pushRemote no-push-local-branch`. Right after creating it, copy the build cache: `pwsh ai-project/tools/Copy-BuildCache.ps1 -From <base-worktree> -To <fast-build-task>` (see "Build cache").
    - Branch exists but the folder is gone: `git -C <git-root> worktree add <path> fast-build-<task>`.
    - Then `git -C <fast-build-task> merge --no-edit local/fast-build` so it carries the latest dev.
@@ -72,7 +73,7 @@ A new worktree has no `bin/` or `obj/`, so its first build restores and compiles
 Whenever the task branch of one of these repos is pushed (only when the user allowed the push; never push without permission), remove that task's fast-build worktree and branch in the same turn, right after the push succeeds. Pushing is the signal; do not try to detect it later. Do the same for the task's `migration-<task>` branch (see `add-migration`).
 
 1. Check nothing unique is left: the fast-build worktree is clean (`git -C <fast-build-task> status --short`; discard build-only leftovers there, never in the task worktree) and `git -C <git-root> cherry <task-branch> fast-build-<task>` prints no `+` line. A `+` line means a commit that is not on the task branch: tell the user before removing it.
-2. `git -C <git-root> worktree remove <fast-build-task path>` (no `--force`). If the folder is already gone, skip this.
+2. `git -C <git-root> worktree remove <fast-build-task path>` (no `--force`). If the folder is already gone, skip this. Then run `pwsh ai-project/tools/Sync-VsCodeIgnoredRepos.ps1`.
 3. `git -C <git-root> branch -D fast-build-<task>` (local only and never merged, so `-d` refuses).
 4. Log the cleanup in the task log. Do not touch `local/fast-build` or its worktree.
 5. If the same task needs another build later, start again from "Prepare the task worktree".
@@ -82,7 +83,7 @@ Whenever the task branch of one of these repos is pushed (only when the user all
 Do this only when `local/fast-build` does not exist yet, or the user asks to move the baseline date. Details of the first run are in `documentation/plan-tasks/jt-Claude-Workspace/079-bitbucket-deploy-pipeline-improvement/log.md`.
 
 1. Pick the base commit: `git -C <git-root> log --first-parent -1 --before="<date>" --format=%H origin/<devBranch>`. Fetch first. Do not `pull` the main checkout: it may hold the user's uncommitted edits.
-2. `git -C <git-root> worktree add --no-track -b local/fast-build <ws>\worktree\wt-<Repo>\fast-build <commit>`, then `git config branch.local/fast-build.pushRemote no-push-local-branch`. Check `rev-parse --show-toplevel`, `branch --show-current`, `status --short`, `remote -v`, and that `git push --dry-run` fails.
+2. Register the folder with VS Code ("Rules for both layers"), then `git -C <git-root> worktree add --no-track -b local/fast-build <ws>\worktree\wt-<Repo>\fast-build <commit>`, then `git config branch.local/fast-build.pushRemote no-push-local-branch`. Check `rev-parse --show-toplevel`, `branch --show-current`, `status --short`, `remote -v`, and that `git push --dry-run` fails.
 3. Delete only EF migration code: `git ls-files -z 'BoApi/Entities/Migrations/*.cs' | xargs -0 rm` inside the worktree (snapshots included). Keep non-EF files: `Stock` `Migrations/ArchiveDb/*.sql` are embedded resources run by a separate mechanism, and `BoApi/Resources/sql_init_*.sql` are read by migrations.
 4. For each DbContext (list them from the `[DbContext(typeof(...))]` of the old snapshots; the output folder is the snapshot's folder):
    - `dotnet ef migrations add Baseline --context <Ctx> --project BoApi/Entities/Entities.csproj --startup-project BoApi/BoApi/BoApi.csproj --output-dir Migrations[/<Sub>] --namespace Entities.Migrations[.<Sub>]` (dotnet-ef 8.0.2 worked on the .NET Core 3.1 projects when the baseline was first made; check `dotnet ef --version` and use the installed tool).
