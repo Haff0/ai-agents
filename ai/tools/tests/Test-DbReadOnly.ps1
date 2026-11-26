@@ -151,6 +151,11 @@ foreach ($cmd in @('pwsh ai/tools/db/Invoke-DbQuery.ps1 -Env test -File x.sql 2>
 }
 Assert-Hook 'ask' 'PowerShell' @{ command = 'Set-Content ai/hooks/db-guard-hook.ps1 ""' }
 Assert-Hook 'ask' 'Bash' @{ command = 'echo x > ai/tools/db/SqlReadOnlyGuard.ps1' }
+Assert-Hook 'ask' 'PowerShell' @{ command = 'Get-ChildItem ai/tools/db | Remove-Item' }
+# Writing a query in one statement and calling the runner in the next does not change the guard.
+$generated = "$($config.Scripts)/generated.sql"
+Assert-Hook 'allow' 'PowerShell' @{ command = "`$q | Set-Content '$generated'`npwsh ai/tools/db/Invoke-DbQuery.ps1 -Env test -File $generated" }
+Assert-Hook 'allow' 'PowerShell' @{ command = "Set-Content '$generated' 'SELECT 1'; pwsh ai/tools/db/Invoke-DbQuery.ps1 -Env test -File $generated" }
 
 Assert-Hook 'block' 'Read' @{ file_path = "$root/$connect/someenv" }
 Assert-Hook 'block' 'Write' @{ file_path = "$root/$connect/someenv"; content = 'x' }

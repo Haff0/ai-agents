@@ -161,8 +161,10 @@ function Test-ShellCall {
 
     $guard = '(?:ai/tools/db(?![\w-])|db-guard|database-access\.md|\.claude/settings)'
     $writes = '\b(?:Set-Content|Add-Content|Clear-Content|Out-File|Remove-Item|Move-Item|Copy-Item|Rename-Item|New-Item|rm|mv|cp|tee|del)\b|\bsed\s+-i|WriteAll(?:Text|Lines|Bytes)'
-    if (($text -match "(?i)$guard" -and $text -match "(?i)$writes") -or $text -match "(?i)(?<![0-9&=-])>{1,2}\s*['""]?[^\s'""|;&]*$guard") {
-        return @{ Decision = 'ask'; Reason = 'This command looks like it changes the database guard.' }
+    foreach ($segment in ($text -split '&&|\|\||[;\r\n]')) {
+        if (($segment -match "(?i)$guard" -and $segment -match "(?i)$writes") -or $segment -match "(?i)(?<![0-9&=-])>{1,2}\s*['""]?[^\s'""|;&]*$guard") {
+            return @{ Decision = 'ask'; Reason = 'This command looks like it changes the database guard.' }
+        }
     }
     return $null
 }
