@@ -17,6 +17,7 @@ Task lớn nhiều workstream vẫn dùng `docs/engineering-director/<slug>/` v�
 
 | Key | Tiêu đề | Status | Log |
 | --- | --- | --- | --- |
+| YS-12561 | [log](jt-Membership/YS-12561/log.md) | Proposed: nguyên nhân ở FE website (bước Continue của luồng gift không kiểm tra Tesco, đọc từ bundle pre-live); chưa tái hiện, chưa sửa code, chưa đổi Jira; chờ chuyển FE / repo FE |
 | YS-12560 | [log](jt-Membership/YS-12560/log.md) | tìm ra nguyên nhân khả dĩ: DeleteMemberJob sau merge 11/11 vào master-cadw; job còn chạy |
 | YT-2597 | (task có trước khi có thư mục này) | Xem index riêng | [engineering-director/yt-2597](../engineering-director/yt-2597/index.md) |
 | DEP-308 | (task có trước khi có thư mục này) | Done | [engineering-director/dep-308](../engineering-director/dep-308/index.md) |
