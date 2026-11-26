@@ -36,7 +36,7 @@ foreach ($f in $kit.forbidden) { Add-Rule "forbidden '$f'" ([regex]::Escape($f))
 Add-Rule 'machine path' '[A-Za-z]:[\\/]+Users[\\/]|/[a-z]/Users/|source[\\/]repos'
 Add-Rule "hard-coded docs dir '$($project.paths.docsDir)'" ('(?<![\w.-])' + [regex]::Escape($project.paths.docsDir) + '[\\/]')
 
-$skipFiles = @('ai/project.json', 'ai/kit.json', 'ai/tools/Test-KitPortability.ps1', 'ai/tools/portability-baseline.txt', 'ai/tools/Migrate-AiKitState.ps1', 'ai/.kit-install.json')
+$skipFiles = @('ai/project.json', 'ai/kit.json', 'ai/tools/Test-KitPortability.ps1', 'ai/tools/portability-baseline.txt', 'ai/tools/Migrate-AiKitState.ps1', 'ai/.kit-install.json', 'ai/agents/registry.local.json')   # last one: git-ignored file of this machine
 $docsExamples = @($kit.docsExamples | Where-Object { $_ })
 $skipPrefixes = @($kit.packs.PSObject.Properties | ForEach-Object { $_.Value } | ForEach-Object { $_.TrimEnd('/') })
 $textExt = '.md', '.ps1', '.py', '.json', '.lua', '.cs', '.txt', '.yml', '.yaml', '.mdc', ''

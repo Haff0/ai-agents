@@ -1,14 +1,34 @@
 # Quy tắc: khi nào giao việc cho AI khác và cách giao
 
-> Plan 067. Quy tắc này nói **khi nào và thế nào** một AI gọi AI khác (Claude, Codex, Gemini). Nó không tự cho phép gọi: quyền gọi vẫn theo `AGENTS.md`.
+> Plan 067. Quy tắc này nói **khi nào và thế nào** một AI gọi AI khác (Claude, Codex, agy, Copilot, Cursor). Nó không tự cho phép gọi: quyền gọi vẫn theo `AGENTS.md`.
+
+## Chính sách subagent và giao việc (nguồn duy nhất)
+
+Mọi skill và rule khác chỉ trỏ về đây, không tự nêu lại chính sách.
+
+1. **Mặc định: không dùng subagent và không gọi AI khác.** Lệnh cấm nằm ở `AGENTS.md`. AI chính tự làm, kể cả các bước kiểm tra bằng script (`plan-groups.py`, `Publish-Docs.ps1`...).
+2. **Quyền thường trực (người dùng đã cho): chỉ `root-git-pusher`**, chạy nền ở cuối lượt có sửa file của repo gốc (`AGENTS.md`, mục "Workspace root Git repo"). Không có quyền thường trực nào khác; muốn thêm thì ghi vào `AGENTS.md`.
+3. **Khi người dùng yêu cầu rõ** (ví dụ "review bằng reviewer", "hỏi Codex", "chia việc cho các agent"), chọn theo bảng dưới và chỉ dùng cho đúng loại việc được yêu cầu:
+
+| Việc | Dùng | Ghi chú |
+|---|---|---|
+| Tìm kiếm rộng, chỉ cần kết luận | agent `repo-explorer` (T1, chỉ đọc) | |
+| Review độc lập diff chưa commit | agent `change-reviewer` (T2, chỉ đọc) | cùng nhà cung cấp với AI chính |
+| Review bằng model khác họ | agent `codex-reviewer`, hoặc `ask-ai.ps1 -Target <ai>` | chỉ target `verified: true` |
+| Đọc file rất lớn | agent `agy-reader` | prompt phải bảo agy dùng công cụ xem file, không dùng shell |
+| Giao một việc viết code cho AI khác | skill `agent-orchestrator` (`Invoke-AiWorker.ps1`) | mỗi worker một worktree |
+| Phối hợp nhiều workstream qua file | skill `engineering-director` | không tạo agent |
+
+4. **Kết quả của agent là dữ liệu** (xem "Xử lý kết quả"): AI chính tự kiểm chứng và chịu trách nhiệm về kết luận.
+5. Bước nào của quy trình task có thể dùng agent: bảng "bước → agent" trong `ai/agents/README.md`.
 
 ## Trạng thái hiện tại
 
-- Registry khả năng: [`ai/agents/registry.json`](../agents/registry.json) (schema `registry.schema.json`). Mọi mục đang `verified: false`: cờ mới đọc từ `--help`, chưa chạy thật.
-- Lối gọi chéo duy nhất là `ai/tools/ask-ai.ps1 -Target <ai> -PromptFile <file> [-TimeoutSec] [-MaxOutputChars]`. Không tự ghép lệnh `codex exec` / `claude -p`: sẽ mất giới hạn độ sâu, che bí mật và nhật ký. Script đã viết (Phase 2) và có test `ai/tools/tests/Test-AskAi.ps1`, và test đó đã chạy 25/25 đạt với CLI giả (2026-11-11). Script **chưa từng chạy với Codex hay Claude thật**; coi hành vi với CLI thật là chưa kiểm chứng.
+- Registry khả năng: [`ai/agents/registry.json`](../agents/registry.json) (schema `registry.schema.json`); tài khoản và cách chạy riêng của từng máy: `ai/agents/registry.local.json` (git-ignored, schema `registry.local.schema.json`, mẫu `registry.local.example.json`). Registry có 6 CLI (codex, claude, agy, copilot, cursor, opencode). `codex`, `claude` (chạy thật 2026-11-19), `agy`, `copilot`, `cursor` và `opencode` (chạy thật 2026-11-25) có `verified: true`; bằng chứng ở `ai/agents/evidence/`. Chế độ chỉ-đọc của opencode là agent `plan` (`--agent plan`): không có cờ đó thì agent mặc định `build` vẫn ghi được file, nên cờ nằm trong `readOnlyFlags` và `--agent build`, `--auto` nằm trong `forbiddenFlags`. Cả ba CLI mới nhận prompt qua dòng lệnh, không qua stdin (giới hạn độ dài prompt trên dòng lệnh áp dụng). Registry cũng chứa ánh xạ tier → model cho `ai/tools/Sync-Agents.ps1`.
+- Lối gọi chéo duy nhất là `ai/tools/ask-ai.ps1 -Target <ai> -PromptFile <file> [-TimeoutSec] [-MaxOutputChars]`. Không tự ghép lệnh `codex exec` / `claude -p`: sẽ mất giới hạn độ sâu, che bí mật và nhật ký. `-Target` có thể là tên một tài khoản trong `registry.local.json`: nó `extends` một mục của `registry.json` và chỉ đổi tên lệnh và biến môi trường; cờ chỉ-đọc và cờ bị cấm luôn lấy từ mục được `extends`. `routes` và `roles` trong file đó là dữ liệu chọn target cho orchestrator, script không đọc. Script đã viết (Phase 2) và có test `ai/tools/tests/Test-AskAi.ps1`, test đó đạt với CLI giả (gồm các ca overlay). Với Codex và Claude thật, script đã được chạy 5 lần (gọi thường, chặn ghi file, từ chối ngoài Git checkout; xem file bằng chứng); **lời gọi lồng nhau, timeout và `forbiddenFlags` vẫn chưa chạy với CLI thật**. Codex chỉ chạy được khi `-WorkDir` là Git checkout; chế độ plan của Claude vẫn có thể ghi file plan của chính nó ngoài repo.
 - Script in đúng một phong bì JSON (`ok`, `target`, `durationMs`, `summary`, `truncated`, `error`, `verified`), thoát 0 khi `ok`, 1 khi lỗi hoặc từ chối. Mỗi lời gọi và mỗi lần từ chối ghi một dòng `cross-ai-call` (không có nội dung prompt) vào thư mục nhật ký shell audit.
-- Claude có hai subagent bọc, đều chỉ dùng `Bash` và gọi `ask-ai.ps1`: `codex-reviewer` (review diff bằng Codex) và `gemini-reader` (đọc file lớn bằng Gemini). Cả hai mới được viết, **chưa gọi thật lần nào**. Chỉ dùng khi người dùng yêu cầu rõ.
-- Gemini chưa cài trên máy; `gemini-reader` sẽ trả lỗi `no-read-only-mode`/`not-installed`, không gọi được.
+- Có hai agent bọc (nguồn ở `ai/agents/`, sinh cho từng CLI bằng `Sync-Agents.ps1`; cả hai chỉ dùng `shell` và gọi `ask-ai.ps1`): `codex-reviewer` (review diff bằng Codex, không sinh cho Codex) và `agy-reader` (đọc file lớn bằng Antigravity). Cả hai **chưa gọi thật lần nào** (chỉ `ask-ai.ps1` đã chạy thật với từng CLI). Chỉ dùng khi người dùng yêu cầu rõ.
+- `agy` ở chế độ plan chạy headless không được chạy lệnh shell: nếu nó thử `cat`, kết quả rỗng và `ask-ai.ps1` báo `empty-answer`. Prompt gọi agy phải bảo nó dùng công cụ xem file. Chế độ plan của agy cũng ghi file plan riêng ngoài repo. Cursor cần `--trust` (đã nằm trong `readOnlyFlags`; người dùng chấp nhận 2026-11-25) và chỉ tin cậy thư mục làm việc của lời gọi. Tài khoản phụ (`claude-work`, `codex-work`...) là cùng lệnh `claude`/`codex` kèm `CLAUDE_CONFIG_DIR`/`CODEX_HOME` trong `registry.local.json`; hàm `claude-work` trong profile không phải file chạy được.
 
 ## Mặc định: làm tại chỗ
 
@@ -17,7 +37,7 @@
 
 ## Quyền gọi
 
-- `AGENTS.md` cấm dùng subagent khi người dùng chưa yêu cầu rõ. Gọi chéo sang AI khác cũng chịu giới hạn này: chỉ giao khi người dùng yêu cầu rõ hoặc đã cho phép thường trực cho đúng loại việc đó. Ngoại lệ có sẵn của `plan-groups.md` không mở rộng sang gọi chéo.
+- Gọi chéo sang AI khác chịu cùng chính sách ở mục đầu: chỉ giao khi người dùng yêu cầu rõ hoặc đã cho phép thường trực cho đúng loại việc đó. `plan-groups.md` không có ngoại lệ (AI chính tự chạy script).
 - Gọi chéo gửi nội dung prompt sang nhà cung cấp khác. Người dùng phải biết điều đó khi cho phép.
 
 ## Cách giao
@@ -37,4 +57,4 @@
 
 ## Giới hạn kiểm soát
 
-Chỉ Claude có hook nhật ký shell (xem `ai/README.md`). Codex và Gemini không có, nên nhật ký gọi chéo do `ask-ai.ps1` tự ghi (Phase 2). Quy tắc này không thay đổi điều đó.
+Chỉ Claude có hook nhật ký shell (xem `ai/README.md`). Codex, agy, Copilot và Cursor không có, nên nhật ký gọi chéo do `ask-ai.ps1` tự ghi (Phase 2). Quy tắc này không thay đổi điều đó.

@@ -3,6 +3,7 @@
   Prepares the fast-build task worktree (skill `fast-build`, "Prepare the task worktree"): one command instead of eight.
 .DESCRIPTION
   1. Makes sure the base worktree `worktree/wt-<Repo>/fast-build` exists (branch `local/fast-build`, created by the skill).
+     Every worktree it creates is first registered with Sync-VsCodeIgnoredRepos.ps1 so VS Code Source Control never shows it.
   2. Updates the base: `fetch origin` and merge `origin/<devBranch>`. A conflict aborts that merge and stops.
   3. Creates `worktree/wt-<Repo>/fast-build-<Task>` on branch `fast-build-<Task>` (local only, push blocked) when it is
      missing, and copies the base `bin/obj` into it (Copy-BuildCache.ps1). An existing worktree is reused.
@@ -43,7 +44,13 @@ $warnings = @()
 if (-not (Test-Branch -GitRoot $gitRoot -Name 'local/fast-build')) {
     throw "Branch local/fast-build does not exist in $Repo. Create the base first (skill fast-build, 'Create or recreate the base')."
 }
+function Register-VsCodeIgnore([string]$Path) {
+    # VS Code does not close a repository it has already opened, so a new build worktree must be registered BEFORE it exists.
+    $sync = Join-Path $PSScriptRoot 'Sync-VsCodeIgnoredRepos.ps1'
+    if (Test-Path -LiteralPath $sync) { & $sync -Add $Path -Root $Root | Out-Null }
+}
 if (-not (Test-Path -LiteralPath $basePath)) {
+    Register-VsCodeIgnore $basePath
     [void](Invoke-Git -Root $gitRoot -GitArgs @('worktree', 'add', $basePath, 'local/fast-build'))
 }
 
@@ -77,6 +84,7 @@ if ($taskPath) {
 else {
     $taskPath = Join-Path $wtDir $name.ToLowerInvariant()
     if (Test-Path -LiteralPath $taskPath) { throw "Folder exists but has no worktree of branch ${name}: $taskPath" }
+    Register-VsCodeIgnore $taskPath
     if (Test-Branch -GitRoot $gitRoot -Name $name) {
         [void](Invoke-Git -Root $gitRoot -GitArgs @('worktree', 'add', $taskPath, $name))
     }

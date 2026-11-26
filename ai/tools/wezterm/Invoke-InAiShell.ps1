@@ -38,7 +38,7 @@ function Find-EndMarker([string]$Id) {
 
 $started = Get-Date
 $outFile = Join-Path ([IO.Path]::GetTempPath()) "ai-shell-$CommandId.out"
-$mutex = New-Object Threading.Mutex($false, 'Global\AITool-AiShell')
+$mutex = New-Object Threading.Mutex($false, 'Global\AiKit-AiShell')
 $locked = $false
 $exitCode = 1
 $output = ''

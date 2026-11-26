@@ -10,7 +10,8 @@
   Any problem stops everything before anything is removed. Then `git worktree remove` (never --force), `git branch -D`
   (the branches are local only and never merged, so -d refuses). `local/fast-build` and its worktree are never touched.
   When Windows leaves the folder deleted but the registration behind (reftable "Invalid argument"), it runs
-  `git worktree prune` after checking that only this worktree is stale. Prints one JSON object.
+  `git worktree prune` after checking that only this worktree is stale. Afterwards it refreshes the VS Code ignore list
+  (Sync-VsCodeIgnoredRepos.ps1). Prints one JSON object.
 .EXAMPLE
   pwsh ai-project/tools/Stop-FastBuild.ps1 -Repo Ticketing -Task plan-079 -TaskBranch feature/bitbucket-deploy-pipeline-improvement
 #>
@@ -67,5 +68,10 @@ foreach ($p in $plan) {
         [void](Invoke-Git -Root $gitRoot -GitArgs @('branch', '-D', $p.Name))
         $report += "$($p.Name): branch deleted"
     }
+}
+$sync = Join-Path $PSScriptRoot 'Sync-VsCodeIgnoredRepos.ps1'
+if (@($plan | Where-Object HasPath).Count -gt 0 -and (Test-Path -LiteralPath $sync)) {
+    & $sync -Root $Root | Out-Null   # drops the entries of the removed worktrees
+    $report += 'VS Code ignore list refreshed'
 }
 [pscustomobject]@{ ok = $true; repo = $Repo; task = $Task; taskBranch = $TaskBranch; report = $report } | ConvertTo-Json -Depth 3

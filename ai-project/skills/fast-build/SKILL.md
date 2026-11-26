@@ -30,6 +30,7 @@ Rules for both layers:
 - Local only, no upstream, push blocked: `git config branch.<branch>.pushRemote no-push-local-branch`. Never push them and never merge them into a real branch.
 - Baseline id is `<yyyyMMdd>000000_Baseline`, dated about one month before it was made, so it sorts after every old migration of that DbContext. `Up()` and `Down()` are empty; the Designer and `ModelSnapshot` hold the full model.
 - Never cherry-pick the baseline commit. A local DB that already has the old migrations just records the empty baseline on the first `Migrate()`; migrations dated after the baseline that the DB does not have yet are applied normally. That is intended, so do not ask the user about it.
+- Hidden from VS Code Source Control. **Before** creating or recreating a worktree of either layer, run `pwsh ai-project/tools/Sync-VsCodeIgnoredRepos.ps1 -Add worktree/wt-<Repo>/<folder>` from the workspace root (VS Code does not close a repository it has already opened). After removing one, run it with no arguments. The folder name must be `fast-build` or `fast-build-<task-kebab>`.
 
 ## Prepare the task worktree (before a build)
 
@@ -41,14 +42,14 @@ pwsh ai-project/tools/Start-FastBuild.ps1 -Repo <Repo> -Task <task> -TaskBranch 
 
 It finds the workspace root itself (also from a root-repo worktree; pass `-Root` only when run from somewhere else), never builds, never pushes, and prints one JSON object (`path` is the worktree to build in, `cache` the cache status, `merged`, `conflicts`, `warnings`, `next`). In order it:
 
-1. Recreates the base worktree `worktree\wt-<Repo>\fast-build` from `local/fast-build` if the folder is gone (the weekly worktree cleanup removes clean worktrees but keeps the branches). It does not rebuild the baseline while the branch exists.
+1. Recreates the base worktree `worktree\wt-<Repo>\fast-build` from `local/fast-build` if the folder is gone, registering it with `Sync-VsCodeIgnoredRepos.ps1` first (the weekly worktree cleanup removes clean worktrees but keeps the branches). It does not rebuild the baseline while the branch exists.
 2. Updates the base: `fetch origin`, merge `origin/<devBranch>`. A conflict aborts that merge and stops. `-SkipBaseUpdate` skips this step (offline).
-3. Creates or reuses the task worktree for branch `fast-build-<task>` (the branch keeps the case of the task, `fast-build-YT-2559`; a new folder is the lower-case slug, `fast-build-yt-2559`; an existing worktree of that branch is found by branch, not by folder name), blocks pushing it, and copies the build cache into a new one.
+3. Creates or reuses the task worktree for branch `fast-build-<task>` (a new folder is first registered with `Sync-VsCodeIgnoredRepos.ps1`, see "Rules for both layers"; the branch keeps the case of the task, `fast-build-YT-2559`; a new folder is the lower-case slug, `fast-build-yt-2559`; an existing worktree of that branch is found by branch, not by folder name), blocks pushing it, and copies the build cache into a new one.
 4. Merges `local/fast-build`, then `-TaskBranch` (branches are shared by all worktrees of the repo, no push needed). The task changes must be committed on the task branch. With `-TaskWorktree` the script warns when that worktree has uncommitted files; then ask the user before committing, or for a build-only run apply the diff by hand (below).
 
 It stops with an error when the base or the task worktree has uncommitted changes (leave changes you did not make alone) and with exit code 2 when a merge into the task worktree conflicts: the merge stays in progress, resolve it there keeping both sides' intent, commit it, then build.
 
-By hand (only if the script cannot be used): the same steps with `git -C <path> ...` (`worktree add --no-track -b fast-build-<task> <path> local/fast-build`, `config branch.fast-build-<task>.pushRemote no-push-local-branch`, `Copy-BuildCache.ps1`, `merge --no-edit local/fast-build`, `merge --no-edit <task-branch>`). For a build-only run of uncommitted work: `git -C <task-worktree> diff HEAD | git -C <fast-build-task> apply`, and discard it in the fast-build worktree afterwards (`git restore .` and `git clean -fd` there, never in the task worktree). To keep a stranger's uncommitted file out of a merge, stash only that path with `git stash push -m "<unique-tag>" -- <path>`, merge, then `git stash apply <sha>` and drop that entry.
+By hand (only if the script cannot be used): the same steps with `git -C <path> ...` (register the folder with `Sync-VsCodeIgnoredRepos.ps1 -Add` first, then `worktree add --no-track -b fast-build-<task> <path> local/fast-build`, `config branch.fast-build-<task>.pushRemote no-push-local-branch`, `Copy-BuildCache.ps1`, `merge --no-edit local/fast-build`, `merge --no-edit <task-branch>`). For a build-only run of uncommitted work: `git -C <task-worktree> diff HEAD | git -C <fast-build-task> apply`, and discard it in the fast-build worktree afterwards (`git restore .` and `git clean -fd` there, never in the task worktree). To keep a stranger's uncommitted file out of a merge, stash only that path with `git stash push -m "<unique-tag>" -- <path>`, merge, then `git stash apply <sha>` and drop that entry.
 
 ## Build cache (`bin/` and `obj/`)
 
@@ -94,7 +95,7 @@ It handles `fast-build-<task>` and the task's `migration-<task>` (skill `add-mig
 - no commit exists only on that branch. The check is `git cherry <task-branch> <branch> local/fast-build`: the third argument is required, without it every baseline commit of `local/fast-build` shows up as `+`. A `+` line is a commit that is not on the task branch: tell the user before removing it;
 - a `migration-<task>` worktree that still exists is reported, not removed (finish `add-migration` step 10 first).
 
-Then it runs `git worktree remove` (no `--force`; when Windows deletes the folder but leaves the registration behind it runs `git worktree prune` after checking that only this worktree is stale) and `git branch -D` (local only and never merged, so `-d` refuses). It never touches `local/fast-build` or its worktree.
+Then it runs `git worktree remove` (no `--force`; when Windows deletes the folder but leaves the registration behind it runs `git worktree prune` after checking that only this worktree is stale), refreshes the VS Code ignore list (`Sync-VsCodeIgnoredRepos.ps1`) and `git branch -D` (local only and never merged, so `-d` refuses). It never touches `local/fast-build` or its worktree.
 
 Log the cleanup in the task log. If the same task needs another build later, start again from "Prepare the task worktree".
 
@@ -103,7 +104,7 @@ Log the cleanup in the task log. If the same task needs another build later, sta
 Do this only when `local/fast-build` does not exist yet, or the user asks to move the baseline date. Details of the first run are in `documentation/plan-tasks/jt-Claude-Workspace/079-bitbucket-deploy-pipeline-improvement/log.md`.
 
 1. Pick the base commit: `git -C <git-root> log --first-parent -1 --before="<date>" --format=%H origin/<devBranch>`. Fetch first. Do not `pull` the main checkout: it may hold the user's uncommitted edits.
-2. `git -C <git-root> worktree add --no-track -b local/fast-build <ws>\worktree\wt-<Repo>\fast-build <commit>`, then `git config branch.local/fast-build.pushRemote no-push-local-branch`. Check `rev-parse --show-toplevel`, `branch --show-current`, `status --short`, `remote -v`, and that `git push --dry-run` fails.
+2. Register the folder with VS Code ("Rules for both layers"), then `git -C <git-root> worktree add --no-track -b local/fast-build <ws>\worktree\wt-<Repo>\fast-build <commit>`, then `git config branch.local/fast-build.pushRemote no-push-local-branch`. Check `rev-parse --show-toplevel`, `branch --show-current`, `status --short`, `remote -v`, and that `git push --dry-run` fails.
 3. Delete only EF migration code: `git ls-files -z 'BoApi/Entities/Migrations/*.cs' | xargs -0 rm` inside the worktree (snapshots included). Keep non-EF files: `Stock` `Migrations/ArchiveDb/*.sql` are embedded resources run by a separate mechanism, and `BoApi/Resources/sql_init_*.sql` are read by migrations.
 4. For each DbContext (list them from the `[DbContext(typeof(...))]` of the old snapshots; the output folder is the snapshot's folder):
    - `dotnet ef migrations add Baseline --context <Ctx> --project BoApi/Entities/Entities.csproj --startup-project BoApi/BoApi/BoApi.csproj --output-dir Migrations[/<Sub>] --namespace Entities.Migrations[.<Sub>]` (dotnet-ef 8.0.2 worked on the .NET Core 3.1 projects when the baseline was first made; check `dotnet ef --version` and use the installed tool).

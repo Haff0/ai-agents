@@ -1,51 +1,21 @@
 {
-  "$schema": "./registry.schema.json",
-  "description": "Example of registry.local.json for a machine that has claude (paid), claude-work, claude-agent, codex (free), codex-work, codex-agent. Copy to registry.local.json (git-ignored) and edit. ASSUMPTIONS to correct: which account is paid/free, the daily caps, and what each name is for. A name that exists in registry.json (claude, codex) overrides single fields; a new name adds a target (extends copies another and resets tier to unknown). Nothing here was verified on a real machine.",
+  "$schema": "./registry.local.schema.json",
+  "description": "Example of registry.local.json for a machine with extra accounts made by ai/tools/accounts/New-AiAccount.ps1. Copy to registry.local.json (git-ignored) and edit. An account is the same command as its base CLI plus the config-dir environment variable that the helper function sets (claude: CLAUDE_CONFIG_DIR, codex: CODEX_HOME; an extra Claude account would use the same pattern); the shell functions codex-work and so on are not executables, so do not put them in command. Replace <home> with the absolute path of the user profile. Roles, tier and dailyCalls are your own notes for the orchestrator; ask-ai.ps1 and Invoke-AiWorker.ps1 read only extends, command and env.",
   "version": 1,
   "targets": {
-    "claude": {
-      "roles": [
-        "interactive",
-        "deep"
-      ],
-      "notes": "Paid account: keep its quota for the main interactive work and hard reasoning. Other AIs should rarely delegate to it."
-    },
-    "codex": {
-      "roles": [
-        "review"
-      ],
-      "env": {
-        "CODEX_HOME": "<home>/.codex"
-      },
-      "notes": "Free account. CODEX_HOME is an assumed variable name: check the Codex CLI docs."
-    },
-    "claude-work": {
-      "extends": "claude",
-      "command": "claude-work",
-      "tier": "free",
-      "dailyCalls": 10,
-      "roles": [
-        "overflow"
-      ]
-    },
-    "claude-agent": {
-      "extends": "claude",
-      "command": "claude-agent",
-      "tier": "free",
-      "dailyCalls": 20,
-      "roles": [
-        "background"
-      ]
-    },
     "codex-work": {
       "extends": "codex",
-      "command": "codex-work",
+      "env": {
+        "CODEX_HOME": "<home>\\.codex-work"
+      },
       "tier": "free",
       "dailyCalls": 30
     },
     "codex-agent": {
       "extends": "codex",
-      "command": "codex-agent",
+      "env": {
+        "CODEX_HOME": "<home>\\.codex-agent"
+      },
       "tier": "free",
       "dailyCalls": 30
     }
@@ -55,15 +25,12 @@
       "codex",
       "codex-work",
       "codex-agent",
-      "claude-agent",
-      "claude-work",
       "claude"
     ],
     "read-large": [
       "codex",
       "codex-work",
       "codex-agent",
-      "claude-agent",
       "claude"
     ],
     "deep": [

@@ -1,0 +1,5 @@
+# People whose open Jira issues are shown next to yours in the HOME Jira pane (jira-mine.ps1).
+# Format: name | role. The name is matched with whole words of the Jira display name, accents and case ignored.
+# Copy to ~/.wezterm-panes/jira-team.txt and put your own team in it.
+# An | BE
+# Binh | FE

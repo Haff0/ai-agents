@@ -14,11 +14,16 @@
     "planOverviewsDir": "documentation/plans/overviews",
     "jiraTasksDir": "documentation/jira-tasks",
     "diagramDir": "documentation/diagram",
-    "directorDir": "director",
     "handoffDir": "documentation/engineering-director",
     "lessonsDir": "documentation/lessons",
     "learningDir": "documentation/learning",
-    "worktreesDir": "worktree"
+    "worktreesDir": "worktree",
+    "sqlScriptsDir": "Sql/ai",
+    "dbConnectDir": "Sql/base-ecr/base",
+    "dbConnectionsDoc": "ai-project/db-connections.md"
+  },
+  "database": {
+    "requireReadOnlyLogin": false
   },
   "reposFile": "ai-project/repos.json",
   "workerAllowedTools": ["dotnet"],

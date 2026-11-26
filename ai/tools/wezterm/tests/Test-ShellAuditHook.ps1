@@ -63,7 +63,7 @@ Assert 'mask marker present' ($raw.Contains('[REDACTED]'))
 
 # 4. audit log lives outside the repo; nothing was written into the repo
 Assert 'audit dir outside repo' (-not $auditDir.StartsWith($repoRoot, [StringComparison]::OrdinalIgnoreCase))
-$defaultDir = Join-Path $env:LOCALAPPDATA 'AITool\audit'
+$defaultDir = Join-Path $env:LOCALAPPDATA 'AiKit\audit'
 Assert 'default audit dir outside repo' (-not $defaultDir.StartsWith($repoRoot, [StringComparison]::OrdinalIgnoreCase))
 
 # 5. bad input never blocks
