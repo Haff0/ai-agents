@@ -15,7 +15,7 @@
 
 ## Database
 
-- Mọi truy cập database chỉ đọc (SELECT) và chỉ qua `ai/tools/db/Invoke-DbQuery.ps1`; script query lưu trong `paths.sqlScriptsDir` của `ai/project.json`. Không dùng `sqlcmd` hay client khác, không chạy lệnh sửa database, không đọc file connect. Trước khi làm, đọc `ai/rules/database-access.md`.
+- Mọi truy cập database chỉ đọc (SELECT) và chỉ qua `ai/tools/db/Invoke-DbQuery.ps1`; script query lưu trong `paths.sqlScriptsDir` của `ai/project.json`. Không dùng `sqlcmd` hay client khác, không chạy lệnh sửa database, không đọc nội dung file nào trong thư mục connect. Danh sách connection: file `paths.dbConnectionsDoc`. Trước khi làm, đọc `ai/rules/database-access.md`.
 
 ## Jira task
 

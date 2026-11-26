@@ -31,6 +31,7 @@
       "PowerShell(gc *documentation/archive*)",
       "PowerShell(cat *documentation/archive*)",
       "PowerShell(type *documentation/archive*)",
+      "Read(./Sql/base-ecr/base/**)",
       "Bash(sqlcmd *)",
       "Bash(bcp *)",
       "Bash(sqlpackage *)",

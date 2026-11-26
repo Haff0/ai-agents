@@ -33,6 +33,25 @@ function Read-DbConnectFile {
     return $connect
 }
 
+# Environment names come from file NAMES only; no connect file is opened here. "<env>.ro" is the read-only login of <env>.
+function Get-DbEnvironment {
+    param([Parameter(Mandatory)][string]$ConnectDir)
+    Get-ChildItem -LiteralPath $ConnectDir -File | Where-Object { $_.Extension -in '', '.ro' } |
+        Group-Object BaseName | Sort-Object Name |
+        ForEach-Object { [pscustomobject]@{ Name = $_.Name; HasReadOnlyLogin = @($_.Group.Extension) -contains '.ro' } }
+}
+
+# Removes everything that came from the connect file (server, login, password, database names) from a message.
+function Hide-ConnectValue {
+    param([string]$Text, $Connect)
+    if (-not $Connect -or -not $Text) { return $Text }
+    $values = @($Connect.Server, $Connect.User, $Connect.Password, $Connect.UseDatabase) + @($Connect.Variables.Values)
+    foreach ($value in $values | Where-Object { $_ -and $_.Length -ge 3 } | Sort-Object Length -Descending) {
+        $Text = [regex]::Replace($Text, [regex]::Escape($value), '<hidden>', 'IgnoreCase')
+    }
+    return $Text
+}
+
 # Initial database: -Database (a :setvar name) wins, then the USE line, then DbName, then DbStockName.
 function Resolve-DbName {
     param($Connect, [string]$Variable)

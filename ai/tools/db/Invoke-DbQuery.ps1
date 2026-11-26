@@ -29,6 +29,7 @@ $ErrorActionPreference = 'Stop'
 $root = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..\..\..'))
 $record = [ordered]@{ ts = (Get-Date).ToString('o'); env = $Env; database = $null; file = $File; sha256 = $null; decision = 'error'; detail = $null; rows = 0 }
 $exitCode = 1
+$connect = $null
 
 function Write-DbAudit {
     param($Record)
@@ -53,8 +54,7 @@ try {
 
     $connectFile = @("$Env.ro", $Env) | ForEach-Object { Join-Path $connectDir $_ } | Where-Object { Test-Path -LiteralPath $_ -PathType Leaf } | Select-Object -First 1
     if (-not $connectFile) {
-        $names = Get-ChildItem -LiteralPath $connectDir -File | Where-Object { $_.Extension -in '', '.ro' } | ForEach-Object { $_.BaseName } | Sort-Object -Unique
-        throw "Unknown -Env '$Env'. Available: $($names -join ', ')."
+        throw "Unknown -Env '$Env'. Available: $((Get-DbEnvironment $connectDir).Name -join ', ')."
     }
     $connect = Read-DbConnectFile -Path $connectFile
 
@@ -70,9 +70,10 @@ try {
         $exitCode = 0
     }
     else {
-        $record.database = Resolve-DbName -Connect $connect -Variable $Database
-        $run = Invoke-ReadOnlyBatch -Connect $connect -Database $record.database -Batches $check.Batches -MaxRows $MaxRows -TimeoutSec $TimeoutSec `
-            -RequireReadOnlyLogin:([bool]$project.database.requireReadOnlyLogin)
+        # Only the variable name is shown and logged; the database name stays inside the connect file.
+        $record.database = if ($Database) { $Database } else { 'default' }
+        $run = Invoke-ReadOnlyBatch -Connect $connect -Database (Resolve-DbName -Connect $connect -Variable $Database) -Batches $check.Batches `
+            -MaxRows $MaxRows -TimeoutSec $TimeoutSec -RequireReadOnlyLogin:([bool]$project.database.requireReadOnlyLogin)
         "env=$Env database=$($record.database) tailCheck=$($run.TailCheck) rolledBack=yes"
         if ($run.CanWrite) { 'WARNING: this login has write permission. Only the client-side filters protect the database; use a read-only login.' }
         $index = 0
@@ -95,9 +96,9 @@ try {
 catch {
     $blocked = $_.Exception -is [DbBlockedException]
     $record.decision = if ($blocked) { 'blocked' } else { 'error' }
-    $record.detail = $_.Exception.Message
+    $record.detail = Hide-ConnectValue $_.Exception.Message $connect
     $exitCode = if ($blocked) { 2 } else { 1 }
-    [Console]::Error.WriteLine("$(if ($blocked) { 'BLOCKED' } else { 'ERROR' }): $($_.Exception.Message)")
+    [Console]::Error.WriteLine("$(if ($blocked) { 'BLOCKED' } else { 'ERROR' }): $($record.detail)")
 }
 finally {
     # An unaudited run is reported but does not hide the result.

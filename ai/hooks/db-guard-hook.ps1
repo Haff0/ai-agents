@@ -1,6 +1,6 @@
 # PreToolUse hook of the read-only database standard (ai/rules/database-access.md).
 # - shell tools: BLOCKS direct database clients/drivers, EF database update/drop and any access to the connect folder
-# - Read/Grep: BLOCKS the connect folder and files that hold a database password
+# - Read/Grep: BLOCKS every file in the connect folder, and other files that hold a database password
 # - Edit/Write: BLOCKS the connect folder; ASKS the user before a guard file is changed
 # Exit 2 blocks the call. An internal failure also blocks shell and read tools (fail closed); file edits stay possible
 # so a broken guard can be repaired. Dot-source to get the functions (tests); run directly as a hook to process stdin.
@@ -34,6 +34,39 @@ function Test-PathWithin {
     return $Path.Equals($Dir, [StringComparison]::OrdinalIgnoreCase) -or $Path.StartsWith("$Dir/", [StringComparison]::OrdinalIgnoreCase)
 }
 
+# True when a command reads many files at once (recursive search or wildcard) from a folder above the connect folder.
+function Test-SweepingRead {
+    param([string]$Text, [string]$Cwd, $Config)
+    $segments = $Config.Connect -split '/'
+    if ($segments.Count -lt 2) { return $false }
+
+    # Wildcard in the first levels of the SQL tree: "<top>/*/...", "<top>/<parent>/*/...".
+    $above = @($segments | Select-Object -SkipLast 1)
+    for ($depth = 1; $depth -le $above.Count; $depth++) {
+        $prefix = [regex]::Escape(($above[0..($depth - 1)] -join '/'))
+        if ($Text -match "(?i)(?<![\w.-])$prefix/[^/\s'`"|;&]*\*") { return $true }
+    }
+
+    $recursive = $Text -match '(?i:\b[ef]?grep\b[^|;&]*\s(?:--recursive\b|--dereference-recursive\b))' -or
+        $Text -cmatch '\b[ef]?grep\b[^|;&]*\s-[A-Za-z]*[rR]' -or
+        $Text -match '(?i)\bfindstr\b[^|;&]*\s/s\b' -or
+        $Text -cmatch '\brg\b[^|;&]*\s(?:--no-ignore\S*|-u+)(?=\s|$)' -or
+        ($Text -match '(?i)\s-Recurse\b' -and $Text -match '(?i)\b(?:Select-String|sls|Get-Content|gc|cat|type)\b')
+    if (-not $recursive) { return $false }
+
+    $base = if ($Cwd) { ConvertTo-FullPath $Cwd $Config.Root } else { $Config.Root }
+    $connectFull = "$($Config.Root)/$($Config.Connect)"
+    # A folder from the workspace root down to the connect folder contains the connect files.
+    $covers = { param($dir) (Test-PathWithin $dir $Config.Root) -and (Test-PathWithin $connectFull $dir) }
+    $folders = @(foreach ($token in ($Text -split '[\s''"|;&=(){},]+')) {
+            if (-not $token -or $token.StartsWith('-') -or $token -match '[<>*?]') { continue }
+            try { $full = ConvertTo-FullPath $token $base } catch { continue }
+            if (Test-Path -LiteralPath $full -PathType Container) { $full }
+        })
+    if ($folders.Count -eq 0) { return [bool](& $covers $base) }
+    return @($folders | Where-Object { & $covers $_ }).Count -gt 0
+}
+
 function Test-ShellCall {
     param([string]$Command, [string]$Cwd, $Config)
     if ([string]::IsNullOrWhiteSpace($Command)) { return $null }
@@ -59,7 +92,10 @@ function Test-ShellCall {
         $inside = (Test-PathWithin $here "$($Config.Root)/$($segments[0])") -and $segments.Count -gt 1
         if ($inside -and $text -match ('(?i)(?<![\w.-])' + [regex]::Escape($leaf) + '(?![\w.-])')) { $mentions = $true }
     }
-    if ($mentions) { return @{ Decision = 'block'; Reason = 'connect-folder: the connect files hold passwords; only the runner reads them.' } }
+    if ($mentions) { return @{ Decision = 'block'; Reason = 'connect-folder: nobody reads the files in this folder; only the runner connects with them.' } }
+    if (Test-SweepingRead $text $Cwd $Config) {
+        return @{ Decision = 'block'; Reason = 'connect-folder: this recursive or wildcard read would reach the connect files. Name a folder that does not contain them, or use the search tool.' }
+    }
 
     $guard = '(?:ai/tools/db(?![\w-])|db-guard|database-access\.md|\.claude/settings)'
     $writes = '\b(?:Set-Content|Add-Content|Clear-Content|Out-File|Remove-Item|Move-Item|Copy-Item|Rename-Item|New-Item|rm|mv|cp|tee|del)\b|\bsed\s+-i|WriteAll(?:Text|Lines|Bytes)'
@@ -104,7 +140,7 @@ function Test-FileCall {
         return $null
     }
     if ($Tool -eq 'Read') {
-        if ($inConnect -and [IO.Path]::GetExtension($path) -ne '.sql') { return (& $block 'connect-folder: connect files hold passwords; only the runner reads them.') }
+        if ($inConnect) { return (& $block 'connect-folder: nobody reads the files in this folder; only the runner connects with them.') }
         if ((Test-PathWithin $path $sqlRoot) -and (Test-SecretFile $path)) { return (& $block 'secret-file: this file holds a database password.') }
         return $null
     }

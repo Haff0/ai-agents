@@ -19,7 +19,8 @@
     "learningDir": "documentation/learning",
     "worktreesDir": "worktree",
     "sqlScriptsDir": "Sql/ai",
-    "dbConnectDir": "Sql/base-ecr/base"
+    "dbConnectDir": "Sql/base-ecr/base",
+    "dbConnectionsDoc": "ai-project/db-connections.md"
   },
   "database": {
     "requireReadOnlyLogin": false

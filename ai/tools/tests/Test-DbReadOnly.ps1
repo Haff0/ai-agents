@@ -70,6 +70,15 @@ try {
     Assert-That ((Expand-SqlVariable '$(Nope)' $c.Variables).Errors.Count -eq 1) 'unknown variable is rejected'
     Assert-That ((Expand-SqlVariable '$(a)' @{ a = 'x]; DROP TABLE t --' }).Errors.Count -eq 1) 'unsafe variable value is rejected'
 
+    $hidden = Hide-ConnectValue "Cannot open database `"master`". Login failed for user 'someone' on srv-host." @{
+        Server = 'srv-host'; User = 'someone'; Password = 'fake value'; UseDatabase = $null; Variables = @{ DbName = 'master' }
+    }
+    Assert-That ($hidden -notmatch 'master|someone|srv-host' -and $hidden -match '<hidden>') 'connect values are removed from messages'
+    New-Item -ItemType Directory -Path "$temp\envs" | Out-Null
+    foreach ($n in 'alpha', 'alpha.ro', 'beta', 'query.sql') { New-Item -ItemType File -Path "$temp\envs\$n" | Out-Null }
+    $envs = @(Get-DbEnvironment "$temp\envs")
+    Assert-That (($envs.Name -join ',') -eq 'alpha,beta' -and $envs[0].HasReadOnlyLogin -and -not $envs[1].HasReadOnlyLogin) 'environment list comes from file names'
+
     Set-Content "$temp\scripts\ok.sql" 'SELECT 1'
     Set-Content "$temp\outside.sql" 'SELECT 1'
     Assert-That ((Resolve-DbScriptPath "$temp\scripts\ok.sql" "$temp\scripts") -like '*ok.sql') 'script inside folder'
@@ -125,6 +134,17 @@ Assert-Hook 'block' 'mcp__terminal__run_in_terminal' @{ command = 'sqlcmd -?' }
 Assert-Hook 'block' 'Bash' @{ command = "cd $parent && cat $leaf/anything" }
 Assert-Hook 'allow' 'Bash' @{ command = "git -C $parent log --oneline" }
 Assert-Hook 'block' 'Grep' @{ pattern = 'x'; glob = "$parent/**" }
+Assert-Hook 'block' 'Read' @{ file_path = "$root/$connect/some-query.sql" }
+foreach ($cmd in @(
+        "grep -rn secret $sqlTop", "grep -r secret $parent/", 'grep -rn secret .', "Get-ChildItem $sqlTop -Recurse | Select-String secret",
+        'rg --no-ignore secret', "findstr /s secret $sqlTop\*", "cat $sqlTop/*/$leaf/x", "Get-Content $parent/*/x")) {
+    Assert-Hook 'block' 'PowerShell' @{ command = $cmd }
+}
+Assert-Hook 'block' 'Bash' @{ command = 'grep -r secret' } "$root/$parent"
+foreach ($cmd in @('grep -rn secret src', 'grep -rn secret ai/rules', 'rg secret', 'Get-ChildItem -Recurse -Filter *.cs',
+        'Get-ChildItem ai -Recurse | Select-String secret', "cat $sqlTop/ai/*.sql", 'grep -n secret AGENTS.md')) {
+    Assert-Hook 'allow' 'PowerShell' @{ command = $cmd }
+}
 foreach ($cmd in @('pwsh ai/tools/db/Invoke-DbQuery.ps1 -Env test -File x.sql 2>&1', 'git status --short', 'dotnet ef migrations add X',
         'dotnet build', 'Get-ChildItem src', 'git add ai/tools/db/ReadOnlyRunner.ps1')) {
     Assert-Hook 'allow' 'PowerShell' @{ command = $cmd }

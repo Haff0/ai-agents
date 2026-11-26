@@ -7,7 +7,9 @@
 - AI **chỉ được SELECT**. Không bao giờ ghi, sửa, xóa dữ liệu hay schema, kể cả trên DB test, kể cả khi được "dọn dẹp".
 - **Chỉ một cửa**: `ai/tools/db/Invoke-DbQuery.ps1`. Không dùng `sqlcmd`, `Invoke-Sqlcmd`, `bcp`, `sqlpackage`, driver (`SqlConnection`, `pyodbc`...), SSMS tự động hay MCP database khác.
 - Không chạy `dotnet ef database update` / `drop`, `Update-Database`, `Drop-Database`. Khi cần thay đổi DB: viết đề xuất và nhờ người dùng tự chạy.
-- Không đọc, in, chép, sửa file connect trong `<db-connect-dir>` (chứa mật khẩu). Chỉ truyền tên môi trường qua `-Env`.
+- **Không được đọc nội dung bất kỳ file nào trong `<db-connect-dir>`** (kể cả file `.sql`): không mở, in, tìm kiếm, chép, sửa. File connect chỉ được runner dùng để kết nối ngay trước khi chạy script; AI chỉ truyền tên môi trường qua `-Env`.
+- Muốn biết có những connection nào: đọc file `paths.dbConnectionsDoc` trong `ai/project.json` (sinh từ tên file). Thiếu hoặc cũ thì chạy `pwsh ai/tools/db/Update-DbConnectionList.ps1`, không mở thư mục connect để xem.
+- Runner không in và không ghi log server, tài khoản, mật khẩu hay tên database lấy từ file connect (thông báo lỗi được thay bằng `<hidden>`).
 - Bị chặn thì **dừng và báo người dùng**. Không đổi cách viết lệnh để lách, không sửa bộ lọc, hook hay policy.
 
 ## Quy trình
@@ -27,7 +29,7 @@ Mã thoát: `0` thành công, `1` lỗi, `2` bị bộ lọc chặn.
 
 | Lớp | Khi nào | Làm gì |
 |---|---|---|
-| Hook `ai/hooks/db-guard-hook.ps1` | trước mỗi lệnh/đọc/sửa file (chỉ Claude) | chặn client/driver DB, EF update/drop, mọi truy cập file connect; hỏi người dùng khi sửa file của bộ lọc |
+| Hook `ai/hooks/db-guard-hook.ps1` | trước mỗi lệnh/đọc/sửa file (chỉ Claude) | chặn client/driver DB, EF update/drop, mọi truy cập thư mục connect (kể cả đọc đệ quy hoặc wildcard đi qua nó); hỏi người dùng khi sửa file của bộ lọc |
 | Chặn đầu | trước khi kết nối | script phải nằm trong `<sql-scripts-dir>`; biến được thay trước; parser T-SQL chỉ cho `SELECT`, `DECLARE`, `SET` biến, `IF`, `BEGIN...END`, `PRINT`, `USE` và vài `SET` vô hại; lớp thứ hai chặn từ khóa ghi; chặn `SELECT INTO`, `OPENQUERY`/`OPENROWSET`/`OPENDATASOURCE`, `NEXT VALUE FOR`, hint khóa |
 | Phiên | khi kết nối | kiểm quyền login (cảnh báo hoặc từ chối nếu ghi được), mở transaction |
 | Chặn cuối | sau mỗi batch | transaction còn nguyên và không có log record ghi; vi phạm thì không trả kết quả; **luôn ROLLBACK**, không bao giờ commit |
