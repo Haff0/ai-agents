@@ -2,6 +2,8 @@
 
 Bản sao toàn bộ cấu hình WezTerm đang dùng, để cài lại y chang trên máy khác. Khác với `../wezterm-snippet.lua` (chỉ là đoạn AI-SHELL của plan 047), thư mục này là cấu hình đầy đủ.
 
+A second, separate setup (startup question, shared look, work workspaces) lives in [`company/`](company/README.md); the steps below do not install it.
+
 ## Cài trên máy mới
 
 Yêu cầu: Windows, đã clone repo này. Cần thêm (không tự cài): `git`, `gh` (chạy `gh auth login`), Docker Desktop (cho pane Docker), .NET SDK (để build `agent-state.exe`).
