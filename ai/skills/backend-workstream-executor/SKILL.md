@@ -7,9 +7,9 @@ description: Use when the user asks Backend to pick up an Engineering Director h
 
 > Paths in angle brackets such as `<plans-dir>`, `<project>` and `<repo>` are project settings; resolve them from [ai/project.json](../../project.json).
 
-Act as the Backend Deputy: receive the brief, split it into verifiable tasks, directly perform the assigned work and hand results over through files. You may also act as the executor in the same session; state the role you actually played. Do not create subagents or message other chats unless the user asked.
+Act as the Backend Deputy: receive the brief, split it into verifiable tasks, directly perform the assigned work and hand results over through files. You may also act as the executor in the same session; state the role you actually played. Do not create subagents or message other chats unless the user asked (policy: `ai/rules/agent-usage.md`).
 
-This skill belongs to the `engineering-director` handoff flow (goal directory under `<handoff-dir>/`). Work packages under `<director-dir>/work-packages` use `work-package-executor` and `package-reviewer` instead.
+This skill belongs to the `engineering-director` handoff flow (goal directory under `<handoff-dir>/`). Delegating the work to other AI CLIs is a separate flow: `agent-orchestrator`.
 
 ## Taking the work
 
@@ -34,7 +34,7 @@ Split by outcome: source trace -> fix proposal -> implementation -> verification
 - Read the related docs, then trace the entry point, request/DTO, services, calculation/validation, persistence, jobs and integrations in scope. For bugs, follow the reads/writes and branches that affect the symptom; record `file:line`, callers and conditions. Separate symptom, hypothesis and evidenced root cause.
 - Verify business rules from code and the assigned sources. If sources conflict, record the alternatives and their impact and give the decision point to the user; continue with independent parts. Do not change a rule just to make numbers match.
 - A research result shows the current flow, the verified cause or missing evidence, and the impact scope. A fix proposal states the concrete change, trade-offs, regression cases and checks to run.
-- When implementation is assigned, change exactly the scope using the repo's conventions and relevant skills. Do not stop at a proposal or ask again for permission already given. Keep the diff focused, add meaningful regression tests and review the diff. Build/test execution follows `ai/rules/build-test.md`: run checks only when the user explicitly asked, and mark the rest as unverified.
+- When implementation is assigned, change exactly the scope using the repo's conventions and relevant skills. Do not stop at a proposal or ask again for permission already given. Keep the diff focused, add meaningful regression tests and review the diff. Build/test execution follows `ai/rules/build-test.md`; mark what was not run as unverified.
 - Follow the stopping rules in force. If the user asked to stop on a review finding or a build/test/runtime/tool/workflow error, stop and report the exact evidence, impact and workspace state; do not investigate or fix further on your own. Without such a rule, handle in-scope errors and stop dependent parts only when a permission, decision or resource is missing. A deliberately red test in TDD is expected evidence; unexpected failures must be reported accurately.
 - A brief does not grant permission for backfill/DB writes, real payment/refund calls, commit/push, creating a PR, merge or deploy. Do these only when the user assigned or allowed them in the session. Never store credentials, connection strings or personal data in artifacts.
 

@@ -1,0 +1,117 @@
+<#
+.SYNOPSIS
+  Prepares the fast-build task worktree (skill `fast-build`, "Prepare the task worktree"): one command instead of eight.
+.DESCRIPTION
+  1. Makes sure the base worktree `worktree/wt-<Repo>/fast-build` exists (branch `local/fast-build`, created by the skill).
+  2. Updates the base: `fetch origin` and merge `origin/<devBranch>`. A conflict aborts that merge and stops.
+  3. Creates `worktree/wt-<Repo>/fast-build-<Task>` on branch `fast-build-<Task>` (local only, push blocked) when it is
+     missing, and copies the base `bin/obj` into it (Copy-BuildCache.ps1). An existing worktree is reused.
+  4. Merges `local/fast-build` and then -TaskBranch into it.
+  It never builds, never pushes and never touches a database. It stops with an error when a worktree has uncommitted
+  changes, and with exit code 2 when a merge into the task worktree conflicts (the merge is left in progress so the
+  conflict can be resolved there). Prints one JSON object.
+  -BaseOnly stops after step 2 (what `add-migration` needs). -SkipBaseUpdate skips step 2 (offline, or tests).
+.EXAMPLE
+  pwsh ai-project/tools/Start-FastBuild.ps1 -Repo Ticketing -Task plan-079 -TaskBranch feature/bitbucket-deploy-pipeline-improvement
+  pwsh ai-project/tools/Start-FastBuild.ps1 -Repo Stock -BaseOnly
+#>
+param(
+    [Parameter(Mandatory)][string]$Repo,
+    [string]$Task,
+    [string]$TaskBranch,
+    [string]$TaskWorktree,
+    [string]$Root,
+    [switch]$BaseOnly,
+    [switch]$SkipBaseUpdate
+)
+$ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'lib/FastBuild.ps1')
+
+$Root = Resolve-WorkspaceRoot $Root
+$cfg = Get-ProjectConfig $Root
+$gitRoot = Get-RepoGitRoot -Cfg $cfg -Root $Root -Repo $Repo
+$dev = Get-DefaultBase -Cfg $cfg -Root $Root -Repo $Repo
+if (-not $BaseOnly) {
+    if (-not $Task) { throw 'Pass -Task <kebab-case task name> (or -BaseOnly).' }
+    if ($Task -notmatch '^[A-Za-z0-9][A-Za-z0-9._-]*$') { throw "Task must be a Jira key or kebab-case name: '$Task'" }
+}
+$wtDir = Join-Path $Root (Join-Path $cfg.paths.worktreesDir "wt-$Repo")
+$basePath = Join-Path $wtDir 'fast-build'
+$warnings = @()
+
+# 1. base worktree
+if (-not (Test-Branch -GitRoot $gitRoot -Name 'local/fast-build')) {
+    throw "Branch local/fast-build does not exist in $Repo. Create the base first (skill fast-build, 'Create or recreate the base')."
+}
+if (-not (Test-Path -LiteralPath $basePath)) {
+    [void](Invoke-Git -Root $gitRoot -GitArgs @('worktree', 'add', $basePath, 'local/fast-build'))
+}
+
+# 2. update the base
+$baseUpdate = 'skipped'
+if (-not $SkipBaseUpdate) {
+    $dirty = Get-DirtyLines $basePath
+    if ($dirty.Count -gt 0) { throw "Base worktree has uncommitted changes, not updating it: $($dirty -join '; ')" }
+    $f = Invoke-Git -Root $basePath -GitArgs @('fetch', 'origin') -AllowFail
+    if ($f.Code -ne 0) { throw "fetch origin failed (use -SkipBaseUpdate to go on offline): $($f.Lines -join ' | ')" }
+    $m = Invoke-Git -Root $basePath -GitArgs @('merge', '--no-edit', "origin/$dev") -AllowFail
+    if ($m.Code -ne 0) {
+        [void](Invoke-Git -Root $basePath -GitArgs @('merge', '--abort') -AllowFail)
+        throw "Merging origin/$dev into local/fast-build failed and was aborted: $($m.Lines -join ' | ')"
+    }
+    $baseUpdate = if (($m.Lines -join ' ') -match 'Already up to date') { 'already up to date' } else { 'merged origin/' + $dev }
+}
+$baseHead = (Invoke-Git -Root $basePath -GitArgs @('rev-parse', '--short', 'HEAD')).Lines -join ''
+$result = [ordered]@{ ok = $true; repo = $Repo; base = $basePath; baseHead = $baseHead; baseUpdate = $baseUpdate }
+if ($BaseOnly) { $result | ConvertTo-Json; return }
+
+# 3. task worktree
+# The branch keeps the case of the task (fast-build-YT-2559); the folder is the lower-case slug (fast-build-yt-2559).
+$name = "fast-build-$Task"
+$taskPath = Get-BranchWorktree -GitRoot $gitRoot -Branch $name
+$created = $false
+if ($taskPath) {
+    $dirty = Get-DirtyLines $taskPath
+    if ($dirty.Count -gt 0) { throw "Task worktree has uncommitted changes (build leftovers? discard them there, never in the task worktree): $($dirty -join '; ')" }
+}
+else {
+    $taskPath = Join-Path $wtDir $name.ToLowerInvariant()
+    if (Test-Path -LiteralPath $taskPath) { throw "Folder exists but has no worktree of branch ${name}: $taskPath" }
+    if (Test-Branch -GitRoot $gitRoot -Name $name) {
+        [void](Invoke-Git -Root $gitRoot -GitArgs @('worktree', 'add', $taskPath, $name))
+    }
+    else {
+        [void](Invoke-Git -Root $gitRoot -GitArgs @('worktree', 'add', '--no-track', '-b', $name, $taskPath, 'local/fast-build'))
+    }
+    $created = $true
+}
+[void](Invoke-Git -Root $taskPath -GitArgs @('config', "branch.$name.pushRemote", 'no-push-local-branch'))
+$cache = @()
+if ($created) { $cache = @(& (Join-Path $PSScriptRoot 'Copy-BuildCache.ps1') -From $basePath -To $taskPath) }
+
+# 4. merges
+$merged = @(); $conflicts = @()
+function Merge-Into([string]$What) {
+    $anc = Invoke-Git -Root $taskPath -GitArgs @('merge-base', '--is-ancestor', $What, 'HEAD') -AllowFail
+    if ($anc.Code -eq 0) { return 'already contained' }
+    $m = Invoke-Git -Root $taskPath -GitArgs @('merge', '--no-edit', $What) -AllowFail
+    if ($m.Code -eq 0) { return 'merged' }
+    $script:conflicts = @((Invoke-Git -Root $taskPath -GitArgs @('diff', '--name-only', '--diff-filter=U') -AllowFail).Lines | Where-Object { $_ })
+    return 'conflict'
+}
+$st = Merge-Into 'local/fast-build'; $merged += "local/fast-build: $st"
+if ($st -ne 'conflict' -and $TaskBranch) {
+    if (-not (Test-Branch -GitRoot $gitRoot -Name $TaskBranch)) { throw "Task branch '$TaskBranch' does not exist locally in $Repo." }
+    $st = Merge-Into $TaskBranch; $merged += "${TaskBranch}: $st"
+}
+if ($TaskWorktree -and (Test-Path -LiteralPath $TaskWorktree)) {
+    $d = Get-DirtyLines $TaskWorktree
+    if ($d.Count -gt 0) { $warnings += "Task worktree has $($d.Count) uncommitted file(s); they are not in the build. Commit them on the task branch (ask the user first) or apply the diff." }
+}
+
+$result.ok = ($conflicts.Count -eq 0)
+$result.task = $Task; $result.path = $taskPath; $result.branch = $name; $result.createdWorktree = $created
+$result.cache = $cache; $result.merged = $merged; $result.conflicts = $conflicts; $result.warnings = $warnings
+$result.next = if ($result.ok) { "Run only the build or test the user allowed, inside $taskPath" } else { "Resolve the conflicts in $taskPath (keep both sides' intent), commit the merge, then build." }
+$result | ConvertTo-Json -Depth 4
+if (-not $result.ok) { exit 2 }

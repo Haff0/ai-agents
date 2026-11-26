@@ -9,7 +9,7 @@ description: Add a new EF Core migration for Membership, Ticketing or Stock in a
 
 - Only the ai-agents workspace and the repos in `ai/project.json` `repos` (`Membership`, `Ticketing`, `Stock`).
 - New migrations are created only through this skill, never in the task worktree and never in the main checkout. Builds and tests of the task are a different job: see the `fast-build` skill.
-- A user request to add a migration is permission for the build that `dotnet ef migrations add` runs itself. It is not permission to run the project's tests or any other build.
+- A user request to add a migration is permission for the build that `dotnet ef migrations add` runs itself. Any other build or test follows `ai/rules/build-test.md`.
 
 ## Why Entities alone is enough (and what it is not enough for)
 
@@ -32,7 +32,7 @@ description: Add a new EF Core migration for Membership, Ticketing or Stock in a
 
 ## Steps
 
-1. **Update the base.** Do step 1 of "Prepare the task worktree" in the `fast-build` skill (recreate the base worktree if needed, `fetch origin`, merge `origin/<devBranch>` into `local/fast-build`).
+1. **Update the base.** `pwsh ai-project/tools/Start-FastBuild.ps1 -Repo <Repo> -BaseOnly` (recreates the base worktree if needed, `fetch origin`, merges `origin/<devBranch>` into `local/fast-build`; it does not create a fast-build task worktree).
 2. **Create the worktree.** `pwsh ai/tools/New-TaskWorktree.ps1 -Repo <Repo> -Slug migration-<task-kebab> -Branch migration-<task> -Base local/fast-build -NoPull`, then set the push block above. If the branch exists but the folder is gone: `git -C <git-root> worktree add <path> migration-<task>` and `git -C <path> merge --no-edit local/fast-build`.
 3. **Keep only Entities on disk.** `git -C <wt> sparse-checkout set BoApi/Entities BoApi/Common BoApi/Infrastructure`. Cone mode keeps the root files and the files directly in `BoApi/` (`Directory.Build.props`, `nuget.config`, and so on). Check that only these folders exist under `BoApi/`. If a build error shows that Entities needs another folder, add it with `git sparse-checkout add`.
 4. **Bring the model change in.** `git -C <wt> merge --no-edit <task-branch>`. The model changes must be committed on the task branch; if they are not, ask the user before committing. Resolve conflicts keeping both sides' intent; stop and tell the user if a conflict is outside the three folders.
@@ -63,7 +63,7 @@ description: Add a new EF Core migration for Membership, Ticketing or Stock in a
 
 ## Clean up when the task branch is pushed
 
-When the user allows the push of the task branch and it succeeds, delete `migration-<task>` in the same turn: `git -C <git-root> cherry <task-branch> migration-<task>` must print no `+` line, then `git -C <git-root> branch -D migration-<task>` (local only and never merged, so `-d` refuses). The `fast-build` skill has the same rule for `fast-build-<task>`; apply both. Do not touch `local/fast-build`.
+When the user allows the push of the task branch and it succeeds, delete `migration-<task>` in the same turn with `pwsh ai-project/tools/Stop-FastBuild.ps1 -Repo <Repo> -Task <task> -TaskBranch <task-branch>`. It removes `migration-<task>` and the task's `fast-build-<task>` together, after checking that `git cherry <task-branch> migration-<task> local/fast-build` prints no `+` line (the third argument keeps the baseline commits out of the result). Do not touch `local/fast-build`.
 
 ## Fallback
 

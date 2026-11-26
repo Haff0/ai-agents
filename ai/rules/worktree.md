@@ -39,7 +39,7 @@ Phiên nền (background) từ chối sửa file ở checkout chính cho tới k
 
 ## Trong khi làm task
 
-- Mọi sửa file, build, test, format và commit của task nằm trong worktree đó. Build/test chỉ chạy khi người dùng yêu cầu rõ (`ai/rules/build-test.md`); khi được chạy thì chạy trong worktree, không chạy ở checkout chính.
+- Mọi sửa file, build, test, format và commit của task nằm trong worktree đó. Khi nào được build/test: chỉ theo `ai/rules/build-test.md`; khi được chạy thì chạy trong worktree, không chạy ở checkout chính.
 - File log của task (`documentation/plan-tasks/...`, `documentation/jira-tasks/...`) ghi ở **checkout chính**, không đưa vào worktree.
 - Không commit trực tiếp lên checkout chính.
 - Không `git add/commit/push` nếu chưa được người dùng cho phép.

@@ -1,6 +1,6 @@
 ---
 name: fast-build
-description: Build and test Membership, Ticketing or Stock quickly. Do it in a worktree on a branch `fast-build-<task>` cut from the local base branch `local/fast-build` (all old EF migrations squashed into one empty Baseline per DbContext), not in the task worktree. This skill also owns the base branch `local/fast-build` itself. Adding a new EF migration is a different skill (`add-migration`). Applies only inside the ai-agents workspace and the repos listed in `ai/project.json` under `repos`; never use it for any other project. Use when a build or test is explicitly allowed for these repos, or when the user asks to create, refresh or use a fast-build worktree.
+description: Build and test Membership, Ticketing or Stock quickly. Do it in a worktree on a branch `fast-build-<task>` cut from the local base branch `local/fast-build` (all old EF migrations squashed into one empty Baseline per DbContext), not in the task worktree. This skill also owns the base branch `local/fast-build` itself. Adding a new EF migration is a different skill (`add-migration`). Applies only inside the ai-agents workspace and the repos listed in `ai/project.json` under `repos`; never use it for any other project. Use whenever a build or test of these repos is needed, or when the user asks to create, refresh or use a fast-build worktree.
 ---
 
 # Fast build worktree
@@ -8,9 +8,9 @@ description: Build and test Membership, Ticketing or Stock quickly. Do it in a w
 ## Scope
 
 - Only the ai-agents workspace and the repos in `ai/project.json` `repos` (`Membership`, `Ticketing`, `Stock`). Any other project does not use this skill.
-- Every allowed build or test of these repos runs in the `fast-build-<task>` worktree. Do not build in the task worktree, in the base worktree or in the main checkout. The one exception is refreshing the base's build cache (see "Build cache").
+- Every build or test of these repos runs in the `fast-build-<task>` worktree. Do not build in the task worktree, in the base worktree or in the main checkout. The one exception is refreshing the base's build cache (see "Build cache").
 - New EF migrations are not made here: use the `add-migration` skill (Entities-only branch `migration-<task>`).
-- It does not lift `ai/rules/build-test.md`: a build or test still needs an explicit user request. This skill only says where it runs.
+- Whether a build or test may run is decided only by `ai/rules/build-test.md` (section "Ngoại lệ"): inside a `fast-build-<task>` worktree it is allowed in advance, so run it after changing code as the verification step of the task. Its scope and limits are stated there only. This skill says where and how to run.
 
 ## Why
 
@@ -33,13 +33,22 @@ Rules for both layers:
 
 ## Prepare the task worktree (before a build)
 
-1. **Update the base.** If the base worktree is missing (the weekly worktree cleanup removes clean worktrees but keeps the branches), recreate it from the branch: `git -C <git-root> worktree add <ws>\worktree\wt-<Repo>\fast-build local/fast-build`. Then `git -C <base-worktree> fetch origin` and `git -C <base-worktree> merge --no-edit origin/<devBranch>`. Do not rebuild the baseline while the branch exists.
-2. **Create or refresh the task worktree.**
-   - New: `pwsh ai/tools/New-TaskWorktree.ps1 -Repo <Repo> -Slug fast-build-<task-kebab> -Branch fast-build-<task> -Base local/fast-build -NoPull`, then `git -C <fast-build-task> config branch.fast-build-<task>.pushRemote no-push-local-branch`. Right after creating it, copy the build cache: `pwsh ai-project/tools/Copy-BuildCache.ps1 -From <base-worktree> -To <fast-build-task>` (see "Build cache").
-   - Branch exists but the folder is gone: `git -C <git-root> worktree add <path> fast-build-<task>`.
-   - Then `git -C <fast-build-task> merge --no-edit local/fast-build` so it carries the latest dev.
-3. **Bring the task code in:** `git -C <fast-build-task> merge --no-edit <task-branch>` (branches are shared by all worktrees of the repo, no push needed). Resolve conflicts keeping both sides' intent. The task changes must be committed on the task branch; if they are not, ask the user before committing. For a build-only run you can instead apply the uncommitted diff, `git -C <task-worktree> diff HEAD | git -C <fast-build-task> apply`, and discard it in the fast-build worktree afterwards (`git restore .` and `git clean -fd` there, never in the task worktree).
-4. If any worktree has uncommitted changes that you did not make, leave them alone. Stash only the single path with `git stash push -m "<unique-tag>" -- <path>`, merge, then `git stash apply <sha>` and drop that entry.
+One command does all of it:
+
+```
+pwsh ai-project/tools/Start-FastBuild.ps1 -Repo <Repo> -Task <task> -TaskBranch <task-branch> [-TaskWorktree <path>]
+```
+
+It finds the workspace root itself (also from a root-repo worktree; pass `-Root` only when run from somewhere else), never builds, never pushes, and prints one JSON object (`path` is the worktree to build in, `cache` the cache status, `merged`, `conflicts`, `warnings`, `next`). In order it:
+
+1. Recreates the base worktree `worktree\wt-<Repo>\fast-build` from `local/fast-build` if the folder is gone (the weekly worktree cleanup removes clean worktrees but keeps the branches). It does not rebuild the baseline while the branch exists.
+2. Updates the base: `fetch origin`, merge `origin/<devBranch>`. A conflict aborts that merge and stops. `-SkipBaseUpdate` skips this step (offline).
+3. Creates or reuses the task worktree for branch `fast-build-<task>` (the branch keeps the case of the task, `fast-build-YT-2559`; a new folder is the lower-case slug, `fast-build-yt-2559`; an existing worktree of that branch is found by branch, not by folder name), blocks pushing it, and copies the build cache into a new one.
+4. Merges `local/fast-build`, then `-TaskBranch` (branches are shared by all worktrees of the repo, no push needed). The task changes must be committed on the task branch. With `-TaskWorktree` the script warns when that worktree has uncommitted files; then ask the user before committing, or for a build-only run apply the diff by hand (below).
+
+It stops with an error when the base or the task worktree has uncommitted changes (leave changes you did not make alone) and with exit code 2 when a merge into the task worktree conflicts: the merge stays in progress, resolve it there keeping both sides' intent, commit it, then build.
+
+By hand (only if the script cannot be used): the same steps with `git -C <path> ...` (`worktree add --no-track -b fast-build-<task> <path> local/fast-build`, `config branch.fast-build-<task>.pushRemote no-push-local-branch`, `Copy-BuildCache.ps1`, `merge --no-edit local/fast-build`, `merge --no-edit <task-branch>`). For a build-only run of uncommitted work: `git -C <task-worktree> diff HEAD | git -C <fast-build-task> apply`, and discard it in the fast-build worktree afterwards (`git restore .` and `git clean -fd` there, never in the task worktree). To keep a stranger's uncommitted file out of a merge, stash only that path with `git stash push -m "<unique-tag>" -- <path>`, merge, then `git stash apply <sha>` and drop that entry.
 
 ## Build cache (`bin/` and `obj/`)
 
@@ -56,13 +65,17 @@ A new worktree has no `bin/` or `obj/`, so its first build restores and compiles
   So the cache saves little on `Ticketing` and `Stock` (about 5 s, minus the copy) because the squash already removed the big cost; it matters more on `Membership`. A fully cold machine (no warm compiler server, empty NuGet cache) was not measured.
 - `Copy-BuildCache.ps1` keeps the timestamps on purpose: the new worktree's sources are newer than the copied outputs, so MSBuild never treats a stale output as current. Never "touch" the copied files.
 - Do not commit `bin/` or `obj/` into `local/fast-build`. It is as fast (27 s measured) but each build then leaves about 130 tracked files modified, so no fast-build worktree is ever clean (cleanup, `status` checks and `worktree remove` all break), and every refresh adds hundreds of MB to the repo.
-- Keep the cache fresh. The script prints whether the base HEAD is the commit the cache was built at. When it says stale or no marker, and a build is allowed, first build the base once in the base worktree: `dotnet build -c Debug BoApi/BoApi/BoApi.csproj` (same entry project in all three repos), then `pwsh ai-project/tools/Copy-BuildCache.ps1 -From <base-worktree> -Mark`, then copy. A stale cache is still correct (changed projects just rebuild), only slower.
+- Keep the cache fresh. The script prints whether the base HEAD is the commit the cache was built at. When it says stale or no marker, first build the base once in the base worktree: `dotnet build -c Debug BoApi/BoApi/BoApi.csproj` (same entry project in all three repos), then `pwsh ai-project/tools/Copy-BuildCache.ps1 -From <base-worktree> -Mark`, then copy. A stale cache is still correct (changed projects just rebuild), only slower.
 - If the base worktree is recreated, its cache is gone: the first build refreshes it.
 
 ## Build or test
 
-1. Prepare the task worktree (including the build cache).
-2. Run only the build or test the user allowed, inside `<fast-build-task>`.
+1. Prepare the task worktree (including the build cache): `Start-FastBuild.ps1`.
+2. Run the build or test in the background, inside `<fast-build-task>` only. Use the PowerShell or Bash tool with `run_in_background: true`, give the project by absolute path (no `cd` needed) and write all output to a log file in the job's temp folder (`$CLAUDE_JOB_DIR/tmp`; outside a background job, the session scratchpad):
+   ```
+   dotnet build -c Debug <fast-build-task>\BoApi\BoApi\BoApi.csproj *> <log> ; "exit=$LASTEXITCODE" | Add-Content <log>
+   ```
+   Tests the same way: `dotnet test <test-project> *> <log>` (no `--no-build`, so the changed code is compiled). Do not poll and do not sleep: keep working on other parts of the task, or end the turn if nothing else is left. The harness reports when the command ends; only then read the tail of the log (the `exit=` line, `error` lines, `Build succeeded`, test totals) instead of the whole file. Start the build and the test of one worktree one after the other, never at the same time (they share `obj/`).
 3. Log the exact command and the real result in the task log (`task-workflow` step 5), and say that it ran on the squashed baseline: it proves the code compiles and the tests pass without the old migrations, not that the old migrations are valid.
    The base branch has a commit "Do not generate the XML documentation file in fast build" that removes `<DocumentationFile>BoApi.xml</DocumentationFile>` from `BoApi/BoApi/BoApi.csproj`. Without it, a Debug build rewrites the tracked `BoApi/BoApi/BoApi.xml` in `Ticketing` and `Stock` and the worktree is never clean. With it, a clean worktree stays clean after a build; if a build still changes a tracked file, leave it and tell the user.
 4. Keep the worktree for the next build of the same task so the incremental build stays fast, until the task branch is pushed (next section). Do not remove it earlier just because a build finished.
@@ -71,11 +84,19 @@ A new worktree has no `bin/` or `obj/`, so its first build restores and compiles
 
 Whenever the task branch of one of these repos is pushed (only when the user allowed the push; never push without permission), remove that task's fast-build worktree and branch in the same turn, right after the push succeeds. Pushing is the signal; do not try to detect it later. Do the same for the task's `migration-<task>` branch (see `add-migration`).
 
-1. Check nothing unique is left: the fast-build worktree is clean (`git -C <fast-build-task> status --short`; discard build-only leftovers there, never in the task worktree) and `git -C <git-root> cherry <task-branch> fast-build-<task>` prints no `+` line. A `+` line means a commit that is not on the task branch: tell the user before removing it.
-2. `git -C <git-root> worktree remove <fast-build-task path>` (no `--force`). If the folder is already gone, skip this.
-3. `git -C <git-root> branch -D fast-build-<task>` (local only and never merged, so `-d` refuses).
-4. Log the cleanup in the task log. Do not touch `local/fast-build` or its worktree.
-5. If the same task needs another build later, start again from "Prepare the task worktree".
+```
+pwsh ai-project/tools/Stop-FastBuild.ps1 -Repo <Repo> -Task <task> -TaskBranch <task-branch>
+```
+
+It handles `fast-build-<task>` and the task's `migration-<task>` (skill `add-migration`) together. It checks everything first and removes nothing if a check fails:
+
+- the worktree is clean (discard build-only leftovers there, never in the task worktree);
+- no commit exists only on that branch. The check is `git cherry <task-branch> <branch> local/fast-build`: the third argument is required, without it every baseline commit of `local/fast-build` shows up as `+`. A `+` line is a commit that is not on the task branch: tell the user before removing it;
+- a `migration-<task>` worktree that still exists is reported, not removed (finish `add-migration` step 10 first).
+
+Then it runs `git worktree remove` (no `--force`; when Windows deletes the folder but leaves the registration behind it runs `git worktree prune` after checking that only this worktree is stale) and `git branch -D` (local only and never merged, so `-d` refuses). It never touches `local/fast-build` or its worktree.
+
+Log the cleanup in the task log. If the same task needs another build later, start again from "Prepare the task worktree".
 
 ## Create or recreate the base
 
