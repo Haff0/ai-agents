@@ -9,6 +9,8 @@ public static class GatewayCli
 
         Commands:
           run       --combo <name> --prompt <text|-> [--prompt-file <path>] [--system <text>] [--model <id>] [--max-tokens <n>] [--sensitivity public|internal|secret]
+          fanout    --jobs <file.json> [--max-parallel <1-4>] [--sensitivity ...]   Run independent jobs at once; each job names its own combo.
+          serve     [--port <n>]   Stay running on 127.0.0.1 (default 8765) so agents call it over HTTP; token file under %LOCALAPPDATA%/AgentGateway.
           route     --combo <name> [--sensitivity ...]   Preview order, policy and health of the steps; calls no provider.
           validate                     Check connections, combos and policy.
           status                       List open circuits and today's call counts.
@@ -61,6 +63,26 @@ public static class GatewayCli
                 return Commands.Status(host);
             case "route":
                 return Commands.Route(host, Require(parsed, "combo"), SensitivityOf(parsed, host));
+            case "fanout":
+                return await Fanout.RunAsync(
+                    host,
+                    Require(parsed, "jobs"),
+                    int.TryParse(parsed.Get("max-parallel"), out var parallel) ? parallel : null,
+                    SensitivityOf(parsed, host),
+                    ct
+                );
+            case "serve":
+                return await Server.RunAsync(
+                    host,
+                    int.TryParse(
+                        parsed.Get("port") ?? Environment.GetEnvironmentVariable("AGENT_GATEWAY_PORT"),
+                        out var port
+                    )
+                        ? port
+                        : Server.DefaultPort,
+                    SensitivityOf(parsed, host),
+                    ct
+                );
             case "run":
                 return await Commands.RunAsync(
                     host,

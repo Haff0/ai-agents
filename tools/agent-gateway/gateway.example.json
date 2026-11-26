@@ -223,19 +223,19 @@
         },
         "mistral": {
           "MaxSensitivity": "Public",
-          "DailyCalls": 100
+          "PerMinuteCalls": 2
         },
         "groq": {
           "MaxSensitivity": "Public",
-          "DailyCalls": 200
+          "DailyCalls": 900
         },
         "openrouter-free": {
           "MaxSensitivity": "Public",
-          "DailyCalls": 40
+          "DailyCalls": 45
         },
         "nvidia-nim": {
           "MaxSensitivity": "Public",
-          "DailyCalls": 100
+          "PerMinuteCalls": 30
         },
         "pollinations": {
           "MaxSensitivity": "Public",

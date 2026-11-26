@@ -78,8 +78,18 @@ public sealed class ComboExecutor(
         timeout.CancelAfter(TimeSpan.FromSeconds(input.Combo.StepTimeoutSeconds));
         try
         {
+            // Check and count in one step, so parallel jobs cannot both pass the last free call of a limit.
+            string? denied;
+            lock (state)
+            {
+                denied = PolicyGuard.Deny(step, input.Policy, state, Now());
+                if (denied is null)
+                    state.CountCall(step.Connection, Now());
+            }
+            if (denied is not null)
+                return (new Attempt(step.Connection, "skipped", denied, 0), null);
+
             var model = await ChooseModelAsync(step, input.Policy.Options, state, timeout.Token);
-            state.CountCall(step.Connection, Now());
             var client = connections.Get(step.Connection);
             var result = await client.GenerateAsync(
                 input.Request with

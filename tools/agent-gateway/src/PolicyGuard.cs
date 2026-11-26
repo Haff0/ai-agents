@@ -56,6 +56,10 @@ public static class PolicyGuard
         if (rule.MaxSensitivity < context.Effective)
             return $"policy: {step.Connection} accepts up to {rule.MaxSensitivity}, the request is {context.Effective}";
 
+        var lastMinute = state.CallsLastMinute(step.Connection, nowUtc);
+        if (rule.PerMinuteCalls > 0 && lastMinute >= rule.PerMinuteCalls)
+            return $"policy: rate limit reached ({lastMinute}/{rule.PerMinuteCalls} per minute) for {step.Connection}";
+
         var used = state.CallsToday(step.Connection, nowUtc);
         return rule.DailyCalls > 0 && used >= rule.DailyCalls
             ? $"policy: daily budget used ({used}/{rule.DailyCalls}) for {step.Connection}"

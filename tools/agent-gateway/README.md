@@ -43,7 +43,7 @@ The policy runs before any provider is called and is configured in `Gateway:Poli
 
 - **Sensitivity.** Every request is `Public`, `Internal` or `Secret` (`--sensitivity`, default `Gateway:Policy:DefaultSensitivity`, shipped as `Internal`). Each connection has a `MaxSensitivity`; a connection is skipped when the request is above it. Free tiers and the keyless endpoint are `Public` only, because they may log prompts or train on them; the subscription CLIs are `Internal`. Nothing accepts `Secret`.
 - **Secret scan.** A prompt that looks like it carries a credential (private key, `api_key=...`, cloud or GitHub tokens, JWTs) is raised to `Secret` whatever the caller declared, so no connection receives it and the run exits with `3`. The scan is pattern based and can miss things; it is a safety net, not a guarantee.
-- **Limits.** `MaxPromptChars` refuses oversized prompts (exit `3`). `DailyCalls` per connection (UTC day) protects free quotas; the counts are in `status`. A connection that is not listed is `Public` with no budget, and `validate` warns about it.
+- **Limits.** `MaxPromptChars` refuses oversized prompts (exit `3`). `DailyCalls` (UTC day) and `PerMinuteCalls` (rolling 60 seconds) per connection protect free quotas; the counts are in `status`. The shipped numbers come from what the providers reported for the test accounts (Groq 1,000 per day, Mistral 2 per minute on `ministral-3b-latest` and none on the larger models, OpenRouter 50 free requests per day) with a small margin; they change, so re-check them. A connection that is not listed is `Public` with no budget, and `validate` warns about it.
 - **Free models.** A step with `"Model": "auto:free"` asks the provider's `/models` list at run time and keeps only models whose prompt and completion price are both `0` (plus OpenRouter's own `openrouter/free` router), picks by `FreeModelPreference` and reuses the choice for `FreeModelCacheHours`. If no free model can be confirmed the step fails; it never falls back to a paid one.
 - **Audit.** The usage log records sensitivity, escalation and policy blocks, never prompts or answers.
 
@@ -62,3 +62,46 @@ State and the usage log live under `%LOCALAPPDATA%\AgentGateway` (`state.json`, 
 - OpenRouter chat calls returned HTTP 400 "Request path cannot be relayed" for every free model on the test account while `/models` worked; the cause is not known.
 - `codex-work`, `codex-agent` and `agy` were not logged in or permitted when this was written, so they are untested.
 - Circuit state is read and written without a lock; two gateway processes running at the same moment can overwrite each other's updates.
+
+## Running jobs in parallel
+
+`fanout` runs independent jobs at the same time in one process (shared state and limits, at most 4 at once):
+
+```powershell
+.\scripts\agent-gateway.ps1 fanout --jobs jobs.json [--max-parallel 3] [--sensitivity internal]
+```
+
+```json
+{ "maxParallel": 3, "jobs": [
+  { "id": "a", "combo": "codex-pool", "promptFile": "brief-a.md", "sensitivity": "internal" },
+  { "id": "b", "combo": "review",     "prompt": "…" }
+] }
+```
+
+- A job needs exactly one of `prompt` or `promptFile` (relative to the jobs file) and a unique `id`.
+- Policy still applies per job; the limit check and the call count happen together, so parallel jobs cannot both take the last allowed call.
+- A failing or blocked job does not stop the others. Exit 0 only when every job succeeded.
+- Only independent work belongs here. Jobs that depend on each other, or that edit the same files, must run in sequence.
+- Measured: 4 jobs (3 Codex accounts round-robin plus Pollinations) finished in 10.5 s.
+
+## Always-on server (for Claude and other agents)
+
+`serve` keeps the gateway running and exposes it over HTTP on `127.0.0.1` only (default port 8765). One process holds one state, so circuits, round-robin and limits are shared by every caller.
+
+```powershell
+.\scripts\Install-Autostart.ps1            # per-user scheduled task, starts at logon, hidden, no admin needed
+.\scripts\Install-Autostart.ps1 -Remove    # stop and remove
+.\scripts\Invoke-Gateway.ps1 -Path /status
+.\scripts\Invoke-Gateway.ps1 -Path /run -Body '{"combo":"codex-pool","prompt":"...","sensitivity":"internal"}'
+```
+
+| Endpoint | Purpose |
+|---|---|
+| `GET /health`, `GET /status` | liveness; open circuits and today's call counts |
+| `POST /run` | `{combo, prompt, system?, model?, maxTokens?, sensitivity?}`; 200 ok, 403 blocked by policy, 502 every step failed |
+| `POST /fanout` | same body as the jobs file; `promptFile` is refused over HTTP |
+
+- Every request needs `Authorization: Bearer <token>`. The token is random and lives in `%LOCALAPPDATA%\AgentGateway\token.txt` (or `AGENT_GATEWAY_TOKEN`). Do not paste it into prompts or logs.
+- Policy is the same as for the CLI. The server never listens on another address.
+- Do not run CLI commands that call providers (`run`, `fanout`) while the server is up if you need exact limits: they keep their own copy of the state file. Use `Invoke-Gateway.ps1` instead.
+- After changing code or `gateway.json`, restart: `Stop-ScheduledTask AgentGateway; Start-ScheduledTask AgentGateway`.

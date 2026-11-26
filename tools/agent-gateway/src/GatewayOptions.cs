@@ -73,6 +73,9 @@ public sealed class ConnectionPolicy
 
     /// <summary>Calls per UTC day across all combos; 0 = no limit. Protects free quotas.</summary>
     public int DailyCalls { get; set; }
+
+    /// <summary>Calls in any rolling 60 seconds; 0 = no limit. For providers that cap requests per minute.</summary>
+    public int PerMinuteCalls { get; set; }
 }
 
 public sealed class CliAliasOptions

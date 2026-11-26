@@ -134,6 +134,33 @@ public static class Commands
         return ExitCodeFor(result);
     }
 
+    /// <summary>Runs one request against a state the caller owns and saves. Used by the HTTP server.</summary>
+    public static async Task<RunResult> RunCoreAsync(
+        GatewayHost host,
+        string comboName,
+        AiTextRequest request,
+        Sensitivity declared,
+        GatewayState state,
+        CancellationToken ct
+    )
+    {
+        var options = host.Options.Policy;
+        var policy = PolicyGuard.Context(options, declared, request.Prompt);
+        if (PolicyGuard.PromptTooLong(request.Prompt, options) is { } tooLong)
+            return new RunResult(
+                false, comboName, policy.Effective, policy.EscalatedBySecretScan, true,
+                null, null, null, null, null,
+                new[] { new Attempt("-", "skipped", tooLong, 0) }, 0
+            );
+        var result = await host.Executor.RunAsync(
+            new RunInput(comboName, host.GetCombo(comboName), request, policy),
+            state,
+            ct
+        );
+        UsageLog.Append(host.UsagePath, result, DateTime.UtcNow);
+        return result;
+    }
+
     private static int ExitCodeFor(RunResult result) =>
         result.Ok ? ExitOk
         : result.PolicyBlocked ? ExitPolicyBlocked
