@@ -24,6 +24,13 @@
   "claudeHooks": [
     {
       "event": "PreToolUse",
+      "matcher": "PowerShell|Bash|Monitor|mcp__terminal__run_in_terminal|Read|Grep|Edit|Write|NotebookEdit",
+      "type": "command",
+      "shell": "powershell",
+      "command": "& \"$env:CLAUDE_PROJECT_DIR/ai/hooks/db-guard-hook.ps1\"; exit $LASTEXITCODE"
+    },
+    {
+      "event": "PreToolUse",
       "matcher": "PowerShell|Bash",
       "type": "command",
       "command": "exe=\"$LOCALAPPDATA/AiKit/bin/audit-client.exe\"; if [ -x \"$exe\" ]; then exec \"$exe\"; else exec powershell -NoProfile -File \"$CLAUDE_PROJECT_DIR/ai/hooks/shell-audit-hook.ps1\"; fi"

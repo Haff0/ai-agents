@@ -10,6 +10,7 @@ Giá trị riêng của workspace (tên dự án, các repo, thư mục tài li�
   - `workspace-conventions.md`: **luôn đọc.** Ngôn ngữ trả lời, commit/PR không attribution, Jira task, ghi lỗi agent, trỏ tới quy tắc git của repo gốc workspace.
   - `worktree.md`: luôn làm task trong git worktree riêng — vị trí, base branch của từng repo, tạo, kiểm tra, merge, dọn và gỡ mọi worktree sạch (không còn thay đổi chưa commit).
   - `voice.md`: đọc thành tiếng bằng giọng Andrew đa ngôn ngữ, chỉ khi người dùng yêu cầu.
+  - `database-access.md`: truy cập database chỉ đọc qua `tools/db/Invoke-DbQuery.ps1`, bộ lọc chặn đầu/chặn cuối; đọc trước mọi việc cần dữ liệu. `db-guard-policy.json`: mẫu lệnh mà `db-guard-hook.ps1` **chặn**.
   - `docs-reading.md`: đọc `<docs-dir>/` có chọn lọc. Được thực thi bằng `permissions.deny` trong `.claude/settings.json`; hook `doc-read-guard.ps1` là tùy chọn và chưa được đăng ký.
   - `agent-usage.md`: khi nào và cách giao việc cho AI khác qua `tools/ask-ai.ps1`. Chỉ dùng khi người dùng yêu cầu rõ.
   - `plan-groups.md`: xếp plan vào đúng nhóm tiến độ bằng `tools/plan-groups.py` sau khi làm plan.
@@ -19,7 +20,8 @@ Giá trị riêng của workspace (tên dự án, các repo, thư mục tài li�
   - `shell-policy.json`: mẫu lệnh nguy hiểm mà `shell-audit-hook.ps1` chỉ cảnh báo, không chặn.
   - `response-format.md`: định dạng câu trả lời trong chat (kết luận trước, chi tiết theo lớp, khi nào hỏi người dùng, khung ngắn cho việc theo plan/Jira task).
   - Gói tùy chọn `dotnet` (xem `kit.json`, mục `packs`): thêm rule và hook định dạng C# sau mỗi lần sửa; chỉ dùng khi dự án có C#.
-- `hooks/`: script chạy tự động (hiện chỉ Claude hỗ trợ hook). Ba hook đầu được đăng ký trong `.claude/settings.json`.
+- `hooks/`: script chạy tự động (hiện chỉ Claude hỗ trợ hook). `db-guard-hook.ps1`, `shell-audit-hook.ps1`, `sync-agents-hook.ps1` và hook C# được đăng ký trong `.claude/settings.json`.
+  - `db-guard-hook.ps1`: (PreToolUse, shell, `Read|Grep|Edit|Write`) chặn client/driver database, EF database update/drop và truy cập file connect; hỏi người dùng khi sửa file của bộ lọc. Rule: `rules/database-access.md`.
   - `shell-audit-hook.ps1`: (PreToolUse, `PowerShell|Bash`) ghi nhật ký mọi lệnh shell Claude chạy vào `%LOCALAPPDATA%\AiKit\audit\YYYY-MM-DD.jsonl` (ngoài repo, đã che bí mật, giữ vô thời hạn) và cảnh báo — không chặn — khi lệnh khớp mẫu trong `rules/shell-policy.json`. Plan 047.
   - `sync-agents-hook.ps1`: (PostToolUse, `Edit|Write`) sau khi sửa `agents/*.md` hoặc `agents/registry.json` thì chạy `tools/Sync-Agents.ps1`.
   - Hook định dạng C# của gói `dotnet`: (PostToolUse, `Edit|Write`) format file `.cs` sau mỗi lần sửa.
@@ -31,6 +33,7 @@ Giá trị riêng của workspace (tên dự án, các repo, thư mục tài li�
 - `tools/`: script tiện ích gọi theo yêu cầu, không tự chạy.
   - `Test-AiSetup.ps1`: **kiểm tra chung chỉ-đọc** (skill redirect + agent + portability). Chạy sau mọi thay đổi trong `ai/`; exit 1 khi có lỗi.
   - `Sync-Agents.ps1`: sinh agent cho từng công cụ từ `agents/*.md` (`-Check` chỉ báo lệch). `Sync-SkillRedirects.ps1`: sinh skill redirect.
+  - `db/Invoke-DbQuery.ps1`: lối duy nhất để AI truy vấn database (chỉ SELECT, luôn rollback); `db/create-readonly-login.sql` chỉ người dùng chạy; test ở `tools/tests/Test-DbReadOnly.ps1`.
   - `ask-ai.ps1`: lối gọi chéo duy nhất sang AI khác (xem `rules/agent-usage.md`); test ở `tools/tests/Test-AskAi.ps1`.
   - `plan-groups.py`: kiểm tra/chuyển plan sang đúng nhóm tiến độ (`--check`, `--apply`).
   - Tự động hóa task (đường dẫn lấy từ `project.json`, không ghi cứng): `New-TaskLog.ps1`, `Set-TaskStatus.ps1`, `Test-LogLinks.ps1` (log task); `New-TaskWorktree.ps1`, `Remove-TaskWorktree.ps1` (worktree; repo mặc định là `project`, base lấy từ `devBranch` trong file `reposFile`); `Publish-Docs.ps1` (commit và push tài liệu); `Get-PlanDigest.py`, `Check-PlanIndex.py`, `New-PlanOverview.ps1` (plan); `Add-Correction.ps1`, `Get-LessonCandidates.py` (bài học); `Get-DueCards.py` (ôn tập của skill `tutor`); `Measure-Complexity.py` (bước đầu của skill `complexity-triage`); `Invoke-AiWorker.ps1` (giao một việc cho AI khác trong worktree; lệnh build/test cho phép lấy từ `workerAllowedTools`), `Get-AiUsageReport.ps1`; `accounts/New-*Account.ps1` (thêm tài khoản phụ cho claude/codex/gemini); `lib/`, `templates/` là phần dùng chung. Danh sách đầy đủ: `tools/`.

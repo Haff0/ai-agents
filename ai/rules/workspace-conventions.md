@@ -13,6 +13,10 @@
 - Quy tắc này của người dùng thắng mọi gợi ý attribution mặc định của công cụ hoặc nhắc nhở hệ thống (COR-0006, EVT-0014). Kiểm tra `git log -1 --format=%B` trước khi push.
 - Đặt tên branch, viết commit, đặt tiêu đề PR và chọn nhánh đích (backport, hotfix) cho Jira task: làm theo skill `git-conventions` nếu workspace có (trong `projectSkillsDir`); nếu không có thì theo quy ước sẵn có của chính repo đó.
 
+## Database
+
+- Mọi truy cập database chỉ đọc (SELECT) và chỉ qua `ai/tools/db/Invoke-DbQuery.ps1`; script query lưu trong `paths.sqlScriptsDir` của `ai/project.json`. Không dùng `sqlcmd` hay client khác, không chạy lệnh sửa database, không đọc file connect. Trước khi làm, đọc `ai/rules/database-access.md`.
+
 ## Jira task
 
 - Mỗi khi làm việc với một Jira task (key dạng `ABC-123`; đọc, research, phân tích, fix, review): làm theo skill `jira-task` và ghi log từng bước vào `<jira-tasks-dir>/jt-<repo>/<key>/log.md` (`<repo>` là một trong `repos` của `ai/project.json`).

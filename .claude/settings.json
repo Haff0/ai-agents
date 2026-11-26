@@ -30,11 +30,30 @@
       "PowerShell(Get-Content *documentation/archive*)",
       "PowerShell(gc *documentation/archive*)",
       "PowerShell(cat *documentation/archive*)",
-      "PowerShell(type *documentation/archive*)"
+      "PowerShell(type *documentation/archive*)",
+      "Bash(sqlcmd *)",
+      "Bash(bcp *)",
+      "Bash(sqlpackage *)",
+      "Bash(dotnet ef database *)",
+      "PowerShell(sqlcmd *)",
+      "PowerShell(bcp *)",
+      "PowerShell(sqlpackage *)",
+      "PowerShell(Invoke-Sqlcmd *)",
+      "PowerShell(dotnet ef database *)"
     ]
   },
   "hooks": {
     "PreToolUse": [
+      {
+        "matcher": "PowerShell|Bash|Monitor|mcp__terminal__run_in_terminal|Read|Grep|Edit|Write|NotebookEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "shell": "powershell",
+            "command": "& \"$env:CLAUDE_PROJECT_DIR/ai/hooks/db-guard-hook.ps1\"; exit $LASTEXITCODE"
+          }
+        ]
+      },
       {
         "matcher": "PowerShell|Bash",
         "hooks": [

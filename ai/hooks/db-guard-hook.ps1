@@ -1,0 +1,159 @@
+# PreToolUse hook of the read-only database standard (ai/rules/database-access.md).
+# - shell tools: BLOCKS direct database clients/drivers, EF database update/drop and any access to the connect folder
+# - Read/Grep: BLOCKS the connect folder and files that hold a database password
+# - Edit/Write: BLOCKS the connect folder; ASKS the user before a guard file is changed
+# Exit 2 blocks the call. An internal failure also blocks shell and read tools (fail closed); file edits stay possible
+# so a broken guard can be repaired. Dot-source to get the functions (tests); run directly as a hook to process stdin.
+
+$script:ShellTools = @('Bash', 'PowerShell', 'Monitor', 'mcp__terminal__run_in_terminal')
+$script:ReadTools = @('Read', 'Grep')
+$script:WriteTools = @('Edit', 'Write', 'NotebookEdit')
+$script:Help = 'Database access is read-only: save the query under the scripts folder and run ai/tools/db/Invoke-DbQuery.ps1 -Env <env> -File <file.sql> (see ai/rules/database-access.md).'
+
+function Get-DbGuardConfig {
+    param([string]$Root = (Join-Path $PSScriptRoot '..\..'))
+    $rootPath = [IO.Path]::GetFullPath($Root)
+    $project = Get-Content -Raw -LiteralPath (Join-Path $rootPath 'ai\project.json') | ConvertFrom-Json
+    $policy = Get-Content -Raw -LiteralPath (Join-Path $rootPath 'ai\rules\db-guard-policy.json') | ConvertFrom-Json
+    $connect = ([string]$project.paths.dbConnectDir -replace '\\', '/').Trim('/')
+    if (-not $connect) { throw 'ai/project.json has no paths.dbConnectDir.' }
+    return @{ Root = ($rootPath -replace '\\', '/').TrimEnd('/'); Connect = $connect; Policy = $policy }
+}
+
+# Absolute path with forward slashes; Git Bash "/c/..." paths are mapped to "C:/...".
+function ConvertTo-FullPath {
+    param([string]$Path, [string]$BaseDir)
+    $p = $Path -replace '\\', '/'
+    if ($p -match '^/([A-Za-z])(/.*)?$') { $p = "$($Matches[1]):$(if ($Matches[2]) { $Matches[2] } else { '/' })" }
+    if (-not [IO.Path]::IsPathRooted($p)) { $p = "$(($BaseDir -replace '\\', '/').TrimEnd('/'))/$p" }
+    return ([IO.Path]::GetFullPath($p) -replace '\\', '/').TrimEnd('/')
+}
+
+function Test-PathWithin {
+    param([string]$Path, [string]$Dir)
+    return $Path.Equals($Dir, [StringComparison]::OrdinalIgnoreCase) -or $Path.StartsWith("$Dir/", [StringComparison]::OrdinalIgnoreCase)
+}
+
+function Test-ShellCall {
+    param([string]$Command, [string]$Cwd, $Config)
+    if ([string]::IsNullOrWhiteSpace($Command)) { return $null }
+    $text = $Command -replace '\\', '/' -replace '/{2,}', '/'
+    foreach ($rule in $Config.Policy.blockedCommands) {
+        if ($text -match "(?i)$($rule.regex)") { return @{ Decision = 'block'; Reason = "$($rule.id): $($rule.reason)" } }
+    }
+
+    # The connect folder, written as a full relative path, as "<parent>/<leaf>", or relative to a current folder near it.
+    $segments = $Config.Connect -split '/'
+    $tail = ($segments | Select-Object -Last 2) -join '/'
+    $leaf = $segments[-1]
+    $connectFull = "$($Config.Root)/$($Config.Connect)"
+    $mentions = $text -match ('(?i)' + [regex]::Escape($tail) + '(?![\w.-])')
+    # "cd <parent> && cat <leaf>/x": both folder names appear, even though the full path never does.
+    if ($segments.Count -gt 2) {
+        $word = { param($s) '(?i)(?<![\w.-])' + [regex]::Escape($s) + '(?![\w.-])' }
+        if ($text -match (& $word $segments[-2]) -and $text -match (& $word $leaf)) { $mentions = $true }
+    }
+    if ($Cwd) {
+        $here = ConvertTo-FullPath $Cwd $Config.Root
+        if (Test-PathWithin $here $connectFull) { $mentions = $true }
+        $inside = (Test-PathWithin $here "$($Config.Root)/$($segments[0])") -and $segments.Count -gt 1
+        if ($inside -and $text -match ('(?i)(?<![\w.-])' + [regex]::Escape($leaf) + '(?![\w.-])')) { $mentions = $true }
+    }
+    if ($mentions) { return @{ Decision = 'block'; Reason = 'connect-folder: the connect files hold passwords; only the runner reads them.' } }
+
+    $guard = '(?:ai/tools/db(?![\w-])|db-guard|database-access\.md|\.claude/settings)'
+    $writes = '\b(?:Set-Content|Add-Content|Clear-Content|Out-File|Remove-Item|Move-Item|Copy-Item|Rename-Item|New-Item|rm|mv|cp|tee|del)\b|\bsed\s+-i|WriteAll(?:Text|Lines|Bytes)'
+    if (($text -match "(?i)$guard" -and $text -match "(?i)$writes") -or $text -match "(?i)(?<![0-9&=-])>{1,2}\s*['""]?[^\s'""|;&]*$guard") {
+        return @{ Decision = 'ask'; Reason = 'This command looks like it changes the database guard.' }
+    }
+    return $null
+}
+
+# True when the file holds a database password (a :connect line with -P, or a connection string).
+function Test-SecretFile {
+    param([string]$Path)
+    if (-not (Test-Path -LiteralPath $Path -PathType Leaf)) { return $false }
+    if ((Get-Item -LiteralPath $Path).Length -gt 5MB) { return $false }
+    $content = [IO.File]::ReadAllText($Path)
+    return $content -match '(?im)^\s*:connect\b[^\r\n]*\s-P\s|\b(?:password|pwd)\s*=\s*[^;''"\s<>{}$*]{6,}'
+}
+
+function Test-FileCall {
+    param([string]$Tool, $ToolInput, [string]$Cwd, $Config)
+    $base = if ($Cwd) { $Cwd } else { $Config.Root }
+    $raw = @($ToolInput.file_path, $ToolInput.notebook_path, $ToolInput.path | Where-Object { $_ }) | Select-Object -First 1
+    if (-not $raw) { if ($Tool -ne 'Grep') { return $null }; $raw = $base }
+    $path = ConvertTo-FullPath $raw $base
+    $connectFull = "$($Config.Root)/$($Config.Connect)"
+    $sqlRoot = "$($Config.Root)/$(($Config.Connect -split '/')[0])"
+    $inConnect = Test-PathWithin $path $connectFull
+    $block = { param($why) @{ Decision = 'block'; Reason = $why } }
+
+    if ($Tool -eq 'Grep') {
+        if ($inConnect) { return (& $block 'connect-folder: searching the connect files would print passwords.') }
+        # A search that starts above the connect folder, but below the workspace root, reaches it.
+        if ((Test-PathWithin $path $sqlRoot) -and (Test-PathWithin $connectFull $path)) {
+            return (& $block "connect-folder: this search covers $($Config.Connect). Search a folder that does not contain it.")
+        }
+        # A glob can pull git-ignored folders into a search that starts higher up.
+        $named = @(($Config.Connect -split '/') | Select-Object -SkipLast 1 | ForEach-Object { [regex]::Escape($_) }) -join '|'
+        if ($named -and ([string]$ToolInput.glob) -match "(?i)(?<![\w.-])(?:$named)/") {
+            return (& $block 'connect-folder: this search glob can reach the connect files.')
+        }
+        if (Test-SecretFile $path) { return (& $block 'secret-file: this file holds a database password.') }
+        return $null
+    }
+    if ($Tool -eq 'Read') {
+        if ($inConnect -and [IO.Path]::GetExtension($path) -ne '.sql') { return (& $block 'connect-folder: connect files hold passwords; only the runner reads them.') }
+        if ((Test-PathWithin $path $sqlRoot) -and (Test-SecretFile $path)) { return (& $block 'secret-file: this file holds a database password.') }
+        return $null
+    }
+    if ($inConnect) { return (& $block 'connect-folder: connect files are managed by the user only.') }
+    if (Test-PathWithin $path $Config.Root) {
+        $relative = $path.Substring($Config.Root.Length).TrimStart('/')
+        # A worktree copy of the workspace is not the live guard, so only paths from the real root are protected.
+        foreach ($pattern in $Config.Policy.protectedFiles) {
+            if ($relative -match "(?i)$pattern") { return @{ Decision = 'ask'; Reason = "$relative is part of the database guard." } }
+        }
+    }
+    return $null
+}
+
+# Processes one hook payload. Returns @{ ExitCode; StdOut; StdErr }.
+function Invoke-DbGuard {
+    param([string]$RawJson, [string]$Root = (Join-Path $PSScriptRoot '..\..'))
+    $result = @{ ExitCode = 0; StdOut = ''; StdErr = '' }
+    $tool = ''
+    try {
+        $payload = $RawJson | ConvertFrom-Json
+        $tool = [string]$payload.tool_name
+        $config = Get-DbGuardConfig -Root $Root
+        $verdict = $null
+        if ($script:ShellTools -contains $tool) { $verdict = Test-ShellCall ([string]$payload.tool_input.command) ([string]$payload.cwd) $config }
+        elseif ($script:ReadTools -contains $tool -or $script:WriteTools -contains $tool) {
+            $verdict = Test-FileCall $tool $payload.tool_input ([string]$payload.cwd) $config
+        }
+        if (-not $verdict) { return $result }
+        if ($verdict.Decision -eq 'block') {
+            $result.ExitCode = 2
+            $result.StdErr = "[db-guard] BLOCKED - $($verdict.Reason) $script:Help"
+        }
+        else {
+            $result.StdOut = @{ hookSpecificOutput = @{ hookEventName = 'PreToolUse'; permissionDecision = 'ask'; permissionDecisionReason = "[db-guard] $($verdict.Reason)" } } |
+                ConvertTo-Json -Compress -Depth 4
+        }
+    }
+    catch {
+        $closed = $script:WriteTools -notcontains $tool
+        $result.ExitCode = if ($closed) { 2 } else { 1 }
+        $result.StdErr = "[db-guard] hook failed$(if ($closed) { ', call blocked' }): $($_.Exception.Message)"
+    }
+    return $result
+}
+
+if ($MyInvocation.InvocationName -ne '.') {
+    $r = Invoke-DbGuard -RawJson ([Console]::In.ReadToEnd())
+    if ($r.StdOut) { [Console]::Out.WriteLine($r.StdOut) }
+    if ($r.StdErr) { [Console]::Error.WriteLine($r.StdErr) }
+    exit $r.ExitCode
+}

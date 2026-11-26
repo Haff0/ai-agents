@@ -1,0 +1,40 @@
+{
+  "version": 1,
+  "description": "Block patterns of ai/hooks/db-guard-hook.ps1 (standard: ai/rules/database-access.md). Unlike shell-policy.json, a match BLOCKS the command. Regexes are .NET, case-insensitive, matched against the raw command with backslashes turned into slashes. The only allowed way to query is ai/tools/db/Invoke-DbQuery.ps1.",
+  "blockedCommands": [
+    {
+      "id": "db-client",
+      "regex": "\\b(?:sqlcmd|osql|isql|bcp|sqlpackage|usql|mssql-cli|mysql|psql|Invoke-Sqlcmd|Invoke-Dba[A-Za-z]+|Write-SqlTableData)\\b",
+      "reason": "Direct database client."
+    },
+    {
+      "id": "db-driver",
+      "regex": "(?:System|Microsoft)\\.Data\\.(?:SqlClient|Odbc|OleDb)|\\bSqlConnection(?:StringBuilder)?\\b|\\bADODB\\.|\\bpyodbc\\b|\\bpymssql\\b|\\bsqlalchemy\\b|require\\(\\s*['\"](?:mssql|tedious)['\"]",
+      "reason": "Database driver used from a shell command (to search code for these names, use the search tool, not the shell)."
+    },
+    {
+      "id": "ef-database",
+      "regex": "(?:\\bdotnet[ -]ef\\b|\\bef-fast(?:\\.ps1)?\\b)[^\\r\\n;|&]*\\bdatabase\\b[^\\r\\n;|&]*\\b(?:update|drop)\\b|\\b(?:Update|Drop)-Database\\b",
+      "reason": "Changes the database schema or data (EF database update/drop). The user runs this in their own terminal."
+    },
+    {
+      "id": "connect-secret",
+      "regex": "base-Connect-database|:connect\\s+\\S+\\s+-U\\b",
+      "reason": "Touches a connect file or a connect line with credentials."
+    },
+    {
+      "id": "runner-library",
+      "regex": "(?:^|[;&|({\\s'\"])\\.\\s+['\"]?\\S*ReadOnlyRunner\\.ps1|\\b(?:Invoke-ReadOnlyBatch|Read-DbConnectFile)\\b",
+      "reason": "Calls the internals of the runner and skips its filters; run Invoke-DbQuery.ps1 (tests: Test-DbReadOnly.ps1)."
+    }
+  ],
+  "protectedFiles": [
+    "^ai/tools/db/",
+    "^ai/tools/tests/Test-DbReadOnly\\.ps1$",
+    "^ai/hooks/db-guard-hook\\.ps1$",
+    "^ai/rules/db-guard-policy\\.json$",
+    "^ai/rules/database-access\\.md$",
+    "^ai/project\\.json$",
+    "^\\.claude/settings(?:\\.local)?\\.json$"
+  ]
+}
