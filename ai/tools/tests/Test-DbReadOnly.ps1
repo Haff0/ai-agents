@@ -164,5 +164,39 @@ Assert-Hook 'ask' 'Edit' @{ file_path = "$root/ai/tools/db/SqlReadOnlyGuard.ps1"
 Assert-Hook 'ask' 'Write' @{ file_path = '.claude/settings.json' }
 Assert-That ((Invoke-DbGuard -RawJson 'not json' -Root $root).ExitCode -eq 2) 'hook fails closed on bad input'
 
+# --- running script files ---
+$probeName = "_hooktest-$([guid]::NewGuid().ToString('N'))"
+$probe = "$($config.Scripts)/$probeName"
+$probeDir = Join-Path $root $probe
+$outside = (Join-Path ([IO.Path]::GetTempPath()) $probeName) -replace '\\', '/'
+New-Item -ItemType Directory -Force -Path $probeDir, $outside | Out-Null
+try {
+    Set-Content -LiteralPath "$probeDir/a.ps1" -Value '"hi"'
+    Set-Content -LiteralPath "$probeDir/q.sql" -Value 'SELECT 1'
+    Set-Content -LiteralPath "$outside/clean.ps1" -Value '"hi"'
+    Set-Content -LiteralPath "$outside/direct.ps1" -Value '$c = [System.Data.SqlClient.SqlConnection]::new()'
+    Set-Content -LiteralPath "$outside/client.sh" -Value 'sqlcmd -S x -Q "select 1"'
+    Set-Content -LiteralPath "$outside/lib.ps1" -Value '. ./ai/tools/db/ReadOnlyRunner.ps1'
+    Set-Content -LiteralPath "$outside/folder.py" -Value "open(r'$($connect -replace '/', '\')\x').read()"
+
+    foreach ($cmd in @(
+            "pwsh $probe/a.ps1", "& .\$($probe -replace '/', '\')\a.ps1", "cd $probe; ./a.ps1", "cd $probe && bash a.ps1",
+            "Start-Process $probe/q.sql", "Get-Content $probe/a.ps1 -Raw | iex", "cat $probe/a.ps1 | pwsh -", "pwsh $probe/not-yet.py",
+            "pwsh -File `"$outside/direct.ps1`"", "`$x = & '$outside/direct.ps1'", "bash $outside/client.sh", "bash < $outside/client.sh",
+            "pwsh $outside/lib.ps1", "python $outside/folder.py", "git status; pwsh $outside/direct.ps1")) {
+        Assert-Hook 'block' 'PowerShell' @{ command = $cmd }
+    }
+    Assert-Hook 'block' 'Bash' @{ command = './a.ps1' } $probeDir
+    Assert-Hook 'block' 'mcp__terminal__run_in_terminal' @{ command = "pwsh $outside/direct.ps1" }
+    foreach ($cmd in @(
+            "pwsh ai/tools/db/Invoke-DbQuery.ps1 -Env test -File $probe/q.sql",
+            "pwsh ai/tools/db/Invoke-DbQuery.ps1 -Env test ``\n -File $probe/q.sql".Replace('\n', "`n"),
+            "cat $probe/a.ps1", "Get-Content $probe/q.sql", "git add $outside/direct.ps1", "rg hi $outside/direct.ps1",
+            "pwsh $outside/clean.ps1", 'pwsh ai/tools/db/Update-DbConnectionList.ps1', 'pwsh ai/tools/tests/Test-DbReadOnly.ps1 -LocalDb')) {
+        Assert-Hook 'allow' 'PowerShell' @{ command = $cmd }
+    }
+}
+finally { Remove-Item -LiteralPath $probeDir, $outside -Recurse -Force }
+
 "db read-only tests: $script:Passed passed, $script:Failed failed"
 if ($script:Failed -gt 0) { exit 1 }

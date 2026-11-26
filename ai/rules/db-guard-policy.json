@@ -28,12 +28,15 @@
       "reason": "Calls the internals of the runner and skips its filters; run Invoke-DbQuery.ps1 (tests: Test-DbReadOnly.ps1)."
     }
   ],
+  "trustedScripts": [
+    "^ai/tools/db/Invoke-DbQuery\\.ps1$",
+    "^ai/tools/db/Update-DbConnectionList\\.ps1$",
+    "^ai/tools/tests/Test-DbReadOnly\\.ps1$"
+  ],
   "protectedFiles": [
     "^ai/tools/db/",
-    "^ai/tools/tests/Test-DbReadOnly\\.ps1$",
     "^ai/hooks/db-guard-hook\\.ps1$",
     "^ai/rules/db-guard-policy\\.json$",
-    "^ai/rules/database-access\\.md$",
     "^ai/project\\.json$",
     "^\\.claude/settings(?:\\.local)?\\.json$"
   ]

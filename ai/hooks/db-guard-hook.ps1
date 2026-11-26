@@ -1,5 +1,7 @@
 # PreToolUse hook of the read-only database standard (ai/rules/database-access.md).
 # - shell tools: BLOCKS direct database clients/drivers, EF database update/drop and any access to the connect folder
+# - shell tools: BLOCKS running any file of the scripts folder (only .sql, through the runner, which validates it) and
+#   running any other script whose content reaches the database by itself
 # - Read/Grep: BLOCKS every file in the connect folder, and other files that hold a database password
 # - Edit/Write: BLOCKS the connect folder; ASKS the user before a guard file is changed
 # Exit 2 blocks the call. An internal failure also blocks shell and read tools (fail closed); file edits stay possible
@@ -9,6 +11,9 @@ $script:ShellTools = @('Bash', 'PowerShell', 'Monitor', 'mcp__terminal__run_in_t
 $script:ReadTools = @('Read', 'Grep')
 $script:WriteTools = @('Edit', 'Write', 'NotebookEdit')
 $script:Help = 'Database access is read-only: save the query under the scripts folder and run ai/tools/db/Invoke-DbQuery.ps1 -Env <env> -File <file.sql> (see ai/rules/database-access.md).'
+$script:ScriptExtensions = 'ps1|psm1|bat|cmd|sh|bash|py|pyw|js|mjs|cjs|ts|csx|fsx|vbs|wsf|sql'
+# Command words that only read, write or manage a file. Any other command that names a script file counts as running it.
+$script:PassiveWords = '^(?:git|cat|type|gc|Get-Content|Get-Item|Get-ChildItem|gci|ls|dir|rg|grep|egrep|fgrep|findstr|sls|Select-String|head|tail|wc|diff|stat|Test-Path|Resolve-Path|Get-FileHash|code|cd|pushd|Set-Location|echo|printf|Write-Output|Write-Host|Set-Content|Add-Content|Clear-Content|Out-File|tee|rm|del|Remove-Item|cp|Copy-Item|mv|Move-Item|Rename-Item|mkdir|New-Item)$'
 
 function Get-DbGuardConfig {
     param([string]$Root = (Join-Path $PSScriptRoot '..\..'))
@@ -17,7 +22,9 @@ function Get-DbGuardConfig {
     $policy = Get-Content -Raw -LiteralPath (Join-Path $rootPath 'ai\rules\db-guard-policy.json') | ConvertFrom-Json
     $connect = ([string]$project.paths.dbConnectDir -replace '\\', '/').Trim('/')
     if (-not $connect) { throw 'ai/project.json has no paths.dbConnectDir.' }
-    return @{ Root = ($rootPath -replace '\\', '/').TrimEnd('/'); Connect = $connect; Policy = $policy }
+    $scripts = ([string]$project.paths.sqlScriptsDir -replace '\\', '/').Trim('/')
+    if (-not $scripts) { throw 'ai/project.json has no paths.sqlScriptsDir.' }
+    return @{ Root = ($rootPath -replace '\\', '/').TrimEnd('/'); Connect = $connect; Scripts = $scripts; Policy = $policy }
 }
 
 # Absolute path with forward slashes; Git Bash "/c/..." paths are mapped to "C:/...".
@@ -67,6 +74,59 @@ function Test-SweepingRead {
     return @($folders | Where-Object { & $covers $_ }).Count -gt 0
 }
 
+# Head filter for script files, applied when a command is about to run one.
+function Test-ScriptRun {
+    param([string]$Command, [string]$Cwd, $Config)
+    $joined = $Command -replace '(?:`|(?<=\s)\\)\r?\n', ' '
+    $text = $joined -replace '\\', '/' -replace '/{2,}', '/'
+    $base = if ($Cwd) { ConvertTo-FullPath $Cwd $Config.Root } else { $Config.Root }
+    # A relative script name may refer to the current folder, the workspace root or a folder the command moves into.
+    $moves = '(?i)(?<![\w.-])(?:cd|pushd|sl|Set-Location|Push-Location)\s+(?:-(?:Literal)?Path\s+)?["'']?([^\s"'';|&]+)'
+    $folders = @($base, $Config.Root) + @(foreach ($m in [regex]::Matches($text, $moves)) {
+            try { ConvertTo-FullPath $m.Groups[1].Value $base } catch { continue }
+        })
+    $piped = $text -match '(?i)\|\s*(?:bash|sh|zsh|cmd|pwsh|powershell|python3?|py|node)(?:\.exe)?(?![\w.-])|(?<![\w.-])(?:iex|Invoke-Expression)(?![\w.-])'
+    $ext = $script:ScriptExtensions
+    $patterns = @("[`"']([^`"'\r\n]+\.(?:$ext))[`"']", "([^\s`"'<>(){},=]+\.(?:$ext))(?![\w.-])")
+    $scriptsFull = "$($Config.Root)/$($Config.Scripts)"
+    $scriptsNamed = '(?i)(?<![\w.-])' + [regex]::Escape($Config.Scripts) + '/'
+    $block = { param($why) @{ Decision = 'block'; Reason = $why } }
+
+    foreach ($segment in ($text -split '&&|\|\||[;|\r\n]')) {
+        $word = if ($segment -match '^\s*(?:\$[\w:]+\s*=\s*)?[({\s]*([^\s(){}]+)') { $Matches[1] } else { '' }
+        if (-not $piped -and $word -match "(?i)$script:PassiveWords") { continue }
+        $viaRunner = $segment -match '(?i)(?<![\w.-])Invoke-DbQuery\.ps1(?![\w.-])'
+        $names = @(foreach ($p in $patterns) { foreach ($m in [regex]::Matches($segment, "(?i)$p")) { $m.Groups[1].Value } }) | Select-Object -Unique
+        foreach ($name in $names) {
+            $files = @(foreach ($folder in $folders) {
+                    try { $full = ConvertTo-FullPath $name $folder } catch { continue }
+                    if (Test-Path -LiteralPath $full -PathType Leaf) { $full }
+                }) | Select-Object -Unique
+            $isSql = $name -match '(?i)\.sql$'
+            if ($name -match $scriptsNamed -or @($files | Where-Object { Test-PathWithin $_ $scriptsFull }).Count -gt 0) {
+                if ($isSql -and $viaRunner) { continue }
+                return (& $block "scripts-folder: '$name' is never run directly. Only .sql files run, through the runner, which validates them first.")
+            }
+            if ($isSql) { continue }
+            foreach ($file in $files) {
+                $relative = if (Test-PathWithin $file $Config.Root) { $file.Substring($Config.Root.Length).TrimStart('/') } else { $file }
+                if (@($Config.Policy.trustedScripts | Where-Object { $relative -match "(?i)$_" }).Count -gt 0) { continue }
+                if ((Get-Item -LiteralPath $file).Length -gt 5MB) { return (& $block "script-content: '$name' is too large to check.") }
+                $content = [IO.File]::ReadAllText($file) -replace '\\', '/' -replace '/{2,}', '/'
+                foreach ($rule in $Config.Policy.blockedCommands) {
+                    if ($content -match "(?i)$($rule.regex)") {
+                        return (& $block "script-content: '$name' reaches the database without the filter ($($rule.id)). Put the query in a .sql file.")
+                    }
+                }
+                if ($content -match ('(?i)' + [regex]::Escape($Config.Connect) + '(?![\w.-])')) {
+                    return (& $block "script-content: '$name' uses the connect folder.")
+                }
+            }
+        }
+    }
+    return $null
+}
+
 function Test-ShellCall {
     param([string]$Command, [string]$Cwd, $Config)
     if ([string]::IsNullOrWhiteSpace($Command)) { return $null }
@@ -96,6 +156,8 @@ function Test-ShellCall {
     if (Test-SweepingRead $text $Cwd $Config) {
         return @{ Decision = 'block'; Reason = 'connect-folder: this recursive or wildcard read would reach the connect files. Name a folder that does not contain them, or use the search tool.' }
     }
+    $run = Test-ScriptRun $Command $Cwd $Config
+    if ($run) { return $run }
 
     $guard = '(?:ai/tools/db(?![\w-])|db-guard|database-access\.md|\.claude/settings)'
     $writes = '\b(?:Set-Content|Add-Content|Clear-Content|Out-File|Remove-Item|Move-Item|Copy-Item|Rename-Item|New-Item|rm|mv|cp|tee|del)\b|\bsed\s+-i|WriteAll(?:Text|Lines|Bytes)'

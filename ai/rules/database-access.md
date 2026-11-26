@@ -6,6 +6,7 @@
 
 - AI **chỉ được SELECT**. Không bao giờ ghi, sửa, xóa dữ liệu hay schema, kể cả trên DB test, kể cả khi được "dọn dẹp".
 - **Chỉ một cửa**: `ai/tools/db/Invoke-DbQuery.ps1`. Không dùng `sqlcmd`, `Invoke-Sqlcmd`, `bcp`, `sqlpackage`, driver (`SqlConnection`, `pyodbc`...), SSMS tự động hay MCP database khác.
+- **Mọi script phải đi qua bộ lọc validate; không chạy trực tiếp script đã tạo.** `<sql-scripts-dir>` chỉ chạy được file `.sql`, và chỉ qua runner. Không viết script (`.ps1`, `.py`, `.sh`, `.js`...) tự kết nối database rồi chạy, dù đặt ở đâu. Hook xét câu lệnh **và nội dung script** ngay trước khi chạy.
 - Không chạy `dotnet ef database update` / `drop`, `Update-Database`, `Drop-Database`. Khi cần thay đổi DB: viết đề xuất và nhờ người dùng tự chạy.
 - **Không được đọc nội dung bất kỳ file nào trong `<db-connect-dir>`** (kể cả file `.sql`): không mở, in, tìm kiếm, chép, sửa. File connect chỉ được runner dùng để kết nối ngay trước khi chạy script; AI chỉ truyền tên môi trường qua `-Env`.
 - Muốn biết có những connection nào: đọc file `paths.dbConnectionsDoc` trong `ai/project.json` (sinh từ tên file). Thiếu hoặc cũ thì chạy `pwsh ai/tools/db/Update-DbConnectionList.ps1`, không mở thư mục connect để xem.
