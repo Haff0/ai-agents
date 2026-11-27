@@ -31,7 +31,7 @@ Gateway là một dịch vụ chạy nền (tác vụ `AgentGateway`, `127.0.0.1
 2. **Mức dữ liệu theo thật, không hạ để lọt:** code, ticket và nội dung repo là `Internal`, chỉ tới `codex*`, `agy`, `claude-cli`. Tầng miễn phí (Mistral, Groq, OpenRouter, NVIDIA, Pollinations) chỉ nhận `Public`: câu hỏi chung, tài liệu công khai. Prompt có bí mật bị gateway chặn hẳn (khác `ask-ai.ps1` chỉ che bằng `[REDACTED]`).
 3. **Brief tự đủ:** codex trong gateway không đọc được file repo. Nhúng đoạn code hoặc diff cần xem vào prompt (tối đa `MaxPromptChars` = 20000), nêu tiêu chí chấm như mục "Cách giao".
 4. **Ghi log task** mỗi lần gọi: combo, `connection` đã phục vụ, kết quả có dùng được không (không có `AI_CALLER` trong nhật ký gateway).
-5. **Chưa có** (kế hoạch 080 ở `ai-project/docs/plan-080-agent-throughput.md`, Phase 1): gateway chưa nhận `AI_CALL_DEPTH`/`AI_CALLER` và chưa ghi chung nhật ký với `ask-ai.ps1`. Đến lúc đó, quy tắc 1 là biện pháp thay thế.
+5. **Độ sâu và nhật ký (plan 080, Phase 1):** `Invoke-Gateway.ps1` gửi `AI_CALLER` và `AI_CALL_DEPTH`; máy chủ từ chối `/run` và `/fanout` khi độ sâu từ 1 trở lên, và mỗi lời gọi ghi một bản `cross-ai-call` vào nhật ký chung với `ask-ai.ps1`. Đây là rào chống vòng lặp, không phải xác thực: một bên tự gọi HTTP không qua script thì không bị chặn, nên quy tắc 1 vẫn là quy tắc chính. Cần khởi động lại tác vụ `AgentGateway` sau khi cập nhật bản build.
 6. Tài khoản codex khai báo ở `registry.local.json`; `gateway.json` (`CliAliases`, `Model`) phải khớp. Lệch tên model giữa hai nơi thì sửa, không để mỗi nơi một kiểu.
 ## Trạng thái hiện tại
 

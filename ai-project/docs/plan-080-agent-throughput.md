@@ -38,7 +38,7 @@ Thứ tự: 0 và 1, rồi 2, rồi 3 và 4, cuối cùng 5. Phase 5 có thể c
 ## Tiêu chí hoàn thành
 
 - [x] Phase 0: tài liệu thống nhất (ghi ở nhật ký thay đổi).
-- [ ] Gateway từ chối lời gọi lồng nhau và ghi người gọi (Phase 1).
+- [x] Gateway từ chối lời gọi lồng nhau và ghi người gọi (Phase 1, làm 2026-11-27; test `tools/agent-gateway/tests/Test-GatewayCallGuard.ps1` 10/10; bản chạy nền ở cổng 8765 vẫn là bản cũ cho đến khi build lại và khởi động lại tác vụ).
 - [ ] Chạy được 3 worker song song, mỗi worker một worktree, kết quả trong một lệnh (Phase 2).
 - [ ] Có một lệnh in route theo độ khó và mức dữ liệu (Phase 3).
 - [ ] Một lệnh cho thấy lượt gọi và lỗi hạn mức mọi tài khoản (Phase 4).
@@ -66,3 +66,4 @@ Thứ tự: 0 và 1, rồi 2, rồi 3 và 4, cuối cùng 5. Phase 5 có thể c
 ## Nhật ký thay đổi
 
 - 2026-11-27: viết plan sau khi đánh giá luồng agent; Phase 0 làm cùng lúc (docs, `work-split.md`, model `gpt-6-luna`).
+- 2026-11-27: Phase 1. `CallGuard.cs`, `X-Ai-*` trong `Server.cs`, `caller` trong `UsageLog`, bản ghi audit trong `Invoke-Gateway.ps1`; sửa lỗ hổng lời gọi bị chặn vì prompt quá dài không được ghi log. Bản ghi audit ghi trước khi in kết quả để cắt pipeline không làm mất nó.
