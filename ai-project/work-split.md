@@ -23,6 +23,8 @@ The orchestrator (the interactive `claude` session) only dispatches, reads `diff
 
 > [!warning] Chưa kiểm chứng
 > **Chưa kiểm:** Codex chưa từng viết các phase nặng (056 Phases 0-3, 073 Phases 0-2); lần chạy thử 2026-11-15 chỉ là một việc nhỏ. **Suy luận:** các phase nền tảng có rủi ro cao nhất, nên chạy thử một phase (pilot, plan 080 Phase 5) và đọc diff kỹ trước khi mở sóng 2.
+>
+> **Đã kiểm (pilot 2026-11-27, plan 080 Phase 5):** một việc T2 nhỏ (một file test 113 dòng, brief tự đủ) cho `codex-agent` qua `Invoke-AiWorkerBatch.ps1`: 150 giây, 8/10 kiểm tra qua ở lần đầu; hai lỗi nằm trong test do đối số theo vị trí. Codex không tự chạy được test (sandbox chặn tạo repo git phụ) nên phải để orchestrator chạy. `agy` review chỉ-đọc tìm đủ 5 lỗi (kể cả hai lỗi trên) nhưng mất 5 phút 21 giây và lần đầu thất bại vì cố chạy lệnh shell. Một vòng sửa nhỏ rồi 10/10. Chưa kiểm: phase nặng, việc sửa file có sẵn, việc nhiều file, token.
 
 ## Waves (each wave starts when the previous one is merged, built and tested)
 

@@ -42,7 +42,7 @@ Thứ tự: 0 và 1, rồi 2, rồi 3 và 4, cuối cùng 5. Phase 5 có thể c
 - [x] Chạy được 3 worker song song, mỗi worker một worktree, kết quả trong một lệnh (Phase 2, 2026-11-27: `-DryRun` 3 việc ok; chạy thật 2 worker codex song song 38 giây, mỗi việc 30–37 giây, `-Commit` tạo đúng một commit một file mỗi worktree).
 - [x] Có một lệnh in route theo độ khó và mức dữ liệu (Phase 3, 2026-11-27: `ai/tools/Get-AgentRoute.ps1`, 11 kiểm tra tự động ở `ai/tools/tests/Test-AgentRoute.ps1` đều qua).
 - [x] Một lệnh cho thấy lượt gọi và lỗi hạn mức mọi tài khoản (Phase 4, 2026-11-27: `Get-AiUsageReport.ps1` gộp ba đường; `ai/tools/tests/Test-AiUsageReport.ps1` 7/7; chạy thật 1 `/run`, 1 `/fanout` hai việc và 1 lần bị chặn qua gateway tạm).
-- [ ] Một phase thật đã chạy qua đường mới, có số đo (Phase 5).
+- [x] Một việc thật đã chạy qua đường mới, có số đo (Phase 5, 2026-11-27; việc nhỏ, chưa phải một phase nặng của plan 056/073; số đo ở nhật ký dưới).
 - [ ] Không còn hai nơi khai báo tài khoản hoặc model lệch nhau.
 
 ## Rủi ro
@@ -66,6 +66,12 @@ Thứ tự: 0 và 1, rồi 2, rồi 3 và 4, cuối cùng 5. Phase 5 có thể c
 ## Nhật ký thay đổi
 
 - 2026-11-27: viết plan sau khi đánh giá luồng agent; Phase 0 làm cùng lúc (docs, `work-split.md`, model `gpt-6-luna`).
+- 2026-11-27: Phase 5 (thí điểm). Việc: viết `ai/tools/tests/Test-AiWorkerBatch.ps1`, test còn thiếu của `Invoke-AiWorkerBatch.ps1` (kiểm thật, không phải việc dựng sẵn). Plan 056 thuộc repo dự án không có ở máy này nên không chọn được.
+  - Viết: `codex-agent` (T2) qua batch, `-Commit`: 150 giây, 1 file mới 113 dòng, brief 2456 ký tự, thoát 0. Worker không báo token.
+  - Kiểm: codex tự báo không chạy được test (sandbox chặn `git clone` phụ). Orchestrator chạy: 8/10. Hai lỗi do hàm `Job` nhận đối số theo vị trí nên `commitMessage` rơi vào `promptFile`; script được test không có lỗi.
+  - Review: `agy` qua `ask-ai.ps1 -WorkDir`. Lần 1 thất bại 47 giây `empty-answer` (agy cố chạy lệnh shell, chế độ không tương tác từ chối); lần 2 sau khi dặn "chỉ dùng công cụ đọc file": 321 giây, 5 lỗi, tất cả đúng (gồm hai lỗi trên, `$args` bị ghi đè, môi trường không được khôi phục, thiếu `--force` khi dọn). Không có báo động giả.
+  - Sửa: 1 vòng, 5 chỗ nhỏ do Claude áp dụng; sau đó 10/10, không để lại nhánh hay thư mục tạm.
+  - Kết luận: đường mới chạy được từ đầu đến cuối với việc T2 một file. Giá trị chính là review chéo (tìm đúng lỗi mà người viết bỏ sót), không phải tốc độ: tổng gần 9 phút cho một file nhỏ. Chưa có bằng chứng cho phase nặng; `work-split.md` giữ cảnh báo, sóng 2 chỉ nên mở cho việc T1/T2 có brief tự đủ, và orchestrator phải chạy test.
 - 2026-11-27: Phase 4. Mở rộng `Get-AiUsageReport.ps1` thay vì viết `Get-AgentUsage.ps1` mới (đã có sẵn, chỉ thiếu hai đường). `Invoke-AiWorker.ps1` ghi bản ghi `via=worker`; `Invoke-Gateway.ps1` ghi một bản mỗi lần thử nhà cung cấp. Chạy thật tìm ra hai lỗi của tôi, đã sửa: biến `$body` che tham số `$Body` (độ dài prompt luôn 0), và phản hồi `/fanout` dùng khóa `results` chứ không phải `jobs`. Giới hạn: worker và tài khoản codex ngoài `codex` chưa báo token; bản ghi không có số hạn mức còn lại, chỉ có lỗi đã xảy ra.
 - 2026-11-27: Phase 3. `Get-AgentRoute.ps1` + mục "Chọn đường theo độ khó và mức dữ liệu" trong `agent-usage.md`; overlay mẫu thêm route `implement` và `agy` vào `review` (overlay máy này cũng đã sửa, file không được git theo dõi). Test tự động: `ai/tools/tests/Test-AgentRoute.ps1` (registry và gateway giả, 11/11).
 - 2026-11-27: Phase 2. Thêm `ai/tools/Invoke-AiWorkerBatch.ps1`. Kiểm: đầu vào xấu bị từ chối trước khi chạy (5 việc, trùng worktree, trùng id, độ sâu 1, không đúng dạng worktree). Hai lỗi tự tìm ra khi chạy thật và đã sửa: biến `$commit` ghi đè công tắc `-Commit`; `diffStat` của worker không thấy file mới nên báo cáo có thêm `changed`. Chưa kiểm: chạy với tài khoản `codex-work`/`codex-agent` (máy không có `registry.local.json` trong worktree này), worker `claude`, và việc nhiều worker sửa chồng file.

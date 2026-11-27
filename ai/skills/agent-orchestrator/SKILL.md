@@ -66,6 +66,8 @@ Rules: one narrow task per brief; no secrets; say what NOT to do as clearly as w
 - Run each worker in its own worktree; the script prints one JSON object (`ok`, `target`, `exitCode`, `durationMs`, `lastMessageFile`, `diffStat`).
 - A run can take many minutes: run it in the background and do something useful, do not poll. Use `-DryRun` first when a command line is new to you.
 - A non-zero exit, a timeout or an empty diff is a result, not something to retry blindly: read `lastMessageFile`, then decide.
+- A Codex worker usually cannot run the tests it wrote (its sandbox blocks `git clone` and `git worktree add`, and it cannot commit): run them yourself after the worker ends, and expect to commit for it (`Invoke-AiWorkerBatch.ps1 -Commit`).
+- `agy` as a reviewer through `ask-ai.ps1 -WorkDir <worktree>`: say in the brief "use only your file-reading tool, no shell commands". Without it a call failed with `empty-answer` after 47 s (the headless mode denies shell commands); with it a one-file review took 5 minutes, so give `-TimeoutSec 600` and run it in the background (plan 080 pilot, 2026-11-27).
 
 ## 5. Check it yourself (never trust the reply)
 
