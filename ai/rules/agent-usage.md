@@ -16,7 +16,7 @@ Mọi skill và rule khác chỉ trỏ về đây, không tự nêu lại chính
 | Review độc lập diff chưa commit | agent `change-reviewer` (T2, chỉ đọc) | cùng nhà cung cấp với AI chính |
 | Review bằng model khác họ | agent `codex-reviewer`, hoặc `ask-ai.ps1 -Target <ai>` | chỉ target `verified: true` |
 | Đọc file rất lớn | agent `agy-reader` | prompt phải bảo agy dùng công cụ xem file, không dùng shell |
-| Nhiều câu hỏi hoặc review chỉ-đọc độc lập cùng lúc | gateway `fanout` (`tools/agent-gateway/scripts/Invoke-Gateway.ps1`) | xoay tài khoản codex, chỉ nhận chữ; mục "Gateway" dưới đây |
+| Nhiều câu hỏi hoặc review chỉ-đọc độc lập cùng lúc | gateway `fanout` (`ai/tools/agent-gateway/scripts/Invoke-Gateway.ps1`) | xoay tài khoản codex, chỉ nhận chữ; mục "Gateway" dưới đây |
 | Giao một việc viết code cho AI khác | skill `agent-orchestrator` (`Invoke-AiWorker.ps1`) | mỗi worker một worktree |
 | Giao 2 đến 4 việc viết code độc lập cùng lúc | `Invoke-AiWorkerBatch.ps1 -JobsFile jobs.json [-Commit]` | tối đa 4 việc, mỗi việc một worktree riêng; `-Commit` commit hộ vì codex không commit được trong sandbox; không push |
 | Phối hợp nhiều workstream qua file | skill `engineering-director` | không tạo agent |
@@ -38,9 +38,9 @@ Mọi skill và rule khác chỉ trỏ về đây, không tự nêu lại chính
 | Bất kỳ việc nào | secret | phiên tương tác | không giao cho ai |
 
 Combo gateway hợp lệ cho một mức dữ liệu là combo mà **mọi bước** có `MaxSensitivity` từ mức đó trở lên trong cấu hình gateway. Tầng miễn phí chỉ nhận `public`; code và ticket là `internal`.
-## Gateway (`tools/agent-gateway`)
+## Gateway (`ai/tools/agent-gateway`)
 
-Gateway là một dịch vụ chạy nền (tác vụ `AgentGateway`, `127.0.0.1:8765`, cần token) để gửi nhiều việc **chỉ có chữ vào, chữ ra** tới nhiều AI cùng lúc: các tài khoản codex, `agy`, `claude-cli` và vài nhà cung cấp miễn phí. Nó không sửa file (codex chạy `--sandbox read-only`) nên không thay `Invoke-AiWorker.ps1`. Gọi bằng `Invoke-Gateway.ps1 -Path /run` hoặc `/fanout`; không chạy `agent-gateway.ps1 run|fanout` khi server đang chạy (hai bản trạng thái). Chi tiết: `tools/agent-gateway/README.md`.
+Gateway là một dịch vụ chạy nền (tác vụ `AgentGateway`, `127.0.0.1:8765`, cần token) để gửi nhiều việc **chỉ có chữ vào, chữ ra** tới nhiều AI cùng lúc: các tài khoản codex, `agy`, `claude-cli` và vài nhà cung cấp miễn phí. Nó không sửa file (codex chạy `--sandbox read-only`) nên không thay `Invoke-AiWorker.ps1`. Gọi bằng `Invoke-Gateway.ps1 -Path /run` hoặc `/fanout`; không chạy `agent-gateway.ps1 run|fanout` khi server đang chạy (hai bản trạng thái). Chi tiết: `ai/tools/agent-gateway/README.md`.
 
 1. **Quyền gọi như mọi lời gọi chéo:** chỉ khi người dùng yêu cầu rõ hoặc đã cho phép thường trực (mục "Quyền gọi"). Chỉ phiên chính (orchestrator) gọi gateway; worker, agent con và AI được gọi không gọi gateway.
 2. **Mức dữ liệu theo thật, không hạ để lọt:** code, ticket và nội dung repo là `Internal`, chỉ tới `codex*`, `agy`, `claude-cli`. Tầng miễn phí (Mistral, Groq, OpenRouter, NVIDIA, Pollinations) chỉ nhận `Public`: câu hỏi chung, tài liệu công khai. Prompt có bí mật bị gateway chặn hẳn (khác `ask-ai.ps1` chỉ che bằng `[REDACTED]`).

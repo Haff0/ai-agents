@@ -18,9 +18,9 @@ Not built: an HTTP `/v1` endpoint, translation between API formats, OAuth, a das
 ## Setup
 
 ```powershell
-Copy-Item tools/agent-gateway/gateway.example.json tools/agent-gateway/gateway.json
-Copy-Item tools/agent-gateway/.env.example tools/agent-gateway/.env   # fill in the keys you have
-pwsh tools/agent-gateway/scripts/agent-gateway.ps1 validate
+Copy-Item ai/tools/agent-gateway/gateway.example.json ai/tools/agent-gateway/gateway.json
+Copy-Item ai/tools/agent-gateway/.env.example ai/tools/agent-gateway/.env   # fill in the keys you have
+pwsh ai/tools/agent-gateway/scripts/agent-gateway.ps1 validate
 ```
 
 `scripts/agent-gateway.ps1` is the entry point. On first use it clones ConnectAI at the commit in `connectai.lock` (`Get-ConnectAI.ps1`) and builds the project; it rebuilds when a source file is newer than the output. It loads `.env` into its own process only, so no new terminal is needed, and variables already set in the environment win over the file. `gateway.json` and `.env` are git-ignored. Keys never go in `gateway.json`.
@@ -28,11 +28,11 @@ pwsh tools/agent-gateway/scripts/agent-gateway.ps1 validate
 ## Commands
 
 ```powershell
-pwsh tools/agent-gateway/scripts/agent-gateway.ps1 run --combo review --prompt "Review this diff: ..."
-Get-Content brief.md | pwsh tools/agent-gateway/scripts/agent-gateway.ps1 run --combo free-pool --prompt -
-pwsh tools/agent-gateway/scripts/agent-gateway.ps1 route --combo review      # order and health, no provider is called
-pwsh tools/agent-gateway/scripts/agent-gateway.ps1 status                    # open circuits
-pwsh tools/agent-gateway/scripts/agent-gateway.ps1 validate                  # connections and combos
+pwsh ai/tools/agent-gateway/scripts/agent-gateway.ps1 run --combo review --prompt "Review this diff: ..."
+Get-Content brief.md | pwsh ai/tools/agent-gateway/scripts/agent-gateway.ps1 run --combo free-pool --prompt -
+pwsh ai/tools/agent-gateway/scripts/agent-gateway.ps1 route --combo review      # order and health, no provider is called
+pwsh ai/tools/agent-gateway/scripts/agent-gateway.ps1 status                    # open circuits
+pwsh ai/tools/agent-gateway/scripts/agent-gateway.ps1 validate                  # connections and combos
 ```
 
 Pass long or `--`-leading prompts with `--prompt-file` or stdin (`--prompt -`). Output is one JSON document. Exit codes: `0` ok, `1` every step failed, `2` bad config or arguments, `3` blocked by policy (nothing was sent).
@@ -103,6 +103,6 @@ State and the usage log live under `%LOCALAPPDATA%\AgentGateway` (`state.json`, 
 
 - Every request needs `Authorization: Bearer <token>`. The token is random and lives in `%LOCALAPPDATA%\AgentGateway\token.txt` (or `AGENT_GATEWAY_TOKEN`). Do not paste it into prompts or logs.
 - Policy is the same as for the CLI. The server never listens on another address.
-- Caller and depth (plan 080): `Invoke-Gateway.ps1` sends `AI_CALLER` and `AI_CALL_DEPTH` as `X-Ai-Caller` and `X-Ai-Depth`. `POST /run` and `POST /fanout` answer 403 `depth-exceeded` when the depth is 1 or more or is not a non-negative whole number (an AI that was itself called must not call another AI). A missing depth means 0, so a caller that skips the script is not stopped; the rule is a guard against loops, not authentication. `usage.jsonl` records `caller` for every run, and a refused call is logged with `refused` instead of a result. The script also writes `cross-ai-call` records (prompt length and hash, never the text) to the shell audit log that `ask-ai.ps1` uses: one per provider attempt that started (ok, or failed with a reason such as `QuotaExhausted (HTTP 429)`), or one with `launched=false` when no provider was reached. `pwsh ai/tools/Get-AiUsageReport.ps1` shows calls, failures and last success per account and lane. Test: `pwsh tools/agent-gateway/tests/Test-GatewayCallGuard.ps1` (starts its own server on a spare port).
+- Caller and depth (plan 080): `Invoke-Gateway.ps1` sends `AI_CALLER` and `AI_CALL_DEPTH` as `X-Ai-Caller` and `X-Ai-Depth`. `POST /run` and `POST /fanout` answer 403 `depth-exceeded` when the depth is 1 or more or is not a non-negative whole number (an AI that was itself called must not call another AI). A missing depth means 0, so a caller that skips the script is not stopped; the rule is a guard against loops, not authentication. `usage.jsonl` records `caller` for every run, and a refused call is logged with `refused` instead of a result. The script also writes `cross-ai-call` records (prompt length and hash, never the text) to the shell audit log that `ask-ai.ps1` uses: one per provider attempt that started (ok, or failed with a reason such as `QuotaExhausted (HTTP 429)`), or one with `launched=false` when no provider was reached. `pwsh ai/tools/Get-AiUsageReport.ps1` shows calls, failures and last success per account and lane. Test: `pwsh ai/tools/agent-gateway/tests/Test-GatewayCallGuard.ps1` (starts its own server on a spare port).
 - Do not run CLI commands that call providers (`run`, `fanout`) while the server is up if you need exact limits: they keep their own copy of the state file. Use `Invoke-Gateway.ps1` instead.
 - After changing code or `gateway.json`, restart: `Stop-ScheduledTask AgentGateway; Start-ScheduledTask AgentGateway`.

@@ -12,7 +12,7 @@
 # Targets come from `routes.<kind>` in ai/agents/registry.local.json (this machine's overlay). A target that is neither
 # in ai/agents/registry.json nor in the overlay is reported in `warnings` and dropped. `gatewayCombos` lists the combos
 # whose EVERY step may see data of this sensitivity (Policy.Connections.<name>.MaxSensitivity of the gateway config,
-# tools/agent-gateway/gateway.json, else gateway.example.json). Free providers accept only Public data.
+# ai/tools/agent-gateway/gateway.json, else gateway.example.json). Free providers accept only Public data.
 [CmdletBinding()]
 param(
     [Parameter(Mandatory)][ValidateSet('implement', 'review', 'read-large', 'deep')][string]$Kind,
@@ -27,7 +27,7 @@ $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 if (-not $RegistryPath) { $RegistryPath = Join-Path $repoRoot 'ai\agents\registry.json' }
 if (-not $LocalRegistryPath) { $LocalRegistryPath = Join-Path $repoRoot 'ai\agents\registry.local.json' }
 if (-not $GatewayConfig) {
-    $dir = Join-Path $repoRoot 'tools\agent-gateway'
+    $dir = Join-Path $PSScriptRoot 'agent-gateway'
     $GatewayConfig = @('gateway.json', 'gateway.example.json' | ForEach-Object { Join-Path $dir $_ } | Where-Object { Test-Path -LiteralPath $_ }) | Select-Object -First 1
 }
 $rank = @{ public = 0; internal = 1; secret = 2 }

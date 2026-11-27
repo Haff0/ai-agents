@@ -15,6 +15,9 @@
       "ai/hooks/csharpier-hook.ps1",
       "ai/tools/Format-ChangedCSharp.ps1"
     ],
+    "gateway": [
+      "ai/tools/agent-gateway"
+    ],
     "personal": [
       "ai/skills/tutor",
       "ai/skills/read-aloud",

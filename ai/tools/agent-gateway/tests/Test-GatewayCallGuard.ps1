@@ -1,7 +1,7 @@
 # Integration test of the caller and depth guard (plan 080 Phase 1). Starts its own gateway server on a spare port with
 # a throw-away state file, usage log and token, and sends only requests that never reach a provider (refusals and a
 # too-long prompt). Run only when asked (ai/rules/build-test.md); needs the project built in Release.
-#   pwsh -NoProfile -File tools/agent-gateway/tests/Test-GatewayCallGuard.ps1
+#   pwsh -NoProfile -File ai/tools/agent-gateway/tests/Test-GatewayCallGuard.ps1
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 $dll = Join-Path $root 'bin/Release/net10.0/agent-gateway.dll'
