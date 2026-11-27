@@ -18,13 +18,13 @@
         "--approve-for-me",
         "--add-dir"
       ],
-      "tiers": { "T1": null, "T2": "gpt-5.6-luna", "T3": null, "T4": null },
+      "tiers": { "T1": null, "T2": "gpt-6-luna", "T3": null, "T4": null },
       "strengths": ["independent code review by a different model family", "second opinion on a diff"],
       "costTier": "unknown",
       "verified": true,
       "helpChecked": "codex-cli 0.170.0, 2026-11-19",
       "evidence": "ai/agents/evidence/2026-11-19-codex-claude.md",
-      "notes": "Exercised 2026-11-19: exec, --sandbox read-only (blocked a file write) and --output-last-message work; runs only inside a Git checkout. forbiddenFlags were not exercised. No timeout or budget flag; the caller must enforce the timeout. Exit codes not documented in --help. Tier models are null: generated agents inherit the CLI's default model until a model id is pinned here."
+      "notes": "Exercised 2026-11-19: exec, --sandbox read-only (blocked a file write) and --output-last-message work; runs only inside a Git checkout. forbiddenFlags were not exercised. No timeout or budget flag; the caller must enforce the timeout. Exit codes not documented in --help. T2 is gpt-6-luna, the id the gateway uses; gpt-5.6-luna was also accepted on 2026-11-27. Other tier models are null: generated agents inherit the CLI's default model."
     },
     "claude": {
       "command": "claude",

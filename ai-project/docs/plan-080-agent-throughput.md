@@ -1,0 +1,68 @@
+# Plan 080: làm việc với nhiều agent hiệu quả hơn
+
+> **Trạng thái:** approved — người dùng đồng ý kế hoạch và hướng đi ngày 2026-11-27; Phase 0 đã làm, các phase còn lại chưa.
+> **Chỗ lưu:** file này nằm ở `ai-project/docs/` vì `documentation/**` không được git theo dõi (chỉ giữ cây thư mục và README) và máy này không có file plan nào khác. Plan này là công cụ nội bộ của workspace, nên không có overview cho khách hàng.
+> **Phụ thuộc:** gateway `tools/agent-gateway` (đã chạy), `ai/rules/agent-usage.md`, `ai-project/work-split.md`.
+
+## Mục tiêu
+
+Giảm tải cho phiên Claude tương tác: Claude chỉ điều phối, đọc diff, review và quyết định; việc viết code và các câu hỏi độc lập chạy ở nhiều agent cùng lúc, theo một bộ quy tắc, một nơi khai báo tài khoản và một nhật ký.
+
+## Hiện trạng (kiểm 2026-11-27)
+
+- Hai đường gọi AI tồn tại song song: đường A (`ask-ai.ps1` chỉ đọc, `Invoke-AiWorker.ps1` ghi code trong worktree) và đường B (gateway HTTP `127.0.0.1:8765`, chữ vào chữ ra). Mô tả: `tools/agent-gateway/FLOW.md`.
+- Gateway không có `AI_CALL_DEPTH`/`AI_CALLER`, nhật ký riêng ở `%LOCALAPPDATA%\AgentGateway\usage.jsonl`; tài khoản codex khai báo ở cả `gateway.json` và `registry.local.json`.
+- Claude phụ (`claude-agent`, `claude-work`) đã bỏ; người viết code còn lại là pool codex. Phân công cũ ở `work-split.md` đã lỗi thời (sửa ở Phase 0).
+- Tầng miễn phí của gateway chỉ nhận dữ liệu `Public`; code và ticket của dự án là `Internal`, nên tầng này không giúp việc thật.
+
+## Phạm vi
+
+Trong: tài liệu và quy tắc, gateway (nhận người gọi và độ sâu, ghi nhật ký chung), script chạy nhiều worker, chọn route theo độ khó, bảng theo dõi, một lần chạy thử. Ngoài: sửa code ứng dụng của các dự án được bao bọc, thêm nhà cung cấp mới, đưa gateway ra ngoài `127.0.0.1`, cho agent tự gọi agent khác.
+
+> [!important] Quyết định
+> Gateway là cửa chính cho việc **chỉ-đọc, nhiều việc cùng lúc**; `ask-ai.ps1` là cửa cho một câu hỏi có che bí mật; `Invoke-AiWorker.ps1` là cửa **duy nhất để ghi code**. Codex được ghi code theo plan qua worker (sandbox `workspace-write`, mỗi worker một worktree, không push), kiểm tra bằng review chéo. Người dùng đồng ý 2026-11-27.
+
+## Các phase
+
+| # | Phase | Việc chính | Kiểm chứng | Độ phức tạp |
+|---|---|---|---|---|
+| 0 | Dọn cho thống nhất | Thêm mục "Gateway" vào `agent-usage.md`, hàng mới trong `agent-orchestrator`, dòng trong `ai/README.md`; sửa chỗ còn nhắc `director/`; viết lại `work-split.md` theo tài khoản hiện có; đồng nhất model codex (`gpt-6-luna`, cả hai tên đều chạy) | `Test-AiSetup.ps1` ok; `grep director/` trong `documentation/plans/README.md` không còn; gọi gateway với cả hai tên model đều `ok` | 1 |
+| 1 | Một cửa vào | `Invoke-Gateway.ps1` gửi `X-Ai-Caller` và `X-Ai-Depth` (từ `AI_CALLER`, `AI_CALL_DEPTH`); `Server.cs` từ chối khi độ sâu >= 1 (403) và ghi `caller` vào `usage.jsonl`; ghi thêm một dòng `cross-ai-call` vào nhật ký audit chung; sửa README gateway | Test của gateway (cần người dùng cho phép build/test); gọi với `AI_CALL_DEPTH=1` trả 403; dòng `caller` có trong log | 3 |
+| 2 | Chạy code song song | Script mới `Invoke-AiWorkerBatch.ps1`: đọc danh sách việc (target, worktree, brief, tier), kiểm tối đa 4 việc và mỗi worktree một việc, chạy các `Invoke-AiWorker.ps1` cùng lúc, in mảng kết quả; tùy chọn stage và commit một dòng thay cho codex (sandbox không tạo được `index.lock`) | `-DryRun` với 3 việc; chạy thật 2 việc trong 2 worktree bỏ đi, diff đúng phạm vi | 3 |
+| 3 | Chọn route theo độ khó | `Get-AgentRoute.ps1 -Tier -Sensitivity` in danh sách target theo `routes` trong `registry.local.json`; quy tắc: dữ liệu `Internal` không bao giờ vào tầng miễn phí, T3-T4 và tích hợp ở lại phiên Claude; ghi bảng quy tắc vào skill `complexity-triage` và `agent-orchestrator` | Chạy script với từng tổ hợp, đối chiếu bảng; `Test-AiSetup.ps1` ok | 2 |
+| 4 | Một bảng theo dõi | `Get-AgentUsage.ps1` gộp `usage.jsonl` của gateway, bản ghi `cross-ai-call` của `ask-ai.ps1` và kết quả worker (thêm một dòng nhật ký vào `Invoke-AiWorker.ps1`); in lượt gọi, lỗi hạn mức và lần cuối thành công theo tài khoản và ngày | Chạy sau khi đã có dữ liệu từ Phase 1 và 2; số liệu khớp `status` của gateway | 3 |
+| 5 | Chạy thử một phase thật | Chọn một bước nhẹ (ví dụ 056 Phase 6 nếu repo dự án có sẵn; không thì một việc nhỏ trong workspace này): `codex-agent` viết trong worktree, `agy` review chỉ-đọc, Claude đọc diff và gộp. Ghi thời gian, số vòng sửa, token | Bảng số đo trong log; quyết định có mở sóng 2 của `work-split.md` hay không | 2 |
+
+Thứ tự: 0 và 1, rồi 2, rồi 3 và 4, cuối cùng 5. Phase 5 có thể chạy sớm với Phase 2 xong, trước 3 và 4, để đo sớm.
+
+## Tiêu chí hoàn thành
+
+- [x] Phase 0: tài liệu thống nhất (ghi ở nhật ký thay đổi).
+- [ ] Gateway từ chối lời gọi lồng nhau và ghi người gọi (Phase 1).
+- [ ] Chạy được 3 worker song song, mỗi worker một worktree, kết quả trong một lệnh (Phase 2).
+- [ ] Có một lệnh in route theo độ khó và mức dữ liệu (Phase 3).
+- [ ] Một lệnh cho thấy lượt gọi và lỗi hạn mức mọi tài khoản (Phase 4).
+- [ ] Một phase thật đã chạy qua đường mới, có số đo (Phase 5).
+- [ ] Không còn hai nơi khai báo tài khoản hoặc model lệch nhau.
+
+## Rủi ro
+
+| Rủi ro | Mức | Giảm thiểu |
+|---|---|---|
+| Codex chưa từng viết phase nặng, chất lượng chưa đo | Cao | Phase 5 đo trước; việc nặng ở lại phiên Claude; review chéo bằng `agy` |
+| Codex không `git commit` được trong sandbox | Trung bình | Phase 2 stage và commit thay; luôn đọc diff trước |
+| Gateway cho gọi lách quy tắc một tầng và không rõ người gọi | Trung bình | Phase 1; trong lúc chờ, chỉ phiên chính gọi gateway (`agent-usage.md`) |
+| Dữ liệu `Internal` lọt vào tầng miễn phí | Cao | Chính sách của gateway chặn theo mức; Phase 3 không cho route đó; không hạ `--sensitivity` để lọt |
+| Hết hạn mức giữa chừng làm worker dừng dở | Trung bình | Worker commit nhỏ; Phase 4 cho thấy hạn mức; orchestrator đổi target |
+| Hai tiến trình gateway ghi đè trạng thái circuit (README ghi nhận) | Thấp | Chỉ dùng `Invoke-Gateway.ps1` khi server chạy |
+
+## Câu hỏi mở
+
+> [!question] Câu hỏi mở
+> 1. Phase 1 và 2 cần build/test mã của gateway và chạy thật worker. `ai/rules/build-test.md` chỉ cho phép khi người dùng yêu cầu rõ: người dùng cần cho phép riêng cho từng phase.
+> 2. `tools/agent-gateway` thuộc kit (`ai/`) hay thuộc workspace này? Hiện nằm ngoài `ai/` nên không được kiểm portability và không đi theo `ai-kit`.
+> 3. OpenRouter trả HTTP 400 với mọi model miễn phí (README gateway); có sửa hay bỏ khỏi `free-pool`?
+
+## Nhật ký thay đổi
+
+- 2026-11-27: viết plan sau khi đánh giá luồng agent; Phase 0 làm cùng lúc (docs, `work-split.md`, model `gpt-6-luna`).

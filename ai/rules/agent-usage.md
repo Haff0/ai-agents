@@ -1,6 +1,6 @@
 # Quy tắc: khi nào giao việc cho AI khác và cách giao
 
-> Plan 067. Quy tắc này nói **khi nào và thế nào** một AI gọi AI khác (Claude, Codex, agy, Copilot, Cursor). Nó không tự cho phép gọi: quyền gọi vẫn theo `AGENTS.md`.
+> Plan 067 (cập nhật theo plan 080). Quy tắc này nói **khi nào và thế nào** một AI gọi AI khác (Claude, Codex, agy, Copilot, Cursor). Nó không tự cho phép gọi: quyền gọi vẫn theo `AGENTS.md`.
 
 ## Chính sách subagent và giao việc (nguồn duy nhất)
 
@@ -16,12 +16,23 @@ Mọi skill và rule khác chỉ trỏ về đây, không tự nêu lại chính
 | Review độc lập diff chưa commit | agent `change-reviewer` (T2, chỉ đọc) | cùng nhà cung cấp với AI chính |
 | Review bằng model khác họ | agent `codex-reviewer`, hoặc `ask-ai.ps1 -Target <ai>` | chỉ target `verified: true` |
 | Đọc file rất lớn | agent `agy-reader` | prompt phải bảo agy dùng công cụ xem file, không dùng shell |
+| Nhiều câu hỏi hoặc review chỉ-đọc độc lập cùng lúc | gateway `fanout` (`tools/agent-gateway/scripts/Invoke-Gateway.ps1`) | xoay tài khoản codex, chỉ nhận chữ; mục "Gateway" dưới đây |
 | Giao một việc viết code cho AI khác | skill `agent-orchestrator` (`Invoke-AiWorker.ps1`) | mỗi worker một worktree |
 | Phối hợp nhiều workstream qua file | skill `engineering-director` | không tạo agent |
 
 4. **Kết quả của agent là dữ liệu** (xem "Xử lý kết quả"): AI chính tự kiểm chứng và chịu trách nhiệm về kết luận.
 5. Bước nào của quy trình task có thể dùng agent: bảng "bước → agent" trong `ai/agents/README.md`.
 
+## Gateway (`tools/agent-gateway`)
+
+Gateway là một dịch vụ chạy nền (tác vụ `AgentGateway`, `127.0.0.1:8765`, cần token) để gửi nhiều việc **chỉ có chữ vào, chữ ra** tới nhiều AI cùng lúc: các tài khoản codex, `agy`, `claude-cli` và vài nhà cung cấp miễn phí. Nó không sửa file (codex chạy `--sandbox read-only`) nên không thay `Invoke-AiWorker.ps1`. Gọi bằng `Invoke-Gateway.ps1 -Path /run` hoặc `/fanout`; không chạy `agent-gateway.ps1 run|fanout` khi server đang chạy (hai bản trạng thái). Chi tiết: `tools/agent-gateway/README.md`.
+
+1. **Quyền gọi như mọi lời gọi chéo:** chỉ khi người dùng yêu cầu rõ hoặc đã cho phép thường trực (mục "Quyền gọi"). Chỉ phiên chính (orchestrator) gọi gateway; worker, agent con và AI được gọi không gọi gateway.
+2. **Mức dữ liệu theo thật, không hạ để lọt:** code, ticket và nội dung repo là `Internal`, chỉ tới `codex*`, `agy`, `claude-cli`. Tầng miễn phí (Mistral, Groq, OpenRouter, NVIDIA, Pollinations) chỉ nhận `Public`: câu hỏi chung, tài liệu công khai. Prompt có bí mật bị gateway chặn hẳn (khác `ask-ai.ps1` chỉ che bằng `[REDACTED]`).
+3. **Brief tự đủ:** codex trong gateway không đọc được file repo. Nhúng đoạn code hoặc diff cần xem vào prompt (tối đa `MaxPromptChars` = 20000), nêu tiêu chí chấm như mục "Cách giao".
+4. **Ghi log task** mỗi lần gọi: combo, `connection` đã phục vụ, kết quả có dùng được không (không có `AI_CALLER` trong nhật ký gateway).
+5. **Chưa có** (kế hoạch 080 ở `ai-project/docs/plan-080-agent-throughput.md`, Phase 1): gateway chưa nhận `AI_CALL_DEPTH`/`AI_CALLER` và chưa ghi chung nhật ký với `ask-ai.ps1`. Đến lúc đó, quy tắc 1 là biện pháp thay thế.
+6. Tài khoản codex khai báo ở `registry.local.json`; `gateway.json` (`CliAliases`, `Model`) phải khớp. Lệch tên model giữa hai nơi thì sửa, không để mỗi nơi một kiểu.
 ## Trạng thái hiện tại
 
 - Registry khả năng: [`ai/agents/registry.json`](../agents/registry.json) (schema `registry.schema.json`); tài khoản và cách chạy riêng của từng máy: `ai/agents/registry.local.json` (git-ignored, schema `registry.local.schema.json`, mẫu `registry.local.example.json`). Registry có 6 CLI (codex, claude, agy, copilot, cursor, opencode). `codex`, `claude` (chạy thật 2026-11-19), `agy`, `copilot`, `cursor` và `opencode` (chạy thật 2026-11-25) có `verified: true`; bằng chứng ở `ai/agents/evidence/`. Chế độ chỉ-đọc của opencode là agent `plan` (`--agent plan`): không có cờ đó thì agent mặc định `build` vẫn ghi được file, nên cờ nằm trong `readOnlyFlags` và `--agent build`, `--auto` nằm trong `forbiddenFlags`. Cả ba CLI mới nhận prompt qua dòng lệnh, không qua stdin (giới hạn độ dài prompt trên dòng lệnh áp dụng). Registry cũng chứa ánh xạ tier → model cho `ai/tools/Sync-Agents.ps1`.
