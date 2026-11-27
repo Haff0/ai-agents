@@ -1,13 +1,14 @@
 # Test of ai/tools/Invoke-AiWorkerBatch.ps1. Calls no AI; every worker invocation uses -DryRun.
 # Run only when asked: pwsh -NoProfile -File ai/tools/tests/Test-AiWorkerBatch.ps1
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot '..\git\lib\GitGateway.ps1')   # Invoke-GatedGit: scripts never call git directly (ai/rules/git-gateway.md)
 $script = Join-Path $PSScriptRoot '..\Invoke-AiWorkerBatch.ps1'
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..\..')).Path
 $tempDir = Join-Path ([IO.Path]::GetTempPath()) ('batch-test-' + [guid]::NewGuid().ToString('N'))
 $wtParent = Join-Path $tempDir 'wt-test'
 $wtGroup = Join-Path $wtParent 'wt-Repo'
 $jobsDir = Join-Path $tempDir 'jobs'
-$gitRepo = Join-Path $tempDir 'repo'
+$gitRepo = $repoRoot
 $branches = @()
 $worktrees = @()
 $failures = 0
@@ -37,12 +38,10 @@ function Job([string]$Id, [string]$Worktree, [string]$PromptFile = 'prompt.md', 
 try {
     $prompt = Join-Path $jobsDir 'prompt.md'
     Set-Content -LiteralPath $prompt -Value 'Test prompt.' -Encoding utf8
-    & git clone --shared --no-checkout $repoRoot $gitRepo 2>&1 | Out-Null
-    if ($LASTEXITCODE -ne 0) { throw 'Could not create isolated local repository for temporary worktrees' }
     for ($i = 1; $i -le 2; $i++) {
         $branch = 'tmp-batch-test-' + [guid]::NewGuid().ToString('N')
         $path = Join-Path $wtGroup ('job-' + $i)
-        & git -C $gitRepo worktree add $path -b $branch 2>&1 | Out-Null
+        Invoke-GatedGit -Root $gitRepo -GitArgs 'worktree', 'add', $path, '-b', $branch 2>&1 | Out-Null
         if ($LASTEXITCODE -ne 0) { throw "Could not create temporary worktree $path" }
         $branches += $branch
         $worktrees += $path
@@ -100,11 +99,11 @@ try {
 finally {
     $env:AI_CALL_DEPTH = $null
     for ($i = 0; $i -lt $worktrees.Count; $i++) {
-        & git -C $gitRepo worktree remove --force $worktrees[$i] 2>&1 | Out-Null
+        Invoke-GatedGit -Root $gitRepo -GitArgs 'worktree', 'remove', '--force', $worktrees[$i] 2>&1 | Out-Null
         if ($LASTEXITCODE -ne 0) { Write-Host "FAIL  could not remove temporary worktree $($worktrees[$i])"; $failures++ }
     }
     foreach ($branch in $branches) {
-        & git -C $gitRepo branch -D $branch 2>&1 | Out-Null
+        Invoke-GatedGit -Root $gitRepo -GitArgs 'branch', '-d', $branch 2>&1 | Out-Null
         if ($LASTEXITCODE -ne 0) { Write-Host "FAIL  could not delete temporary branch $branch"; $failures++ }
     }
     Remove-Item -LiteralPath $tempDir -Recurse -Force -ErrorAction SilentlyContinue

@@ -21,8 +21,10 @@ import json
 import os
 import posixpath
 import re
-import subprocess
 import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from lib.plans import git  # noqa: E402  (every git command goes through the gateway)
 
 GROUPS = ("done-verified", "done-unverified", "not-done")
 PENDING = re.compile(r"để sau|còn |chưa|queue|xếp hàng|giả định", re.IGNORECASE)
@@ -31,14 +33,14 @@ ACCEPT = re.compile(r"^\s*-\s*\*\*Nghi[ệe]m thu:?\*\*:?\s*(.*)$", re.MULTILINE
 APPLY = "--apply" in sys.argv
 CHECK = "--check" in sys.argv
 
-root = subprocess.check_output(["git", "rev-parse", "--show-toplevel"], text=True).strip()
+root = git("rev-parse", "--show-toplevel").strip()
 os.chdir(root)
 with open("ai/project.json", encoding="utf-8") as fh:
     cfg = json.load(fh)
 DOCS = cfg["paths"]["docsDir"]
 PLANS = cfg["paths"]["plansDir"]
 
-files = [f for f in subprocess.check_output(["git", "ls-files", "-z"], text=True, encoding="utf-8").split("\0") if f]
+files = [f for f in git("ls-files", "-z").split("\0") if f]
 fileset = set(files)
 dirset = set()
 for f in files:
@@ -178,5 +180,5 @@ for f, (text, bom) in edits.items():
         fh.write((b"\xef\xbb\xbf" if bom else b"") + text.encode("utf-8"))
 for old, new in moves:
     os.makedirs(posixpath.dirname(new), exist_ok=True)
-    subprocess.check_call(["git", "mv", old, new])
+    git("mv", old, new)
 print("done; review with `git status` and re-run the link check")

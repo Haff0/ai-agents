@@ -3,11 +3,12 @@
 
 $ErrorActionPreference = 'Stop'
 $script:Utf8NoBom = New-Object System.Text.UTF8Encoding($false)
+. (Join-Path $PSScriptRoot '../git/lib/GitGateway.ps1')
 
 function Get-RepoRoot {
     param([string]$Root)
     if ($Root) { return (Resolve-Path -LiteralPath $Root).Path.TrimEnd('\', '/') }
-    $out = & git rev-parse --show-toplevel 2>$null
+    $out = Invoke-GatedGit -GitArgs 'rev-parse', '--show-toplevel' 2>$null
     if ($LASTEXITCODE -ne 0 -or -not $out) { throw 'Not inside a git repository (pass -Root).' }
     return ([string]$out).Trim().Replace('/', [IO.Path]::DirectorySeparatorChar)
 }
@@ -20,9 +21,10 @@ function Get-ProjectConfig {
 }
 
 function Invoke-Git {
-    # Runs git in $Root; returns output lines; throws on a non-zero exit unless -AllowFail.
+    # Runs git in $Root through the git gateway; returns output lines; throws on a non-zero exit unless -AllowFail.
+    # A command the gateway refuses always throws.
     param([Parameter(Mandatory)][string]$Root, [Parameter(Mandatory)][string[]]$GitArgs, [switch]$AllowFail)
-    $out = & git -C $Root @GitArgs 2>&1
+    $out = Invoke-GatedGit -Root $Root -GitArgs $GitArgs 2>&1
     $code = $LASTEXITCODE
     if ($code -ne 0 -and -not $AllowFail) {
         throw "git $($GitArgs -join ' ') failed ($code): $($out -join ' | ')"

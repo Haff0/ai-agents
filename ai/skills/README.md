@@ -31,5 +31,5 @@ Project skills live in that folder; list it to see them (here: Jira git conventi
 
 ## Rules that apply to every skill
 
-- `ai/rules/build-test.md`: build and test only when the user explicitly asks, even if a skill step mentions them.
+- `ai/rules/build-test.md`: the only place that says when a build or test may run; a skill step that mentions them follows it.
 - `ai/rules/worktree.md`: choose the checkout before editing files. Anything a skill creates or edits under `<docs-dir>/` is always written on `main` and committed and pushed to `origin/main` in the same task; only code, tests, scripts, runtime config and migrations use a worktree.

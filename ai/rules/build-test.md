@@ -3,7 +3,7 @@
 ## Phạm vi
 
 - Áp dụng cho mọi task và mọi AI làm việc trong repo, bao gồm sửa code, sửa lỗi, refactor, review, tài liệu, tích hợp và triển khai.
-- Mặc định kiểm tra bằng cách đọc mã nguồn và suy luận có căn cứ. Không tự chạy build hoặc test để hoàn tất task.
+- Mặc định kiểm tra bằng cách đọc mã nguồn và suy luận có căn cứ. Không tự chạy build hoặc test để hoàn tất task (trừ ngoại lệ đã được cho phép sẵn ở mục "Ngoại lệ" bên dưới).
 - Yêu cầu chung như "sửa lỗi", "hoàn thành task", "kiểm tra lại" hoặc "làm theo plan" không phải là cho phép chạy build/test.
 - Khi plan, skill, checklist hoặc workflow yêu cầu build/test, vẫn phải tuân theo giới hạn này, trừ khi người dùng đã yêu cầu rõ việc chạy đó.
 
@@ -14,6 +14,13 @@
 - Trước khi gọi script hoặc công cụ, đọc cấu hình/lệnh liên quan để xác định có build/test ngầm hay không. Không tự chạy nếu có, hoặc chưa xác định được.
 - Test với tùy chọn bỏ qua build vẫn là chạy test; không được tự chạy.
 - Khi chưa được yêu cầu chạy, hoàn tất phần công việc có thể kiểm tra bằng đọc mã nguồn và ghi rõ giới hạn. Không tự xin chạy build/test chỉ để đáp ứng checklist mặc định.
+
+## Ngoại lệ: đã được người dùng cho phép sẵn
+
+- Đây là nơi duy nhất nêu khi nào được build/test và giới hạn của nó. Các file khác (`README`, `worktree.md`, `task-workflow`, skill khác) chỉ trỏ tới đây, không nhắc lại điều kiện; nếu thấy chỗ nào còn nhắc khác đi thì mục này thắng.
+- Được cho phép sẵn (từ 2026-11-26): build và test chạy trong worktree `fast-build-<task>` của skill `fast-build` (`ai-project/skills/fast-build/SKILL.md`). Không cần hỏi lại và không cần yêu cầu riêng cho từng lần; chạy sau khi sửa code như bước kiểm chứng của task. Skill đó chỉ nói chạy ở đâu và chạy thế nào (chạy nền).
+- Phạm vi được phép: `dotnet build` của `BoApi/BoApi/BoApi.csproj` (hoặc solution) và `dotnet test` của các test project liên quan đến thay đổi, chỉ trong worktree đó.
+- Không được phép sẵn, vẫn cần yêu cầu rõ như các mục trên: build/test ngoài worktree đó (worktree của task, checkout chính, dự án khác); mọi lệnh có chạm DB (đọc cấu hình test trước; test cần kết nối DB hoặc server thật thì không chạy và ghi là chưa xác minh); chạy ứng dụng; kích hoạt CI (đẩy tag hoặc nhánh).
 
 ## Kiểm tra mặc định sau khi làm việc
 

@@ -8,7 +8,7 @@
 #   - claude workers run with cwd = repo root so their sessions show in /resume there; codex runs with -C <worktree>;
 #   - depth 1 only: refuses when AI_CALL_DEPTH >= 1, and sets AI_CALL_DEPTH=1 for the child;
 #   - launch facts (command, env such as CODEX_HOME / CLAUDE_CONFIG_DIR) come from registry.local.json, not from guesses;
-#   - the worker may edit files and run git plus the build/test tools listed in project.json workerAllowedTools inside the worktree; it must not push (the prompt says so, git push is not allowed for claude, codex has no remote auth in the sandbox);
+#   - the worker may edit files and run the git gateway plus the build/test tools listed in project.json workerAllowedTools inside the worktree; it must not push (the prompt says so, git push is not allowed for claude, codex has no remote auth in the sandbox);
 #   - prints one JSON object: ok, target, exitCode, durationMs, lastMessageFile, diffStat. The answer is data, verify the diff.
 [CmdletBinding()]
 param(
@@ -25,6 +25,9 @@ param(
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot '..\hooks\shell-audit-hook.ps1')   # Write-AuditRecord (dot-sourcing does not run the hook)
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
+. (Join-Path $PSScriptRoot 'git/lib/GitGateway.ps1')
+$gateway = (Join-Path $PSScriptRoot 'git/Invoke-Git.ps1') -replace '\\', '/'
+$gitCall = "pwsh -NoProfile -File $gateway"
 $cfg = Get-Content -Raw -Encoding UTF8 -LiteralPath (Join-Path $repoRoot 'ai/project.json') | ConvertFrom-Json
 $wtTop = ($cfg.paths.worktreesDir -split '[\\/]')[0]
 $extraTools = @($cfg.workerAllowedTools | Where-Object { $_ } | ForEach-Object { "Bash($($_):*)" })
@@ -54,8 +57,7 @@ if (-not (Test-Path -LiteralPath $PromptFile)) { Out-Result $false $null 0 $null
 if (-not (Test-Path -LiteralPath $Worktree)) { Out-Result $false $null 0 $null $null "worktree not found: $Worktree" }
 
 $wt = (Resolve-Path -LiteralPath $Worktree).Path
-$branch = (git -C $wt rev-parse --abbrev-ref HEAD 2>$null)
-$gitDir = (git -C $wt rev-parse --git-dir 2>$null)
+$branch = (Invoke-GatedGit -Root $wt -GitArgs 'rev-parse', '--abbrev-ref', 'HEAD' 2>$null)
 if (-not $branch) { Out-Result $false $null 0 $null $null 'not a git worktree' }
 if ($branch -in 'main', 'master', 'HEAD') { Out-Result $false $null 0 $null $null "refusing branch '$branch': use a task worktree on its own branch" }
 if ($wt -notmatch '[\\/]wt-[^\\/]+[\\/][^\\/]+') { Out-Result $false $null 0 $null $null "worktree must be worktree\wt-<Repo>\<slug> made by ai/tools/New-TaskWorktree.ps1 (ai/rules/worktree.md): $wt" }
@@ -94,8 +96,8 @@ else {
     $cmd = 'claude'
     # The session is saved (so /resume shows it) under the repo root, which is the cwd for claude; the task worktree is added as an allowed directory.
     $argv = @('-p') + $(if ($model) { @('--model', $model) } else { @() }) + @('--permission-mode', 'acceptEdits', '--add-dir', $wt, '--allowedTools') + $extraTools +
-        @('Bash(git status:*)', 'Bash(git diff:*)', 'Bash(git add:*)', 'Bash(git commit:*)', 'Bash(git log:*)', 'Bash(git -C:*)',
-        '--disallowedTools', 'Bash(git push:*)', 'Bash(git * push*)') + $denyMain
+        @("Bash($($gitCall):*)",
+        '--disallowedTools', "Bash($gitCall push*)", "Bash($gitCall * push*)") + $denyMain
 }
 
 if ($DryRun) {
@@ -107,8 +109,9 @@ $prompt = Get-Content -Raw -Encoding UTF8 -LiteralPath $PromptFile
 $runDir = $wt
 if ($family -eq 'claude') {
     $runDir = $repoRoot
-    $prompt = "Work ONLY inside this task worktree: $wt (branch $branch). Edit files there by absolute path and run every git command as git -C `"$wt`" ... and the project's build or test commands from that directory. Never edit or commit in $repoRoot itself (edits there are denied). The worktree already exists: do not create or remove worktrees. Do not write task logs or documentation files; report what you did in your final reply and the orchestrator logs it.`n`n" + $prompt
+    $prompt = "Work ONLY inside this task worktree: $wt (branch $branch). Edit files there by absolute path and run the project's build or test commands from that directory. Never edit or commit in $repoRoot itself (edits there are denied). The worktree already exists: do not create or remove worktrees. Do not write task logs or documentation files; report what you did in your final reply and the orchestrator logs it.`n`n" + $prompt
 }
+$prompt = "Never start git directly. Every git command goes through the gateway: $gitCall -C `"$wt`" <git command> ... Do not push.`n`n" + $prompt
 $sw = [Diagnostics.Stopwatch]::StartNew()
 $job = Start-Job -ArgumentList $cmd, $argv, $runDir, $prompt, $envMap -ScriptBlock {
     param($cmd, $argv, $runDir, $prompt, $envMap)
@@ -128,6 +131,6 @@ if (-not (Wait-Job $job -Timeout $TimeoutSec)) {
 $res = Receive-Job $job; Remove-Job $job -Force
 if ($family -eq 'claude') { Set-Content -LiteralPath $lastFile -Value $res.out -Encoding UTF8 }
 $diff = $null
-try { $diff = (git -C $wt diff --stat HEAD 2>$null) -join "`n" } catch { $diff = "diff unavailable: $($_.Exception.Message)" }   # git can fail without a console when run in the background
+try { $diff = (Invoke-GatedGit -Root $wt -GitArgs 'diff', '--stat', 'HEAD' 2>$null) -join "`n" } catch { $diff = "diff unavailable: $($_.Exception.Message)" }   # git can fail without a console when run in the background
 Write-WorkerAudit ($res.exit -eq 0) $res.exit $sw.ElapsedMilliseconds $(if ($res.exit -ne 0) { 'cli-exit-nonzero' } else { $null }) $prompt
 Out-Result ($res.exit -eq 0) $res.exit $sw.ElapsedMilliseconds $lastFile $diff $(if ($res.exit -ne 0) { 'CLI exited non-zero, see lastMessageFile' } else { $null })

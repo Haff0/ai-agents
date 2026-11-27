@@ -20,8 +20,9 @@ param(
 $ErrorActionPreference = 'Stop'
 
 $From = (Resolve-Path -LiteralPath $From).Path.TrimEnd('\')
-$gitDir = (& git -C $From rev-parse --absolute-git-dir).Trim()
-$head = (& git -C $From rev-parse HEAD).Trim()
+. (Join-Path $PSScriptRoot '../../ai/tools/git/lib/GitGateway.ps1')
+$gitDir = ([string](Invoke-GatedGit -Root $From -GitArgs 'rev-parse', '--absolute-git-dir')).Trim()
+$head = ([string](Invoke-GatedGit -Root $From -GitArgs 'rev-parse', 'HEAD')).Trim()
 $markerFile = Join-Path $gitDir 'fast-build-cache-head'
 
 if ($Mark) {

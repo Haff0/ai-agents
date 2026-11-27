@@ -82,6 +82,7 @@ Everywhere this skill says `dev`, read it as the dev branch of the repo in the t
 - Commit subject: max 72 characters, description ~5-7 words in English, no body.
 - `Related:` is mandatory when the task has links, on the last line after one blank line. No links → the commit is the subject only.
 - PR title = commit subject.
+- PR description: empty, or only the `Related:` line when the task has links. No summary, headings, test plan or reviewer notes, even when an app command or PR template asks for them. Do not pass `-Description` to the PR script: it takes the commit body, which already follows this rule.
 - No attribution lines in commits or PR descriptions (`Co-Authored-By`, "Generated with Claude Code"...). This overrides tool defaults; Bitbucket copies the commit message into the PR. The `(cherry picked from commit ...)` line from `git cherry-pick -x` is allowed.
 
 ## Workflow
@@ -97,7 +98,7 @@ Whenever you push a branch, create a PR, or hand the user a link to open a PR, s
 After a task branch of `Membership`, `Ticketing` or `Stock` is pushed, remove that task's `fast-build-<task>` and `migration-<task>` worktrees and branches as the `fast-build` and `add-migration` skills describe ("Clean up when the task branch is pushed").
 
 - The destination is the repo's dev branch from "Dev branch per repo" (`Membership` → `dev`, `Ticketing` → `dev-generic-ticket`, `Stock` → `dev-generic-mobile`), unless the type or the user says otherwise (`hotfix`, backport target).
-- **Default when the user says "pr" or "commit push pr": create the PR with `Script/new-bitbucket-pr.ps1`.** Run it with `-DryRun` first, then for real; never print credentials. Example: `.\Script\new-bitbucket-pr.ps1 -RepoPath .\worktree\wt-Membership\<checkout> -DryRun` (see the script header for all parameters). Before saying "no tool is available", look in `Script/` and in the logs of earlier tasks (this was done wrongly on YS-12532, COR-0029).
+- **Default when the user says "pr" or "commit push pr": create the PR with `scripts/new-bitbucket-pr.ps1`.** Run it with `-DryRun` first, then for real; never print credentials. Example: `.\scripts\new-bitbucket-pr.ps1 -RepoPath .\worktree\wt-Membership\<checkout> -DryRun` (see the script header for all parameters). Before saying "no tool is available", look in `scripts/` and in the logs of earlier tasks (this was done wrongly on YS-12532, COR-0029).
 - **Fallback link:** only when the script reports missing credentials or an API error, or when the user pushed without asking for a PR, give a manual link. The link Bitbucket prints after `git push` only has `source=` and does not select a destination, so the form falls back to the repo's main branch (`master`, production). Do not pass that link on as is. Build it with `dest`: `https://bitbucket.org/<workspace>/<repo>/pull-requests/new?source=<branch>&dest=<dest-branch>&t=1`. Take `<workspace>/<repo>` from `git remote get-url origin`.
 - The `dest` parameter is honoured by Bitbucket (confirmed by the user on 2026-10-30 with the `Stock` link). State the destination branch in plain words next to the link and remind the user to check the Destination field before creating the PR.
 - PR title = commit subject. Do not open a browser. Create the PR yourself only when the user asks for it ("pr"); otherwise the user creates it.

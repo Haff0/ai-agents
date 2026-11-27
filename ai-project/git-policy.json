@@ -1,0 +1,35 @@
+{
+  "description": "Project part of the git gateway policy (ai/rules/git-gateway.md). Mirrors ai-project/skills/git-conventions and ai-project/workspace-rules.md; change them together.",
+  "workspace": {
+    "pushBranches": ["main"],
+    "maxSubject": 72
+  },
+  "projects": {
+    "protectedBranches": [
+      "^dev$",
+      "^dev-",
+      "^main$",
+      "^master($|-)",
+      "^prelive($|-)",
+      "^hotfix$",
+      "^[Rr]elease(/|$|-)"
+    ],
+    "localOnlyBranches": ["^local/", "^fast-build-", "^migration-", "^backup/"],
+    "newBranchPatterns": [
+      "^(feature|bugfix|hotfix|refactor|chore|docs|test)/([a-z0-9][a-z0-9.]*-)*[A-Z][A-Z0-9]*-[0-9]+(-[A-Za-z0-9][A-Za-z0-9.]*)+$",
+      "^plan/[0-9]{3}-[A-Za-z0-9-]+$"
+    ],
+    "newBranchHint": "<type>/[<target>-]<KEY>[-<PTYPE>-<PKEY>]-<Short-description> (skill git-conventions)",
+    "relaxedMessageBranches": ["^plan/"],
+    "commitPattern": "^(feature|bugfix|hotfix|refactor|chore|docs|test)(\\([A-Za-z0-9._-]+\\))?: [A-Z][A-Z0-9]*-[0-9]+( \\([A-Za-z][A-Za-z -]*? [A-Z][A-Z0-9]*-[0-9]+\\))? \\S",
+    "commitHint": "<type>[(<target>)]: <KEY> [(<PTYPE> <PKEY>)] <short description> (skill git-conventions)",
+    "maxSubject": 72,
+    "forbiddenFiles": [
+      "(^|/)appsettings\\.json$",
+      "(^|/)boapi\\.xml$",
+      "(^|/)\\.?agents?(/|$)",
+      "(^|/)\\.(antigravity|gemini)(/|$)"
+    ],
+    "ignorableStatus": ["^\\?\\? \\.vscode/", "^ M BoApi/BoApi/BoApi\\.xml$"]
+  }
+}

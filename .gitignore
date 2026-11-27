@@ -113,3 +113,11 @@ documentation/**
 !documentation/**/README.md
 !documentation/**/.gitkeep
 !documentation/temp/
+
+# --- Machine-specific AI hook configs, written by ai/tools/git/Install-GitGuard.ps1 ---
+/.codex/hooks.json
+/.cursor/hooks.json
+/.github/hooks/git-guard.json
+/.agents/hooks.json
+/.gemini/settings.json
+/opencode.json

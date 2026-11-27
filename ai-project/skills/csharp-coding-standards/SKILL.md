@@ -60,7 +60,7 @@ These rules keep the C# code clean, consistent and maintainable. All code change
 
 ## 6. Workflow and build
 
-Build and test execution is governed by `ai/rules/build-test.md`: do not run `dotnet build` or `dotnet test` unless the user explicitly asks.
+Whether `dotnet build` or `dotnet test` may run is decided only by `ai/rules/build-test.md`.
 
 - **Self-check the code**: after writing a block of code, reread the whole function for anything that would break the build (wrong types, missing `using`, missing semicolons, and so on).
 - **Rely on reading and IDE feedback** instead of repeated builds.

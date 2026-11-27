@@ -60,12 +60,13 @@ Thứ tự: 0 và 1, rồi 2, rồi 3 và 4, cuối cùng 5. Phase 5 có thể c
 
 > [!question] Câu hỏi mở
 > 1. Phase 1 và 2 cần build/test mã của gateway và chạy thật worker. `ai/rules/build-test.md` chỉ cho phép khi người dùng yêu cầu rõ: người dùng cần cho phép riêng cho từng phase.
-> 2. `tools/agent-gateway` thuộc kit (`ai/`) hay thuộc workspace này? Hiện nằm ngoài `ai/` nên không được kiểm portability và không đi theo `ai-kit`.
-> 3. OpenRouter trả HTTP 400 với mọi model miễn phí (README gateway); có sửa hay bỏ khỏi `free-pool`?
+> 2. ~~`tools/agent-gateway` thuộc kit hay workspace?~~ **Đã quyết (2026-11-27): thuộc kit, workspace này không dùng riêng.** Vị trí `tools/agent-gateway/` chưa đổi: chuyển vào `ai/` làm hỏng đường dẫn tác vụ `AgentGateway` đã đăng ký, các đường tương đối trong script và test, nên cần người dùng cho phép làm riêng (đăng ký lại tác vụ sau khi chuyển).
+> 3. ~~OpenRouter trả HTTP 400, sửa hay bỏ?~~ **Đã quyết (2026-11-27): tạm bỏ khỏi `free-pool`.** Bản mẫu đã sửa; `gateway.json` thật ở root vốn không có OpenRouter trong `free-pool`. Combo `openrouter-auto` giữ lại để thử lại sau.
 
 ## Nhật ký thay đổi
 
 - 2026-11-27: viết plan sau khi đánh giá luồng agent; Phase 0 làm cùng lúc (docs, `work-split.md`, model `gpt-6-luna`).
+- 2026-11-27: merge `main` về nhánh (hai xung đột: `kit-notes.md`, `Invoke-AiWorker.ps1`, giữ cả hai bên). Quy tắc mới của main: script workspace không gọi `git` thẳng. `Invoke-AiWorkerBatch.ps1` và `Test-AiWorkerBatch.ps1` chuyển sang `Invoke-GatedGit`; test bỏ `git clone` (gateway luôn từ chối) và dùng worktree tạm của repo này với `branch -d`. Chuỗi add, diff --cached, commit của batch kiểm qua gateway: đúng, loại file trả lời của worker. Chưa chạy lại commit với codex thật sau thay đổi này.
 - 2026-11-27: Phase 5 (thí điểm). Việc: viết `ai/tools/tests/Test-AiWorkerBatch.ps1`, test còn thiếu của `Invoke-AiWorkerBatch.ps1` (kiểm thật, không phải việc dựng sẵn). Plan 056 thuộc repo dự án không có ở máy này nên không chọn được.
   - Viết: `codex-agent` (T2) qua batch, `-Commit`: 150 giây, 1 file mới 113 dòng, brief 2456 ký tự, thoát 0. Worker không báo token.
   - Kiểm: codex tự báo không chạy được test (sandbox chặn `git clone` phụ). Orchestrator chạy: 8/10. Hai lỗi do hàm `Job` nhận đối số theo vị trí nên `commitMessage` rơi vào `promptFile`; script được test không có lỗi.

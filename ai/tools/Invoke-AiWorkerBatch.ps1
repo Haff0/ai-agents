@@ -28,6 +28,7 @@ $ErrorActionPreference = 'Stop'
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 $worker = Join-Path $PSScriptRoot 'Invoke-AiWorker.ps1'
 $hardMax = 4
+. (Join-Path $PSScriptRoot 'git\lib\GitGateway.ps1')   # Invoke-GatedGit: workspace scripts never call git directly (ai/rules/git-gateway.md)
 
 function Stop-Batch([string]$Message) {
     [Console]::Out.WriteLine(([ordered]@{ ok = $false; error = $Message; jobs = @() } | ConvertTo-Json -Compress))
@@ -93,16 +94,16 @@ foreach ($r in $results) {
     $sha = $null
     $changed = @()
     if (-not $DryRun -and (Test-Path -LiteralPath $job.Worktree)) {
-        $changed = @(git -C $job.Worktree status --short 2>$null | Where-Object { $_ -notmatch ' \.ai-worker-.*-last\.md$' })
+        $changed = @(Invoke-GatedGit -Root $job.Worktree -GitArgs 'status', '--short' 2>$null | Where-Object { $_ -notmatch ' \.ai-worker-.*-last\.md$' })
     }
     if ($Commit -and $ok -and -not $DryRun) {
         try {
-            git -C $job.Worktree add -A -- . ':!.ai-worker-*-last.md' 2>&1 | Out-Null
-            git -C $job.Worktree diff --cached --quiet 2>&1 | Out-Null
+            Invoke-GatedGit -Root $job.Worktree -GitArgs 'add', '-A', '--', '.', ':!.ai-worker-*-last.md' 2>&1 | Out-Null
+            Invoke-GatedGit -Root $job.Worktree -GitArgs 'diff', '--cached', '--quiet' 2>&1 | Out-Null
             if ($LASTEXITCODE -ne 0) {
-                git -C $job.Worktree commit -q -m $job.Message 2>&1 | Out-Null
+                Invoke-GatedGit -Root $job.Worktree -GitArgs 'commit', '-q', '-m', $job.Message 2>&1 | Out-Null
                 if ($LASTEXITCODE -ne 0) { throw "git commit exited $LASTEXITCODE" }
-                $sha = (git -C $job.Worktree rev-parse --short HEAD)
+                $sha = (Invoke-GatedGit -Root $job.Worktree -GitArgs 'rev-parse', '--short', 'HEAD')
             }
             else { $sha = 'nothing-to-commit' }
         }

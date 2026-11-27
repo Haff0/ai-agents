@@ -26,6 +26,7 @@
     "requireReadOnlyLogin": false
   },
   "reposFile": "ai-project/repos.json",
+  "gitPolicyFile": "ai-project/git-policy.json",
   "workerAllowedTools": ["dotnet"],
   "docsLayout": "ai-project/docs-layout.md",
   "projectSkillsDir": "ai-project/skills",

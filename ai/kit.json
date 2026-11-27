@@ -12,7 +12,8 @@
   "packs": {
     "dotnet": [
       "ai/rules/csharpier.md",
-      "ai/hooks/csharpier-hook.ps1"
+      "ai/hooks/csharpier-hook.ps1",
+      "ai/tools/Format-ChangedCSharp.ps1"
     ],
     "personal": [
       "ai/skills/tutor",

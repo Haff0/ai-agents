@@ -59,7 +59,7 @@ State and the usage log live under `%LOCALAPPDATA%\AgentGateway` (`state.json`, 
 
 ## Known limits
 
-- OpenRouter chat calls returned HTTP 400 "Request path cannot be relayed" for every free model on the test account while `/models` worked; the cause is not known.
+- OpenRouter is out of the `free-pool` combo for now (decision 2026-11-27). The `openrouter-auto` combo and the `openrouter-free` connection stay in the example config for retesting. OpenRouter chat calls returned HTTP 400 "Request path cannot be relayed" for every free model on the test account while `/models` worked; the cause is not known.
 - `codex-work`, `codex-agent` and `agy` were not logged in or permitted when this was written, so they are untested.
 - Circuit state is read and written without a lock; two gateway processes running at the same moment can overwrite each other's updates.
 
