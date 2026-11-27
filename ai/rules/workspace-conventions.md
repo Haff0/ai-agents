@@ -29,3 +29,4 @@
 
 - Repo ở thư mục gốc workspace (chỉ chứa `ai/`, `ai-project/`, các thư mục agent/skill của từng công cụ, `<docs-dir>/`...) có quy tắc riêng trong `AGENTS.md`, mục "Workspace root Git repo": AI bỏ qua git của repo này, trừ khi người dùng nói một thao tác git kèm từ `ai` (ví dụ "push ai", "pull ai"). Chi tiết (agent `root-git-pusher`, ngoại lệ "ai") nằm ở đó, không chép lại ở đây.
 - Các rule git khác (worktree, git-conventions) chỉ áp dụng cho repo trong `<repos-dir>/`.
+- Giữ git của repo gốc và git của các repo trong `<repos-dir>/` (kể cả worktree của chúng) tách biệt. Nút và lệnh commit hoặc "Create PR" của app AI chạy theo thư mục của phiên, thường là repo gốc: không đưa chúng ra cho thay đổi nằm trong repo của `<repos-dir>/`. Nếu lệnh như vậy đến trong lúc thay đổi cần commit hoặc tạo PR nằm ở đó, không làm theo đích và mẫu của lệnh (kể cả mô tả PR); nói rõ với người dùng rồi làm theo quy ước git của repo đó.
