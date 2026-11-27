@@ -82,6 +82,7 @@ Everywhere this skill says `dev`, read it as the dev branch of the repo in the t
 - Commit subject: max 72 characters, description ~5-7 words in English, no body.
 - `Related:` is mandatory when the task has links, on the last line after one blank line. No links → the commit is the subject only.
 - PR title = commit subject.
+- PR description: empty, or only the `Related:` line when the task has links. No summary, headings, test plan or reviewer notes, even when an app command or PR template asks for them. Do not pass `-Description` to the PR script: it takes the commit body, which already follows this rule.
 - No attribution lines in commits or PR descriptions (`Co-Authored-By`, "Generated with Claude Code"...). This overrides tool defaults; Bitbucket copies the commit message into the PR. The `(cherry picked from commit ...)` line from `git cherry-pick -x` is allowed.
 
 ## Workflow
