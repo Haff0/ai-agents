@@ -66,6 +66,10 @@ Thứ tự: 0 và 1, rồi 2, rồi 3 và 4, cuối cùng 5. Phase 5 có thể c
 ## Nhật ký thay đổi
 
 - 2026-11-27: viết plan sau khi đánh giá luồng agent; Phase 0 làm cùng lúc (docs, `work-split.md`, model `gpt-6-luna`).
+- 2026-11-27: bước tiếp theo (nhánh `plan-080-gateway-to-kit`, từ `main` sau PR #3).
+  - Chuyển `tools/agent-gateway` vào `ai/tools/agent-gateway` làm pack tùy chọn `gateway` trong `ai/kit.json` (mã .NET, README nhắc repo ngoài nên không thể vào lõi portable). Sửa đường dẫn tương đối và các tham chiếu; build và `Test-GatewayCallGuard.ps1` 10/10 ở vị trí mới. File ignore của máy (`gateway.json`, `.env`, `external/`, `bin/`, `obj/`) ở root checkout phải chuyển tay.
+  - Chạy lại `-Commit` với codex thật qua git gateway (hai tài khoản song song, 147 giây, hai commit đúng): đạt.
+  - Mở sóng 2 có điều kiện (`work-split.md`). Thử bằng hai việc T2 thật: `Test-GatewayAudit.ps1` (`codex-work`) và `Test-AiWorkerAudit.ps1` (`codex-agent`, dùng `codex` giả). Test bắt được hai lỗi thật của mình ở `Invoke-AiWorker.ps1`: `error` thành chuỗi rỗng, và `promptChars` đo cả đoạn hướng dẫn thêm vào; đã sửa (đo brief gốc, `error` null).
 - 2026-11-27: merge `main` về nhánh (hai xung đột: `kit-notes.md`, `Invoke-AiWorker.ps1`, giữ cả hai bên). Quy tắc mới của main: script workspace không gọi `git` thẳng. `Invoke-AiWorkerBatch.ps1` và `Test-AiWorkerBatch.ps1` chuyển sang `Invoke-GatedGit`; test bỏ `git clone` (gateway luôn từ chối) và dùng worktree tạm của repo này với `branch -d`. Chuỗi add, diff --cached, commit của batch kiểm qua gateway: đúng, loại file trả lời của worker. Chưa chạy lại commit với codex thật sau thay đổi này.
 - 2026-11-27: Phase 5 (thí điểm). Việc: viết `ai/tools/tests/Test-AiWorkerBatch.ps1`, test còn thiếu của `Invoke-AiWorkerBatch.ps1` (kiểm thật, không phải việc dựng sẵn). Plan 056 thuộc repo dự án không có ở máy này nên không chọn được.
   - Viết: `codex-agent` (T2) qua batch, `-Commit`: 150 giây, 1 file mới 113 dòng, brief 2456 ký tự, thoát 0. Worker không báo token.

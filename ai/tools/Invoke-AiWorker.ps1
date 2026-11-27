@@ -38,8 +38,8 @@ function Out-Result($ok, $exit, $ms, $last, $diff, $err) {
 }
 
 # One `cross-ai-call` record per worker that really started (via=worker), same file and shape as ask-ai.ps1 so
-# Get-AiUsageReport.ps1 counts it. The prompt is never written, only its length and hash.
-function Write-WorkerAudit([bool]$Ok, $Exit, [long]$Ms, [string]$Err, [string]$PromptText) {
+# Get-AiUsageReport.ps1 counts it. The prompt is never written, only the length and hash of the caller's brief.
+function Write-WorkerAudit([bool]$Ok, $Exit, [long]$Ms, $Err, [string]$PromptText) {   # $Err untyped: a [string] parameter would turn $null into ""
     try {
         $bytes = [Text.Encoding]::UTF8.GetBytes($PromptText)
         Write-AuditRecord -Record ([ordered]@{
@@ -106,6 +106,7 @@ if ($DryRun) {
 }
 
 $prompt = Get-Content -Raw -Encoding UTF8 -LiteralPath $PromptFile
+$brief = $prompt   # the caller's text; the audit measures this, not the instructions added below
 $runDir = $wt
 if ($family -eq 'claude') {
     $runDir = $repoRoot
@@ -125,12 +126,12 @@ $job = Start-Job -ArgumentList $cmd, $argv, $runDir, $prompt, $envMap -ScriptBlo
 }
 if (-not (Wait-Job $job -Timeout $TimeoutSec)) {
     Stop-Job $job; Remove-Job $job -Force
-    Write-WorkerAudit $false $null $sw.ElapsedMilliseconds "timeout after ${TimeoutSec}s" $prompt
+    Write-WorkerAudit $false $null $sw.ElapsedMilliseconds "timeout after ${TimeoutSec}s" $brief
     Out-Result $false $null $sw.ElapsedMilliseconds $null $null "timeout after ${TimeoutSec}s"
 }
 $res = Receive-Job $job; Remove-Job $job -Force
 if ($family -eq 'claude') { Set-Content -LiteralPath $lastFile -Value $res.out -Encoding UTF8 }
 $diff = $null
 try { $diff = (Invoke-GatedGit -Root $wt -GitArgs 'diff', '--stat', 'HEAD' 2>$null) -join "`n" } catch { $diff = "diff unavailable: $($_.Exception.Message)" }   # git can fail without a console when run in the background
-Write-WorkerAudit ($res.exit -eq 0) $res.exit $sw.ElapsedMilliseconds $(if ($res.exit -ne 0) { 'cli-exit-nonzero' } else { $null }) $prompt
+Write-WorkerAudit ($res.exit -eq 0) $res.exit $sw.ElapsedMilliseconds $(if ($res.exit -ne 0) { 'cli-exit-nonzero' } else { $null }) $brief
 Out-Result ($res.exit -eq 0) $res.exit $sw.ElapsedMilliseconds $lastFile $diff $(if ($res.exit -ne 0) { 'CLI exited non-zero, see lastMessageFile' } else { $null })
