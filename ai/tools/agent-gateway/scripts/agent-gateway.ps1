@@ -2,14 +2,14 @@
 .SYNOPSIS
   Runs agent-gateway directly: loads .env, builds when needed, then passes every argument through.
 .DESCRIPTION
-  - Key variables are read from tools/agent-gateway/.env (git-ignored) into this process only, so a new terminal is not required.
+  - Key variables are read from ai/tools/agent-gateway/.env (git-ignored) into this process only, so a new terminal is not required.
     Variables already set in the environment win over the file.
-  - The config defaults to tools/agent-gateway/gateway.json unless AGENT_GATEWAY_CONFIG or --config is given.
+  - The config defaults to ai/tools/agent-gateway/gateway.json unless AGENT_GATEWAY_CONFIG or --config is given.
   - ConnectAI is cloned by Get-ConnectAI.ps1 when external/ConnectAI is missing; the project is built when the
     output is missing or older than a source file.
 .EXAMPLE
-  pwsh tools/agent-gateway/scripts/agent-gateway.ps1 validate
-  pwsh tools/agent-gateway/scripts/agent-gateway.ps1 run --combo free-pool --prompt "Reply with the single word OK."
+  pwsh ai/tools/agent-gateway/scripts/agent-gateway.ps1 validate
+  pwsh ai/tools/agent-gateway/scripts/agent-gateway.ps1 run --combo free-pool --prompt "Reply with the single word OK."
 #>
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot

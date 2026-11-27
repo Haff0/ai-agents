@@ -35,7 +35,7 @@ Use the roles and routes in the registry, not your preference:
 | A question or a read (search, summary, review) | `ai/tools/ask-ai.ps1 -Target <name> -PromptFile <brief>` | the first working target of a route such as `review` or `read-large` (see below) |
 | Two to four independent code tasks at once | `ai/tools/Invoke-AiWorkerBatch.ps1 -JobsFile <jobs.json> [-Commit]` (format in the script header) | one worktree per job, at most 4, no shared files between jobs; `-Commit` stages and commits each successful job with its one-line `commitMessage`; read every `changed` list and diff before merging |
 | Writing code or files in a task worktree | `ai/tools/Invoke-AiWorker.ps1 -Target <name> -Worktree <path> -PromptFile <brief>` | a target whose `roles` include `implement-heavy` or `implement-light` |
-| Several independent read-only questions or reviews at once | `tools/agent-gateway/scripts/Invoke-Gateway.ps1 -Path /fanout` (policy: "Gateway" in `agent-usage.md`) | combos `codex-pool`, `review`; text only, put the code in the brief, `Internal` data only to codex, agy, claude-cli |
+| Several independent read-only questions or reviews at once | `ai/tools/agent-gateway/scripts/Invoke-Gateway.ps1 -Path /fanout` (policy: "Gateway" in `agent-usage.md`) | combos `codex-pool`, `review`; text only, put the code in the brief, `Internal` data only to codex, agy, claude-cli |
 | An independent check of what a writer produced | `ask-ai.ps1 -Target <name>` from the route `review-of-<writer family>` | a different AI family from the writer; the same family only as a stated fallback |
 
 - A name is a target, not a product: use exactly the name the registry gives. A target with `verified: false` needs the user's agreement first.

@@ -22,8 +22,8 @@ if (-not $token) { Write-Output '{"ok":false,"error":"No token yet: the server h
 if ($BodyFile) { $Body = Get-Content $BodyFile -Raw }
 $method = if ($Body) { 'POST' } else { 'GET' }
 
-# The shared audit writer lives in the kit; without it (gateway used outside this workspace) auditing is skipped.
-$auditHook = Join-Path $PSScriptRoot '..\..\..\ai\hooks\shell-audit-hook.ps1'
+# The shared audit writer is ai/hooks/shell-audit-hook.ps1 (this folder is ai/tools/agent-gateway/scripts); without it auditing is skipped.
+$auditHook = Join-Path $PSScriptRoot '..\..\..\hooks\shell-audit-hook.ps1'
 $canAudit = $false
 if ($method -eq 'POST' -and (Test-Path -LiteralPath $auditHook)) { try { . $auditHook; $canAudit = $true } catch { } }
 

@@ -2,7 +2,7 @@
 
 > **Trạng thái:** approved — người dùng đồng ý kế hoạch và hướng đi ngày 2026-11-27; Phase 0 đã làm, các phase còn lại chưa.
 > **Chỗ lưu:** file này nằm ở `ai-project/docs/` vì `documentation/**` không được git theo dõi (chỉ giữ cây thư mục và README) và máy này không có file plan nào khác. Plan này là công cụ nội bộ của workspace, nên không có overview cho khách hàng.
-> **Phụ thuộc:** gateway `tools/agent-gateway` (đã chạy), `ai/rules/agent-usage.md`, `ai-project/work-split.md`.
+> **Phụ thuộc:** gateway `ai/tools/agent-gateway` (đã chạy), `ai/rules/agent-usage.md`, `ai-project/work-split.md`.
 
 ## Mục tiêu
 
@@ -10,7 +10,7 @@ Giảm tải cho phiên Claude tương tác: Claude chỉ điều phối, đọc
 
 ## Hiện trạng (kiểm 2026-11-27)
 
-- Hai đường gọi AI tồn tại song song: đường A (`ask-ai.ps1` chỉ đọc, `Invoke-AiWorker.ps1` ghi code trong worktree) và đường B (gateway HTTP `127.0.0.1:8765`, chữ vào chữ ra). Mô tả: `tools/agent-gateway/FLOW.md`.
+- Hai đường gọi AI tồn tại song song: đường A (`ask-ai.ps1` chỉ đọc, `Invoke-AiWorker.ps1` ghi code trong worktree) và đường B (gateway HTTP `127.0.0.1:8765`, chữ vào chữ ra). Mô tả: `ai/tools/agent-gateway/FLOW.md`.
 - Gateway không có `AI_CALL_DEPTH`/`AI_CALLER`, nhật ký riêng ở `%LOCALAPPDATA%\AgentGateway\usage.jsonl`; tài khoản codex khai báo ở cả `gateway.json` và `registry.local.json`.
 - Claude phụ (`claude-agent`, `claude-work`) đã bỏ; người viết code còn lại là pool codex. Phân công cũ ở `work-split.md` đã lỗi thời (sửa ở Phase 0).
 - Tầng miễn phí của gateway chỉ nhận dữ liệu `Public`; code và ticket của dự án là `Internal`, nên tầng này không giúp việc thật.
@@ -38,7 +38,7 @@ Thứ tự: 0 và 1, rồi 2, rồi 3 và 4, cuối cùng 5. Phase 5 có thể c
 ## Tiêu chí hoàn thành
 
 - [x] Phase 0: tài liệu thống nhất (ghi ở nhật ký thay đổi).
-- [x] Gateway từ chối lời gọi lồng nhau và ghi người gọi (Phase 1, làm 2026-11-27; test `tools/agent-gateway/tests/Test-GatewayCallGuard.ps1` 10/10; bản chạy nền ở cổng 8765 vẫn là bản cũ cho đến khi build lại và khởi động lại tác vụ).
+- [x] Gateway từ chối lời gọi lồng nhau và ghi người gọi (Phase 1, làm 2026-11-27; test `ai/tools/agent-gateway/tests/Test-GatewayCallGuard.ps1` 10/10; bản chạy nền ở cổng 8765 vẫn là bản cũ cho đến khi build lại và khởi động lại tác vụ).
 - [x] Chạy được 3 worker song song, mỗi worker một worktree, kết quả trong một lệnh (Phase 2, 2026-11-27: `-DryRun` 3 việc ok; chạy thật 2 worker codex song song 38 giây, mỗi việc 30–37 giây, `-Commit` tạo đúng một commit một file mỗi worktree).
 - [x] Có một lệnh in route theo độ khó và mức dữ liệu (Phase 3, 2026-11-27: `ai/tools/Get-AgentRoute.ps1`, 11 kiểm tra tự động ở `ai/tools/tests/Test-AgentRoute.ps1` đều qua).
 - [x] Một lệnh cho thấy lượt gọi và lỗi hạn mức mọi tài khoản (Phase 4, 2026-11-27: `Get-AiUsageReport.ps1` gộp ba đường; `ai/tools/tests/Test-AiUsageReport.ps1` 7/7; chạy thật 1 `/run`, 1 `/fanout` hai việc và 1 lần bị chặn qua gateway tạm).
@@ -60,7 +60,7 @@ Thứ tự: 0 và 1, rồi 2, rồi 3 và 4, cuối cùng 5. Phase 5 có thể c
 
 > [!question] Câu hỏi mở
 > 1. Phase 1 và 2 cần build/test mã của gateway và chạy thật worker. `ai/rules/build-test.md` chỉ cho phép khi người dùng yêu cầu rõ: người dùng cần cho phép riêng cho từng phase.
-> 2. ~~`tools/agent-gateway` thuộc kit hay workspace?~~ **Đã quyết (2026-11-27): thuộc kit, workspace này không dùng riêng.** Vị trí `tools/agent-gateway/` chưa đổi: chuyển vào `ai/` làm hỏng đường dẫn tác vụ `AgentGateway` đã đăng ký, các đường tương đối trong script và test, nên cần người dùng cho phép làm riêng (đăng ký lại tác vụ sau khi chuyển).
+> 2. ~~`ai/tools/agent-gateway` thuộc kit hay workspace?~~ **Đã quyết (2026-11-27): thuộc kit, workspace này không dùng riêng.** Vị trí `ai/tools/agent-gateway/` chưa đổi: chuyển vào `ai/` làm hỏng đường dẫn tác vụ `AgentGateway` đã đăng ký, các đường tương đối trong script và test, nên cần người dùng cho phép làm riêng (đăng ký lại tác vụ sau khi chuyển).
 > 3. ~~OpenRouter trả HTTP 400, sửa hay bỏ?~~ **Đã quyết (2026-11-27): tạm bỏ khỏi `free-pool`.** Bản mẫu đã sửa; `gateway.json` thật ở root vốn không có OpenRouter trong `free-pool`. Combo `openrouter-auto` giữ lại để thử lại sau.
 
 ## Nhật ký thay đổi
