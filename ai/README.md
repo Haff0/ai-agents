@@ -24,7 +24,7 @@ Giá trị riêng của workspace (tên dự án, các repo, thư mục tài li�
   - `db-guard-hook.ps1`: (PreToolUse, shell, `Read|Grep|Edit|Write`) chặn client/driver database, EF database update/drop và truy cập file connect; hỏi người dùng khi sửa file của bộ lọc. Rule: `rules/database-access.md`.
   - `shell-audit-hook.ps1`: (PreToolUse, `PowerShell|Bash`) ghi nhật ký mọi lệnh shell Claude chạy vào `%LOCALAPPDATA%\AiKit\audit\YYYY-MM-DD.jsonl` (ngoài repo, đã che bí mật, giữ vô thời hạn) và cảnh báo — không chặn — khi lệnh khớp mẫu trong `rules/shell-policy.json`. Plan 047.
   - `sync-agents-hook.ps1`: (PostToolUse, `Edit|Write`) sau khi sửa `agents/*.md` hoặc `agents/registry.json` thì chạy `tools/Sync-Agents.ps1`.
-  - Hook định dạng C# của gói `dotnet`: (PostToolUse, `Edit|Write`) format file `.cs` sau mỗi lần sửa.
+  - Hook định dạng C# của gói `dotnet`: (PostToolUse, `Edit|Write`) format phần đã thay đổi của file `.cs` sau mỗi lần sửa, bằng `tools/Format-ChangedCSharp.ps1`.
   - `doc-read-guard.ps1`: chưa đăng ký. Chặn đọc cả file docs lớn, Grep không lọc trên thư mục docs, lệnh `cat` wildcard.
   - `auto-scripts-hook.py`: chưa đăng ký. Tự chạy các script tiết kiệm token (`Get-PlanDigest.py`, `Check-PlanIndex.py`, `Test-LogLinks.ps1`) khi tin nhắn nhắc plan hoặc khi sửa plan/log, rồi đưa kết quả vào ngữ cảnh. Đường dẫn lấy từ `project.json`.
   - `audit-daemon/`: chưa đăng ký. Bản client/daemon tùy chọn cho việc ghi nhật ký; cài bằng `Install-AuditDaemon.ps1`.
