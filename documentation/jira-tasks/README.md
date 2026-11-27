@@ -17,6 +17,7 @@ Task lớn nhiều workstream vẫn dùng `docs/engineering-director/<slug>/` v�
 
 | Key | Tiêu đề | Status | Log |
 | --- | --- | --- | --- |
+| YS-12544 | [log](jt-Membership/YS-12544/log.md) | Đã research, chờ duyệt đề xuất |
 | YS-12561 | [log](jt-Membership/YS-12561/log.md) | Proposed: nguyên nhân ở FE website (bước Continue của luồng gift không kiểm tra Tesco, đọc từ bundle pre-live); chưa tái hiện, chưa sửa code, chưa đổi Jira; chờ chuyển FE / repo FE |
 | YS-12560 | [log](jt-Membership/YS-12560/log.md) | PR #2280 pending; điều kiện cho signup bỏ dở còn Active để sau |
 | YT-2597 | (task có trước khi có thư mục này) | Xem index riêng | [engineering-director/yt-2597](../engineering-director/yt-2597/index.md) |
