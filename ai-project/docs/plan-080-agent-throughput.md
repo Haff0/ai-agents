@@ -1,6 +1,6 @@
 # Plan 080: làm việc với nhiều agent hiệu quả hơn
 
-> **Trạng thái:** approved — người dùng đồng ý kế hoạch và hướng đi ngày 2026-11-27; Phase 0 đã làm, các phase còn lại chưa.
+> **Trạng thái:** done (2026-11-27) — Phase 0 đến 5 đã làm và gộp vào `main` (PR #3, #4); gateway đã chuyển vào kit và chạy lại từ vị trí mới. Việc còn lại là các khoản chưa kiểm chứng ở mục "Còn lại sau plan".
 > **Chỗ lưu:** file này nằm ở `ai-project/docs/` vì `documentation/**` không được git theo dõi (chỉ giữ cây thư mục và README) và máy này không có file plan nào khác. Plan này là công cụ nội bộ của workspace, nên không có overview cho khách hàng.
 > **Phụ thuộc:** gateway `ai/tools/agent-gateway` (đã chạy), `ai/rules/agent-usage.md`, `ai-project/work-split.md`.
 
@@ -43,7 +43,7 @@ Thứ tự: 0 và 1, rồi 2, rồi 3 và 4, cuối cùng 5. Phase 5 có thể c
 - [x] Có một lệnh in route theo độ khó và mức dữ liệu (Phase 3, 2026-11-27: `ai/tools/Get-AgentRoute.ps1`, 11 kiểm tra tự động ở `ai/tools/tests/Test-AgentRoute.ps1` đều qua).
 - [x] Một lệnh cho thấy lượt gọi và lỗi hạn mức mọi tài khoản (Phase 4, 2026-11-27: `Get-AiUsageReport.ps1` gộp ba đường; `ai/tools/tests/Test-AiUsageReport.ps1` 7/7; chạy thật 1 `/run`, 1 `/fanout` hai việc và 1 lần bị chặn qua gateway tạm).
 - [x] Một việc thật đã chạy qua đường mới, có số đo (Phase 5, 2026-11-27; việc nhỏ, chưa phải một phase nặng của plan 056/073; số đo ở nhật ký dưới).
-- [ ] Không còn hai nơi khai báo tài khoản hoặc model lệch nhau.
+- [x] Không còn hai nơi khai báo tài khoản hoặc model lệch nhau (2026-11-27: vẫn hai nơi khai báo, nhưng `Test-AgentConfigDrift.ps1`, chạy trong `Test-AiSetup.ps1`, báo lệch model T2, `CODEX_HOME`, base CLI và alias thiếu; 10/10 test, và cấu hình thật của máy này khớp).
 
 ## Rủi ro
 
@@ -56,15 +56,18 @@ Thứ tự: 0 và 1, rồi 2, rồi 3 và 4, cuối cùng 5. Phase 5 có thể c
 | Hết hạn mức giữa chừng làm worker dừng dở | Trung bình | Worker commit nhỏ; Phase 4 cho thấy hạn mức; orchestrator đổi target |
 | Hai tiến trình gateway ghi đè trạng thái circuit (README ghi nhận) | Thấp | Chỉ dùng `Invoke-Gateway.ps1` khi server chạy |
 
-## Câu hỏi mở
+## Còn lại sau plan
 
-> [!question] Câu hỏi mở
-> 1. Phase 1 và 2 cần build/test mã của gateway và chạy thật worker. `ai/rules/build-test.md` chỉ cho phép khi người dùng yêu cầu rõ: người dùng cần cho phép riêng cho từng phase.
-> 2. ~~`ai/tools/agent-gateway` thuộc kit hay workspace?~~ **Đã quyết (2026-11-27): thuộc kit, workspace này không dùng riêng.** Vị trí `ai/tools/agent-gateway/` chưa đổi: chuyển vào `ai/` làm hỏng đường dẫn tác vụ `AgentGateway` đã đăng ký, các đường tương đối trong script và test, nên cần người dùng cho phép làm riêng (đăng ký lại tác vụ sau khi chuyển).
-> 3. ~~OpenRouter trả HTTP 400, sửa hay bỏ?~~ **Đã quyết (2026-11-27): tạm bỏ khỏi `free-pool`.** Bản mẫu đã sửa; `gateway.json` thật ở root vốn không có OpenRouter trong `free-pool`. Combo `openrouter-auto` giữ lại để thử lại sau.
-
+> [!question] Còn lại sau plan
+> Các câu hỏi mở ban đầu đã được quyết (build/test được phép; gateway thuộc kit và đã chuyển vào `ai/tools/agent-gateway/`, pack `gateway`; OpenRouter tạm ra khỏi `free-pool`, combo `openrouter-auto` giữ lại để thử lại sau). Việc còn lại cần bằng chứng hoặc quyết định của người dùng:
+> 1. **Phase nặng thật:** chưa có phase nặng (056, 073) nào chạy qua đường mới. Plan 056 thuộc repo dự án không có ở máy này. Bằng chứng mới chỉ là vài việc T2 một file; sóng 2 của `work-split.md` là bản thử có điều kiện.
+> 2. **Chưa thử:** worker `claude`, nhiều worker sửa chồng file, `agy` review ở đợt thử 2.
+> 3. **Chi phí:** worker và các tài khoản codex ngoài `codex` chưa báo token; bản ghi không có hạn mức còn lại, chỉ có lỗi đã xảy ra.
+> 4. **OpenRouter:** lỗi HTTP 400 chưa rõ nguyên nhân; thử lại khi cần.
+> 5. **Dọn:** worktree cũ `.claude/worktrees/agent-throughput` và ba nhánh remote (`worktree-agent-throughput`, `plan-080-gateway-to-kit`, `worktree-generalize-agents`); `.kit-install.json` lệch so với ai-kit cần người dùng cho phép đồng bộ.
 ## Nhật ký thay đổi
 
+- 2026-11-27: hoàn tất plan. Kéo `main` về root, chuyển `gateway.json`, `.env`, `external/`, `bin/`, `obj/` sang `ai/tools/agent-gateway/`, đăng ký lại tác vụ `AgentGateway`. Kiểm trên máy thật: `/status` ok, `AI_CALL_DEPTH=1` bị từ chối `depth-exceeded`, một lời gọi thật ở độ sâu 0 trả `OK`, audit ghi cả hai, `Get-AgentRoute.ps1` đọc `gateway.json` thật. Thêm `Test-AgentConfigDrift.ps1` (đóng mục tiêu "không lệch cấu hình").
 - 2026-11-27: viết plan sau khi đánh giá luồng agent; Phase 0 làm cùng lúc (docs, `work-split.md`, model `gpt-6-luna`).
 - 2026-11-27: bước tiếp theo (nhánh `plan-080-gateway-to-kit`, từ `main` sau PR #3).
   - Chuyển `tools/agent-gateway` vào `ai/tools/agent-gateway` làm pack tùy chọn `gateway` trong `ai/kit.json` (mã .NET, README nhắc repo ngoài nên không thể vào lõi portable). Sửa đường dẫn tương đối và các tham chiếu; build và `Test-GatewayCallGuard.ps1` 10/10 ở vị trí mới. File ignore của máy (`gateway.json`, `.env`, `external/`, `bin/`, `obj/`) ở root checkout phải chuyển tay.
