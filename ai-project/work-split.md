@@ -1,10 +1,8 @@
 # Work split for plans 056, 073-077 (who does what)
 
-Note 2026-11-25: the accounts claude-agent and claude-work were removed from this machine's egistry.local.json (not logged in, subscription past due). The writer and reviewer assignments below that name them are out of date and must be reassigned before this batch is run.
+Revised 2026-11-27 for plan 080. The two extra Claude accounts (`claude-agent`, `claude-work`) are gone (not logged in, subscription past due), so writing moves to the Codex pool and the interactive `claude` session keeps only dispatch, integration and the hard decisions. Machine-specific launch facts stay in `registry.local.json` (git-ignored); this file is the human-readable split, made from the phase tables of the five plans.
 
-Revised 2026-11-15: almost all writing is done by the two Claude accounts (`claude-agent`, `claude-work`); Codex (free) only does a few light steps and reviews. Machine-specific launch facts stay in `registry.local.json` (git-ignored); this file is the human-readable split, made from the phase tables of the five plans.
-
-The orchestrator (paid `claude`, the interactive session) only dispatches, reads `diff --stat`, test results and findings, and decides the next step; it writes no feature code. Writers run through `ai/tools/Invoke-AiWorker.ps1` in one worktree per task; reviewers run through `ai/tools/ask-ai.ps1 -Target <name>`, taking the names in order from the matching route in `registry.local.json`. There is no daily call limit; the orchestrator moves to the next name of the route when a CLI answers with a rate-limit or quota error. At most 4 delegated agents run at once (`agent-usage.md`); one account may run 2 threads, each in its own worktree and sharing that account's quota.
+The orchestrator (the interactive `claude` session) only dispatches, reads `diff --stat`, test results and findings, and decides the next step; it writes no feature code. Writers run through `ai/tools/Invoke-AiWorker.ps1` in one worktree per task. Reviewers run through `ai/tools/ask-ai.ps1 -Target <name>` (or the gateway, `ai/rules/agent-usage.md`), taking the names in order from the matching route in `registry.local.json`; the orchestrator moves to the next name when a CLI answers with a rate-limit or quota error. At most 4 delegated agents run at once (`agent-usage.md`); one account may run 2 threads, each in its own worktree and sharing that account's quota.
 
 ## What the plans' dependencies say
 
@@ -18,39 +16,42 @@ The orchestrator (paid `claude`, the interactive session) only dispatches, reads
 
 | Target | Role | Used for |
 |---|---|---|
-| `claude` (paid) | orchestrator | dispatch and final check only |
-| `claude-agent` | `implement-heavy` | foundation and the hub: 056 Phases 0-3, 073 Phases 0-2, then 074 and 077 Phase 0 |
-| `claude-work` | `implement-heavy`, `review-of-codex` | the page work: 056 Phases 4, 5, 9, 10, 11 and 075 (all phases), then 077 Phase 0 mobile/a11y if `claude-agent` is busy; reviews anything Codex wrote |
-| `codex`, `codex-work`, `codex-agent` | `implement-light`, `review-of-claude` | light steps only (below) and the independent review of every Claude-written task |
+| `claude` | orchestrator | dispatch, integration, final check, and the decisions the brief cannot settle |
+| `codex`, `codex-work`, `codex-agent` | `implement`, one thread each (a second thread per account only when its quota allows) | every writing task below, one worktree per task |
+| `agy` | `review` | independent read-only review of a Codex-written task (a different AI family from the writer) |
+| `claude` (read-only call) | `review` fallback | second review of the shared components and of anything `agy` cannot judge |
 
-Light steps for Codex (simple, template-like, low risk): 056 Phase 6 (project memory page), 056 Phase 7 (maintenance schedule page), 056 Phase 8 (notification subscriptions page), 077 Phase 1 (docs, runbook, deploy config text). Everything else is Claude.
+> [!warning] Chưa kiểm chứng
+> **Chưa kiểm:** Codex chưa từng viết các phase nặng (056 Phases 0-3, 073 Phases 0-2); lần chạy thử 2026-11-15 chỉ là một việc nhỏ. **Suy luận:** các phase nền tảng có rủi ro cao nhất, nên chạy thử một phase (pilot, plan 080 Phase 5) và đọc diff kỹ trước khi mở sóng 2.
+>
+> **Đã kiểm (pilot 2026-11-27, plan 080 Phase 5):** một việc T2 nhỏ (một file test 113 dòng, brief tự đủ) cho `codex-agent` qua `Invoke-AiWorkerBatch.ps1`: 150 giây, 8/10 kiểm tra qua ở lần đầu; hai lỗi nằm trong test do đối số theo vị trí. Codex không tự chạy được test (sandbox chặn tạo repo git phụ) nên phải để orchestrator chạy. `agy` review chỉ-đọc tìm đủ 5 lỗi (kể cả hai lỗi trên) nhưng mất 5 phút 21 giây và lần đầu thất bại vì cố chạy lệnh shell. Một vòng sửa nhỏ rồi 10/10. Chưa kiểm: phase nặng, việc sửa file có sẵn, việc nhiều file, token.
 
 ## Waves (each wave starts when the previous one is merged, built and tested)
 
-| Wave | Task | Writer | Reviewer route |
+| Wave | Task | Writer | Reviewer |
 |---|---|---|---|
-| 1 (serial) | 056 Phases 0-3 | `claude-agent` | `review-of-claude` (Codex), plus one `claude-work` check of the shared components |
-| 2 (max 4 at once) | 073 Phases 0-2 | `claude-agent` | `review-of-claude` |
-| | 056 Phases 4, 5, 9, 10 | `claude-work` (thread 1) | `review-of-claude` |
-| | 056 Phase 11 and 075 Phases 0-1 | `claude-work` (thread 2) | `review-of-claude` |
-| | 056 Phases 6, 7, 8 (one after another) | `codex` | `review-of-codex` (`claude-work`) |
-| 3 (parallel) | 074 Phases 0-2 (needs 056 Phases 4, 11 and 073 Phases 0-1) | `claude-agent` | `review-of-claude` |
-| | 075 Phase 2, inbox (needs 073 Phase 2 and 056 Phases 9-10) | `claude-work` | `review-of-claude` |
-| 4 | 077 Phase 0: a11y, mobile, performance, error states, CSP | `claude-agent` | `review-of-claude` |
-| | 077 Phase 1: docs, runbook, deploy config | `codex-agent` | `review-of-codex` |
+| 1 (serial) | 056 Phases 0-3 | `codex` | `agy`, then one `claude` read-only check of the shared components |
+| 2 (max 4 at once) | 073 Phases 0-2 | `codex-agent` | `agy` |
+| | 056 Phases 4, 5, 9, 10 | `codex-work` (thread 1) | `agy` |
+| | 056 Phase 11 and 075 Phases 0-1 | `codex` (thread 2) | `agy` |
+| | 056 Phases 6, 7, 8 (one after another) | `codex-agent` (thread 2) | `claude` read-only |
+| 3 (parallel) | 074 Phases 0-2 (needs 056 Phases 4, 11 and 073 Phases 0-1) | `codex-agent` | `agy` |
+| | 075 Phase 2, inbox (needs 073 Phase 2 and 056 Phases 9-10) | `codex-work` | `agy` |
+| 4 | 077 Phase 0: a11y, mobile, performance, error states, CSP | `codex` | `agy` |
+| | 077 Phase 1: docs, runbook, deploy config | `codex-work` | `claude` read-only |
 | 5 (user) | 077 Phase 2: live acceptance | the user | - |
 
-Why Codex reviews Claude's code: all writers are Claude now, so a different AI family is the only independent check. Reviewing Claude with Claude is a fallback, not the default.
+Why `agy` reviews Codex: the writers are all Codex, so a different AI family is the only independent check. Reviewing Codex with Codex is a fallback, not the default.
 
-Wave 2 writers all register routes and menu entries: merge their branches one at a time and let `claude-work` resolve conflicts; if two writers need the same file, run them in order.
+Wave 2 writers all register routes and menu entries: merge their branches one at a time and let the orchestrator resolve conflicts; if two writers need the same file, run them in order.
 
 ## Routes in `registry.local.json`
 
-`implement-heavy` (claude-agent, claude-work), `implement-light` (codex x3), `review-of-claude` (codex-work, codex-agent, codex), `review-of-codex` (claude-work, claude-agent). Writers are chosen by name in `Invoke-AiWorker.ps1 -Target`; review routes are lists of target names that the orchestrator walks, one `ask-ai.ps1 -Target` call at a time.
+`implement` (codex, codex-work, codex-agent), `review` (agy, codex, claude). Writers are chosen by name in `Invoke-AiWorker.ps1 -Target`; review routes are lists of target names that the orchestrator walks, one call at a time.
 
 ## Limits
 
-- Smoke test 2026-11-15 (one tiny task per worker, throwaway worktrees): `claude-agent` and `claude-work` (two threads at once) wrote the file, ran `dotnet --version` and committed, 31-37 s each; `codex` wrote the file and ran `dotnet` (10.0.300) in 81 s but could not `git commit` (the sandbox cannot create the worktree's index lock outside its workspace), so the orchestrator must stage and commit Codex's work. Codex also changed the requested text slightly (added a period). Codex quality for writing in this repo is unmeasured: try one light step first and move it to `claude-work` if the result needs heavy fixing.
-- Two Claude accounts share their own quotas; with no daily limit set, a worker that hits a quota error stops half-done, so workers commit in small steps.
+- Smoke test 2026-11-15 (one tiny task per worker, throwaway worktrees): `codex` wrote the file and ran `dotnet` (10.0.300) in 81 s but could not `git commit` (the sandbox cannot create the worktree's index lock outside its workspace), so the orchestrator must stage and commit Codex's work. Codex also changed the requested text slightly (added a period). Codex quality for writing in this repo is unmeasured: try one light step first (plan 080 Phase 5) and, if the result needs heavy fixing, give that kind of step to the interactive `claude` session.
+- The three Codex accounts have their own quotas; with no daily limit set, a worker that hits a quota error stops half-done, so workers commit (or leave a clean diff) in small steps.
 - Workers never push or merge; the user approves that.
 - 058, 055, 010 and 042 are not done; screens that depend on their APIs must hide the missing source, not invent endpoints.

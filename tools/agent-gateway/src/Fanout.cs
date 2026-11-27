@@ -72,7 +72,8 @@ public static class Fanout
         int? maxParallelOverride,
         Sensitivity defaultSensitivity,
         GatewayState state,
-        CancellationToken ct
+        CancellationToken ct,
+        string? caller = null
     )
     {
         Validate(file, host);
@@ -95,7 +96,7 @@ public static class Fanout
         var done = await Task.WhenAll(tasks);
 
         foreach (var (_, result) in done.Where(d => d.result is not null))
-            UsageLog.Append(host.UsagePath, result!, DateTime.UtcNow);
+            UsageLog.Append(host.UsagePath, result!, DateTime.UtcNow, caller);
 
         return new FanoutReport(
             done.All(d => d.result?.Ok == true),

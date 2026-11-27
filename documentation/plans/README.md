@@ -1,7 +1,7 @@
 # documentation/plans/ — Kế hoạch triển khai theo tính năng
 
 Mỗi tính năng có **một file plan** `NNN-ten-tinh-nang.md`. Plan là nguồn sự thật cho *làm gì, theo thứ tự nào, xong khi nào*.
-Plan **không** giao việc cho AI; việc đó thuộc `director/` (Engineering Director cắt plan thành work package).
+Plan **không** giao việc cho AI; việc đó thuộc luồng điều phối (skill `agent-orchestrator`, `ai-project/work-split.md`).
 
 ## Quy ước
 - Đánh số tăng dần, không tái sử dụng số. Tên kebab-case.

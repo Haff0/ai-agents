@@ -33,10 +33,13 @@ Use the roles and routes in the registry, not your preference:
 | Job | How to run it | Who |
 |---|---|---|
 | A question or a read (search, summary, review) | `ai/tools/ask-ai.ps1 -Target <name> -PromptFile <brief>` | the first working target of a route such as `review` or `read-large` (see below) |
+| Two to four independent code tasks at once | `ai/tools/Invoke-AiWorkerBatch.ps1 -JobsFile <jobs.json> [-Commit]` (format in the script header) | one worktree per job, at most 4, no shared files between jobs; `-Commit` stages and commits each successful job with its one-line `commitMessage`; read every `changed` list and diff before merging |
 | Writing code or files in a task worktree | `ai/tools/Invoke-AiWorker.ps1 -Target <name> -Worktree <path> -PromptFile <brief>` | a target whose `roles` include `implement-heavy` or `implement-light` |
+| Several independent read-only questions or reviews at once | `tools/agent-gateway/scripts/Invoke-Gateway.ps1 -Path /fanout` (policy: "Gateway" in `agent-usage.md`) | combos `codex-pool`, `review`; text only, put the code in the brief, `Internal` data only to codex, agy, claude-cli |
 | An independent check of what a writer produced | `ask-ai.ps1 -Target <name>` from the route `review-of-<writer family>` | a different AI family from the writer; the same family only as a stated fallback |
 
 - A name is a target, not a product: use exactly the name the registry gives. A target with `verified: false` needs the user's agreement first.
+- To pick the lane, targets and gateway combos for a piece of work, run `ai/tools/Get-AgentRoute.ps1 -Kind <implement|review|read-large|deep> -Tier <T1-T4> -Sensitivity <public|internal|secret>` (rules: "Chọn đường theo độ khó và mức dữ liệu" in `agent-usage.md`). It calls no AI.
 - A route is an ordered list of target names under `routes` in `registry.local.json` (schema `registry.local.schema.json`); the scripts do not read it, you do. `ask-ai.ps1` takes one `-Target` per call and knows the accounts defined there (they extend a `registry.json` entry; only the command name and environment differ). Walk the list in order, skip a target of your own family or the writer's family unless it is the only one left, move on when a call answers `not-installed` or a rate-limit or quota error, and stop at the first answer. Writers use `Invoke-AiWorker.ps1 -Target <name> [-Tier T1..T4]`; the model of a tier is in `registry.json` (`tiers`), never typed into a command.
 - If no target of a route works, report it; do not run the task yourself silently on a worse target.
 - A process that hits a quota or rate limit stops half-done: ask workers to commit in small steps so the work is not lost.
@@ -63,6 +66,8 @@ Rules: one narrow task per brief; no secrets; say what NOT to do as clearly as w
 - Run each worker in its own worktree; the script prints one JSON object (`ok`, `target`, `exitCode`, `durationMs`, `lastMessageFile`, `diffStat`).
 - A run can take many minutes: run it in the background and do something useful, do not poll. Use `-DryRun` first when a command line is new to you.
 - A non-zero exit, a timeout or an empty diff is a result, not something to retry blindly: read `lastMessageFile`, then decide.
+- A Codex worker usually cannot run the tests it wrote (its sandbox blocks `git clone` and `git worktree add`, and it cannot commit): run them yourself after the worker ends, and expect to commit for it (`Invoke-AiWorkerBatch.ps1 -Commit`).
+- `agy` as a reviewer through `ask-ai.ps1 -WorkDir <worktree>`: say in the brief "use only your file-reading tool, no shell commands". Without it a call failed with `empty-answer` after 47 s (the headless mode denies shell commands); with it a one-file review took 5 minutes, so give `-TimeoutSec 600` and run it in the background (plan 080 pilot, 2026-11-27).
 
 ## 5. Check it yourself (never trust the reply)
 

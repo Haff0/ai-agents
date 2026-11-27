@@ -170,11 +170,7 @@
             "Connection": "groq",
             "Tier": "Free"
           },
-          {
-            "Connection": "openrouter-free",
-            "Tier": "Free",
-            "Model": "auto:free"
-          },
+
           {
             "Connection": "nvidia-nim",
             "Tier": "Free"

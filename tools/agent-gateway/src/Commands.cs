@@ -141,23 +141,28 @@ public static class Commands
         AiTextRequest request,
         Sensitivity declared,
         GatewayState state,
-        CancellationToken ct
+        CancellationToken ct,
+        string? caller = null
     )
     {
         var options = host.Options.Policy;
         var policy = PolicyGuard.Context(options, declared, request.Prompt);
         if (PolicyGuard.PromptTooLong(request.Prompt, options) is { } tooLong)
-            return new RunResult(
+        {
+            var blocked = new RunResult(
                 false, comboName, policy.Effective, policy.EscalatedBySecretScan, true,
                 null, null, null, null, null,
                 new[] { new Attempt("-", "skipped", tooLong, 0) }, 0
             );
+            UsageLog.Append(host.UsagePath, blocked, DateTime.UtcNow, caller);
+            return blocked;
+        }
         var result = await host.Executor.RunAsync(
             new RunInput(comboName, host.GetCombo(comboName), request, policy),
             state,
             ct
         );
-        UsageLog.Append(host.UsagePath, result, DateTime.UtcNow);
+        UsageLog.Append(host.UsagePath, result, DateTime.UtcNow, caller);
         return result;
     }
 

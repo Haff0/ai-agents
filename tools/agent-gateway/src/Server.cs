@@ -97,14 +97,28 @@ public static class Server
 
             var path = request.Url!.AbsolutePath.TrimEnd('/');
             var post = request.HttpMethod == "POST";
+            var caller = CallGuard.Read(
+                request.Headers[CallGuard.CallerHeader],
+                request.Headers[CallGuard.DepthHeader]
+            );
+            if (post && (path is "/run" or "/fanout") && CallGuard.Refusal(caller) is not null)
+            {
+                UsageLog.AppendRefusal(host.UsagePath, caller, path, "depth-exceeded", DateTime.UtcNow);
+                await Reply(
+                    context,
+                    403,
+                    new { ok = false, error = "depth-exceeded", detail = CallGuard.Refusal(caller) }
+                );
+                return;
+            }
             if (request.HttpMethod == "GET" && path == "/health")
                 await Reply(context, 200, new { ok = true });
             else if (request.HttpMethod == "GET" && path == "/status")
                 await Reply(context, 200, StatusOf(host, state));
             else if (post && path == "/run")
-                await HandleRun(context, host, state, saveGate, defaultSensitivity, ct);
+                await HandleRun(context, host, state, saveGate, defaultSensitivity, caller.Name, ct);
             else if (post && path == "/fanout")
-                await HandleFanout(context, host, state, saveGate, defaultSensitivity, ct);
+                await HandleFanout(context, host, state, saveGate, defaultSensitivity, caller.Name, ct);
             else
                 await Reply(
                     context,
@@ -147,6 +161,7 @@ public static class Server
         GatewayState state,
         object saveGate,
         Sensitivity defaultSensitivity,
+        string caller,
         CancellationToken ct
     )
     {
@@ -164,7 +179,8 @@ public static class Server
             new AiTextRequest(body.Prompt, body.System, body.Model, body.MaxTokens),
             declared,
             state,
-            ct
+            ct,
+            caller
         );
         lock (saveGate)
             StateStore.Save(host.StatePath, state);
@@ -183,6 +199,7 @@ public static class Server
         GatewayState state,
         object saveGate,
         Sensitivity defaultSensitivity,
+        string caller,
         CancellationToken ct
     )
     {
@@ -199,7 +216,8 @@ public static class Server
             null,
             defaultSensitivity,
             state,
-            ct
+            ct,
+            caller
         );
         lock (saveGate)
             StateStore.Save(host.StatePath, state);
