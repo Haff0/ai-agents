@@ -1,0 +1,5 @@
+#!/bin/sh
+# Git calls this before a push sends anything.
+. "$(dirname "$0")/ai-session-guard.sh" || exit 1
+block_direct_ai_git "push"
+exit 0

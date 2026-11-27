@@ -15,6 +15,7 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $workspace = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
+. (Join-Path $PSScriptRoot 'git/lib/GitGateway.ps1')
 
 # Native commands write warnings to stderr; that must not stop the script.
 function Invoke-Native([scriptblock]$Command) {
@@ -38,7 +39,7 @@ function Get-Hunks([string[]]$DiffOutput) {
 # Line ranges of the working file that differ from HEAD. A pure deletion gives an empty range
 # (Start = End + 1), so only a formatter hunk spanning that exact point matches it.
 function Get-ChangedRanges([string]$Directory, [string]$File) {
-    $diff = Invoke-Native { git -C $Directory diff --no-color --no-ext-diff -U0 HEAD -- $File }
+    $diff = Invoke-Native { Invoke-GatedGit -Root $Directory -GitArgs 'diff', '--no-color', '--no-ext-diff', '-U0', 'HEAD', '--', $File }
     if ($LASTEXITCODE -ne 0) { throw "git diff failed for $File" }
     foreach ($hunk in Get-Hunks $diff) {
         if ($hunk.NewCount -eq 0) {
@@ -83,7 +84,7 @@ function Invoke-CSharpier([string]$File) {
 
 function Format-File([string]$File) {
     $directory = Split-Path -Parent $File
-    Invoke-Native { git -C $directory cat-file -e "HEAD:./$(Split-Path -Leaf $File)" }
+    Invoke-Native { Invoke-GatedGit -Root $directory -GitArgs 'cat-file', '-e', "HEAD:./$(Split-Path -Leaf $File)" }
     if ($LASTEXITCODE -ne 0) {
         Invoke-CSharpier $File
         return
@@ -109,7 +110,8 @@ function Format-File([string]$File) {
         [System.IO.File]::WriteAllText($before, $original.Text, $original.Encoding)
         [System.IO.File]::WriteAllText($after, $formatted.Text, $original.Encoding)
         $diff = Invoke-Native {
-            git -c core.autocrlf=false -c core.safecrlf=false diff --no-index --no-color --no-ext-diff --diff-algorithm=histogram -U0 -- $before $after
+            Invoke-GatedGit -GitArgs '-c', 'core.autocrlf=false', '-c', 'core.safecrlf=false', 'diff', '--no-index', '--no-color', '--no-ext-diff',
+            '--diff-algorithm=histogram', '-U0', '--', $before, $after
         }
         if ($LASTEXITCODE -gt 1) { throw "git diff --no-index failed for $File" }
     } finally {
@@ -138,8 +140,8 @@ foreach ($item in $Path) {
     $resolved = (Resolve-Path -LiteralPath $item).ProviderPath
     if (Test-Path -LiteralPath $resolved -PathType Container) {
         $files = Invoke-Native {
-            git -C $resolved -c core.quotepath=false diff --name-only --relative --diff-filter=d HEAD -- '*.cs'
-            git -C $resolved -c core.quotepath=false ls-files --others --exclude-standard -- '*.cs'
+            Invoke-GatedGit -Root $resolved -GitArgs '-c', 'core.quotepath=false', 'diff', '--name-only', '--relative', '--diff-filter=d', 'HEAD', '--', '*.cs'
+            Invoke-GatedGit -Root $resolved -GitArgs '-c', 'core.quotepath=false', 'ls-files', '--others', '--exclude-standard', '--', '*.cs'
         }
         foreach ($file in $files) { Format-File (Join-Path $resolved $file) }
     } elseif ($resolved -like '*.cs') {

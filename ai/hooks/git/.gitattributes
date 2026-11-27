@@ -1,0 +1,2 @@
+# sh scripts: CRLF would break them.
+* text eol=lf

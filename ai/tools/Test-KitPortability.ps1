@@ -14,7 +14,8 @@
 param([switch]$ShowBaselined)
 $ErrorActionPreference = 'Stop'
 
-$root = (& git -C $PSScriptRoot rev-parse --show-toplevel).Trim()
+. (Join-Path $PSScriptRoot 'git/lib/GitGateway.ps1')
+$root = ([string](Invoke-GatedGit -Root $PSScriptRoot -GitArgs 'rev-parse', '--show-toplevel')).Trim()
 $aiDir = Join-Path $root 'ai'
 $project = Get-Content -Raw -LiteralPath (Join-Path $aiDir 'project.json') | ConvertFrom-Json
 $kit = Get-Content -Raw -LiteralPath (Join-Path $aiDir 'kit.json') | ConvertFrom-Json

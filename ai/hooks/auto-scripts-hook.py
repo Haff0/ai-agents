@@ -34,8 +34,15 @@ def git_root(start):
     d = start if os.path.isdir(start) else os.path.dirname(start)
     while d and not os.path.isdir(d):
         d = os.path.dirname(d)
-    r = subprocess.run(["git", "-C", d, "rev-parse", "--show-toplevel"], capture_output=True, text=True, timeout=10)
-    return r.stdout.strip() if r.returncode == 0 else None
+    # The nearest folder with a .git entry; no git process is needed for this.
+    while d:
+        if os.path.exists(os.path.join(d, ".git")):
+            return d.replace("\\", "/")
+        parent = os.path.dirname(d)
+        if parent == d:
+            return None
+        d = parent
+    return None
 
 
 def run(cmd, cwd):

@@ -8,6 +8,7 @@ Giá trị riêng của workspace (tên dự án, các repo, thư mục tài li�
 
 - `rules/`: quy tắc dùng chung, mỗi file một chủ đề. Đọc `workspace-conventions.md` ở đầu mỗi phiên; các file còn lại chỉ đọc khi đúng với việc đang làm. Nếu một rule mâu thuẫn với `AGENTS.md` hoặc `CLAUDE.md` thì hai file này thắng và phải báo người dùng.
   - `workspace-conventions.md`: **luôn đọc.** Ngôn ngữ trả lời, commit/PR không attribution, Jira task, ghi lỗi agent, trỏ tới quy tắc git của repo gốc workspace.
+  - `git-gateway.md`: mọi lệnh git đi qua `tools/git/Invoke-Git.ps1`, không AI nào gọi `git` trực tiếp; đọc trước mọi việc có git. `git-guard-policy.json`: phần chung của policy.
   - `worktree.md`: luôn làm task trong git worktree riêng — vị trí, base branch của từng repo, tạo, kiểm tra, merge, dọn và gỡ mọi worktree sạch (không còn thay đổi chưa commit).
   - `voice.md`: đọc thành tiếng bằng giọng Andrew đa ngôn ngữ, chỉ khi người dùng yêu cầu.
   - `database-access.md`: truy cập database chỉ đọc qua `tools/db/Invoke-DbQuery.ps1`, bộ lọc chặn đầu/chặn cuối; đọc trước mọi việc cần dữ liệu. `db-guard-policy.json`: mẫu lệnh mà `db-guard-hook.ps1` **chặn**.
@@ -20,7 +21,8 @@ Giá trị riêng của workspace (tên dự án, các repo, thư mục tài li�
   - `shell-policy.json`: mẫu lệnh nguy hiểm mà `shell-audit-hook.ps1` chỉ cảnh báo, không chặn.
   - `response-format.md`: định dạng câu trả lời trong chat (kết luận trước, chi tiết theo lớp, khi nào hỏi người dùng, khung ngắn cho việc theo plan/Jira task).
   - Gói tùy chọn `dotnet` (xem `kit.json`, mục `packs`): thêm rule và hook định dạng C# sau mỗi lần sửa; chỉ dùng khi dự án có C#.
-- `hooks/`: script chạy tự động (hiện chỉ Claude hỗ trợ hook). `db-guard-hook.ps1`, `shell-audit-hook.ps1`, `sync-agents-hook.ps1` và hook C# được đăng ký trong `.claude/settings.json`.
+- `hooks/`: script chạy tự động. `db-guard-hook.ps1`, `shell-audit-hook.ps1`, `sync-agents-hook.ps1` và hook C# chỉ đăng ký cho Claude trong `.claude/settings.json`; `git-guard-hook.ps1` dùng chung cho mọi AI (`rules/git-gateway.md`).
+  - `git-guard-hook.ps1`: (trước mỗi lệnh shell) chặn `git` gọi trực tiếp. `git/`: git hook dự phòng bật bằng `core.hooksPath`, từ chối thay đổi ref và push của phiên AI không qua gateway.
   - `db-guard-hook.ps1`: (PreToolUse, shell, `Read|Grep|Edit|Write`) chặn client/driver database, EF database update/drop và truy cập file connect; hỏi người dùng khi sửa file của bộ lọc. Rule: `rules/database-access.md`.
   - `shell-audit-hook.ps1`: (PreToolUse, `PowerShell|Bash`) ghi nhật ký mọi lệnh shell Claude chạy vào `%LOCALAPPDATA%\AiKit\audit\YYYY-MM-DD.jsonl` (ngoài repo, đã che bí mật, giữ vô thời hạn) và cảnh báo — không chặn — khi lệnh khớp mẫu trong `rules/shell-policy.json`. Plan 047.
   - `sync-agents-hook.ps1`: (PostToolUse, `Edit|Write`) sau khi sửa `agents/*.md` hoặc `agents/registry.json` thì chạy `tools/Sync-Agents.ps1`.
@@ -33,6 +35,7 @@ Giá trị riêng của workspace (tên dự án, các repo, thư mục tài li�
 - `tools/`: script tiện ích gọi theo yêu cầu, không tự chạy.
   - `Test-AiSetup.ps1`: **kiểm tra chung chỉ-đọc** (skill redirect + agent + portability). Chạy sau mọi thay đổi trong `ai/`; exit 1 khi có lỗi.
   - `Sync-Agents.ps1`: sinh agent cho từng công cụ từ `agents/*.md` (`-Check` chỉ báo lệch). `Sync-SkillRedirects.ps1`: sinh skill redirect.
+  - `git/Invoke-Git.ps1`: lối duy nhất để AI chạy git; `git/lib/GitGateway.ps1` là phần kiểm tra dùng chung với script; `git/Install-GitGuard.ps1` cài hook (người dùng chạy); test ở `tools/tests/Test-GitGuard.ps1`.
   - `db/Invoke-DbQuery.ps1`: lối duy nhất để AI truy vấn database (chỉ SELECT, luôn rollback); `db/Update-DbConnectionList.ps1` ghi danh sách môi trường (từ tên file) vào `paths.dbConnectionsDoc`; `db/create-readonly-login.sql` chỉ người dùng chạy; test ở `tools/tests/Test-DbReadOnly.ps1`.
   - `ask-ai.ps1`: lối gọi chéo duy nhất sang AI khác (xem `rules/agent-usage.md`); test ở `tools/tests/Test-AskAi.ps1`.
   - `plan-groups.py`: kiểm tra/chuyển plan sang đúng nhóm tiến độ (`--check`, `--apply`).
@@ -49,7 +52,7 @@ Giá trị riêng của workspace (tên dự án, các repo, thư mục tài li�
 
 Xem nhật ký: `ai/tools/wezterm/Show-AiShellLog.ps1 [-Date yyyy-MM-dd|all] [-Decision warned]`. Mở/tìm lại pane cố định: `ai/tools/wezterm/session.ps1`. Định tuyến lệnh `PowerShell` của Claude qua pane `AI-SHELL` mặc định **tắt**; bật bằng cách chạy Claude với `AI_SHELL_ROUTE=1` (khi bật, luật quyền áp lên lệnh forwarder, không phải lệnh gốc — xem plan 047 mục 6).
 
-Chỉ **Claude** được ghi nhật ký và cảnh báo (hook). **Codex, agy, Copilot, Cursor, opencode chưa được kiểm soát**: không có hook nên lệnh của chúng không vào nhật ký; chỉ nhìn thấy được trong pane WezTerm tương ứng.
+Chỉ **Claude** được ghi nhật ký và cảnh báo (hook). **Codex, agy, Copilot, Cursor, opencode chưa vào nhật ký này**; chỉ nhìn thấy được lệnh của chúng trong pane WezTerm tương ứng. Riêng lệnh git của mọi AI được chặn và ghi log theo `rules/git-gateway.md`.
 
 Quy tắc làm việc chung nằm ở `AGENTS.md`; quy tắc worktree nằm ở `rules/worktree.md`; bài học rút ra từ lỗi ở `<lessons-dir>/LESSONS.md`.
 

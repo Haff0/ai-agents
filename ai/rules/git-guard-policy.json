@@ -1,0 +1,33 @@
+{
+  "description": "Generic policy of the git gateway and the git guard hook (ai/rules/git-gateway.md). Project facts (branch and commit formats, protected branches, forbidden files) live in the file named by ai/project.json 'gitPolicyFile'.",
+  "defaultProtectedBranches": ["^main$", "^master$"],
+  "allowedConfigOverrides": ["core.quotepath", "core.autocrlf", "core.safecrlf", "core.longpaths", "color.ui", "log.decorate"],
+  "attributionPatterns": [
+    "co-authored-by:[^\\r\\n]*(claude|anthropic|codex|openai|copilot|cursor|gemini|antigravity|opencode)",
+    "generated (with|by)[^\\r\\n]*(claude|codex|copilot|cursor|gemini|antigravity|opencode)",
+    "noreply@anthropic\\.com",
+    "\\uD83E\\uDD16"
+  ],
+  "allowedSubjects": ["^Merge ", "^Revert \""],
+  "allowedBodyLines": ["^Related: \\S", "^\\(cherry picked from commit [0-9a-f]{7,40}\\)$"],
+  "trustedScripts": ["^ai/tools/git/lib/", "^ai/tools/git/Invoke-Git\\.ps1$", "^ai/tools/tests/"],
+  "protectedEnvironmentVariables": [
+    "AI_GIT_GATEWAY",
+    "CLAUDECODE",
+    "AI_AGENT",
+    "CLAUDE_CODE_ENTRYPOINT",
+    "CODEX_THREAD_ID",
+    "CODEX_SESSION_ID",
+    "CODEX_SANDBOX",
+    "CODEX_SANDBOX_NETWORK_DISABLED",
+    "CODEX_CI",
+    "CURSOR_AGENT",
+    "COPILOT_CLI",
+    "COPILOT_AGENT_SESSION_ID",
+    "OPENCODE",
+    "OPENCODE_SESSION_ID",
+    "GEMINI_CLI",
+    "ANTIGRAVITY_CONVERSATION_ID",
+    "ANTIGRAVITY_TRAJECTORY_ID"
+  ]
+}

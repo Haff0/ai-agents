@@ -10,7 +10,8 @@
 param([Parameter(Mandatory)][string]$KitDir, [switch]$AllowOverwrite)
 $ErrorActionPreference = 'Stop'
 
-$root = (& git -C $PSScriptRoot rev-parse --show-toplevel).Trim()
+. (Join-Path $PSScriptRoot '../../ai/tools/git/lib/GitGateway.ps1')
+$root = ([string](Invoke-GatedGit -Root $PSScriptRoot -GitArgs 'rev-parse', '--show-toplevel')).Trim()
 if ((Test-Path -LiteralPath (Join-Path $root 'ai/.kit-install.json')) -and -not $AllowOverwrite) {
     throw 'This repository consumes the ai-kit (ai/.kit-install.json exists): change the kit, then run Install-AiKit.ps1 here. Exporting would overwrite newer kit work; pass -AllowOverwrite only to reseed on purpose.'
 }
@@ -22,7 +23,7 @@ $kitAi = Join-Path $KitDir 'ai'
 if (Test-Path -LiteralPath $kitAi) { Remove-Item -LiteralPath $kitAi -Recurse -Force }
 
 $skip = @('ai/project.json', 'ai/.kit-install.json')
-$files = & git -C $root ls-files -z -- ai | ForEach-Object { $_ -split "`0" } | Where-Object { $_ }
+$files = Invoke-GatedGit -Root $root -GitArgs 'ls-files', '-z', '--', 'ai' | ForEach-Object { $_ -split "`0" } | Where-Object { $_ }
 $count = 0
 foreach ($rel in $files) {
     if ($skip -contains $rel) { continue }

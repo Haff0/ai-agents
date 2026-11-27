@@ -1,0 +1,6 @@
+#!/bin/sh
+# Git calls this for every ref change (commit, branch, merge, reset, fetch...); only "prepared" can still abort it.
+[ "$1" = "prepared" ] || exit 0
+. "$(dirname "$0")/ai-session-guard.sh" || exit 1
+block_direct_ai_git "ref change"
+exit 0

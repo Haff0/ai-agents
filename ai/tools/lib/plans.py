@@ -16,9 +16,15 @@ DEPS_RE = re.compile(r"^\s*-\s*\*\*Ph[ụu] thu[ộo]c:?\*\*:?\s*(.*)$", re.MULT
 OVERVIEW_RE = re.compile(r"^\s*-\s*\*\*T[ổo]ng quan kh[áa]ch h[àa]ng:?\*\*:?\s*(.*)$", re.MULTILINE)
 
 
+def git(*args):
+    """Output of one git command, run through the git gateway (ai/rules/git-gateway.md)."""
+    gateway = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../git/Invoke-Git.ps1")
+    command = ["pwsh", "-NoProfile", "-File", os.path.normpath(gateway), *args]
+    return subprocess.check_output(command, text=True, encoding="utf-8")
+
+
 def repo_root():
-    out = subprocess.check_output(["git", "rev-parse", "--show-toplevel"], text=True).strip()
-    return out
+    return git("rev-parse", "--show-toplevel").strip()
 
 
 def load_config(root):

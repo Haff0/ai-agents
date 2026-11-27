@@ -20,6 +20,7 @@ $Utf8    = New-Object System.Text.UTF8Encoding($false)
 $Errors   = New-Object System.Collections.Generic.List[string]
 $Rows     = New-Object System.Collections.Generic.List[object]
 $Changed  = $false
+. (Join-Path $Root 'ai\tools\git\lib\GitGateway.ps1')
 
 function Get-LondonNow { [System.TimeZoneInfo]::ConvertTimeBySystemTimeZoneId([datetime]::UtcNow, 'GMT Standard Time') }
 function Read-Text($path)  { [IO.File]::ReadAllText($path, $Utf8) }
@@ -47,20 +48,20 @@ foreach ($repo in $RepoList) {
     foreach ($d in @(Get-ChildItem -LiteralPath $wtRoot -Directory -Force)) {
         if (-not (Test-Path -LiteralPath (Join-Path $d.FullName '.git'))) { continue }   # .vscode rỗng...
         $path = $d.FullName
-        $top = (git -C $path rev-parse --show-toplevel 2>&1 | Out-String).Trim()
+        $top = (Invoke-GatedGit -Root $path -GitArgs 'rev-parse', '--show-toplevel' 2>&1 | Out-String).Trim()
         if ($LASTEXITCODE -ne 0) { $Errors.Add("rev-parse lỗi ở $path"); continue }
-        $branch = (git -C $path branch --show-current 2>&1 | Out-String).Trim()
+        $branch = (Invoke-GatedGit -Root $path -GitArgs 'branch', '--show-current' 2>&1 | Out-String).Trim()
         # Bỏ qua file không đáng kể: `.vscode/` untracked và BoApi/BoApi/BoApi.xml (file doc do build tự sinh).
-        $rawStatus = @(git -C $path status --short 2>&1 | Where-Object { $_ })
+        $rawStatus = @(Invoke-GatedGit -Root $path -GitArgs 'status', '--short' 2>&1 | Where-Object { $_ })
         $status = @($rawStatus | Where-Object { $_ -notmatch '^\?\? \.vscode/' -and $_ -notmatch '^\s*M\s+BoApi/BoApi/BoApi\.xml\s*$' })
-        $upstream = (git -C $path rev-parse --abbrev-ref '@{u}' 2>$null | Out-String).Trim()
+        $upstream = (Invoke-GatedGit -Root $path -GitArgs 'rev-parse', '--abbrev-ref', '@{u}' 2>$null | Out-String).Trim()
         $hasUp = ($LASTEXITCODE -eq 0 -and $upstream)
         $ahead = $null
         # Detached HEAD không có upstream: coi là đã push nếu HEAD nằm trong một nhánh remote.
         if (-not $hasUp -and -not $branch) {
-            $remoteHas = @(git -C $path branch -r --contains HEAD 2>$null | Where-Object { $_ })
+            $remoteHas = @(Invoke-GatedGit -Root $path -GitArgs 'branch', '-r', '--contains', 'HEAD' 2>$null | Where-Object { $_ })
             if ($remoteHas.Count -gt 0) { $hasUp = $true; $ahead = 0 }
-        } elseif ($hasUp) { $ahead = [int]((git -C $path rev-list --count '@{u}..HEAD' 2>&1 | Out-String).Trim()) }
+        } elseif ($hasUp) { $ahead = [int]((Invoke-GatedGit -Root $path -GitArgs 'rev-list', '--count', '@{u}..HEAD' 2>&1 | Out-String).Trim()) }
         $checkouts.Add([pscustomobject]@{
             Repo = $repo; Name = $d.Name; Path = $path; Branch = $branch
             StatusLines = $status; NeedsForce = ($rawStatus.Count -gt 0); HasUpstream = $hasUp; Ahead = $ahead
@@ -111,11 +112,11 @@ function Get-DevBranch($repo) {
 function Test-MergedToDev($path, $repo) {
     $dev = Get-DevBranch $repo
     if (-not $dev) { return [pscustomobject]@{ Known = $false; Merged = $false; Detail = "repo $repo chưa có nhánh dev trong quy ước" } }
-    $null = git -C $path fetch origin $dev 2>&1
+    $null = Invoke-GatedGit -Root $path -GitArgs 'fetch', 'origin', $dev 2>&1
     if ($LASTEXITCODE -ne 0) { return [pscustomobject]@{ Known = $false; Merged = $false; Detail = "không có origin/$dev (fetch lỗi)" } }
-    $null = git -C $path merge-base --is-ancestor HEAD "origin/$dev" 2>&1
+    $null = Invoke-GatedGit -Root $path -GitArgs 'merge-base', '--is-ancestor', 'HEAD', "origin/$dev" 2>&1
     $mb = $LASTEXITCODE
-    $plus = @(git -C $path cherry "origin/$dev" HEAD 2>&1 | Where-Object { $_ -like '+*' }).Count
+    $plus = @(Invoke-GatedGit -Root $path -GitArgs 'cherry', "origin/$dev", 'HEAD' 2>&1 | Where-Object { $_ -like '+*' }).Count
     $merged = ($mb -eq 0 -or $plus -eq 0)
     return [pscustomobject]@{ Known = $true; Merged = $merged; Detail = "origin/$dev, merge-base exit $mb, cherry '+' = $plus" }
 }
@@ -124,7 +125,7 @@ function Test-MergedToDev($path, $repo) {
 function Set-TaskDone($c, $key, $log, $mergeDetail) {
     $now = Get-LondonNow
     $stamp = $now.ToString('yyyy-MM-dd HH:mm')
-    $sha = (git -C $c.Path rev-parse --short HEAD 2>&1 | Out-String).Trim()
+    $sha = (Invoke-GatedGit -Root $c.Path -GitArgs 'rev-parse', '--short', 'HEAD' 2>&1 | Out-String).Trim()
     $devBranch = Get-DevBranch $c.Repo
     $text = Read-Text $log
     $entry = @"
@@ -187,10 +188,13 @@ function Remove-Checkout($c) {
     }
 
     # --force CHỈ khi mọi dòng status còn lại đều là file bỏ qua ở Bước 1 (.vscode/, BoApi.xml); các điều kiện sạch/đã push đã được kiểm trước khi gọi hàm này.
-    $rmArgs = @('-C', $gitRoot, 'worktree', 'remove')
+    $rmArgs = @('worktree', 'remove')
     if ($c.NeedsForce) { $rmArgs += '--force' }
-    $out = (git @rmArgs $c.Path 2>&1 | Out-String).Trim()
-    $code = $LASTEXITCODE
+    # A refusal of the gateway counts as a failed removal, so a repointed checkout is still restored below.
+    try {
+        $out = (Invoke-GatedGit -Root $gitRoot -GitArgs ($rmArgs + $c.Path) 2>&1 | Out-String).Trim()
+        $code = $LASTEXITCODE
+    } catch { $out = $_.Exception.Message; $code = 3 }
     if ($code -eq 0 -and -not (Test-Path -LiteralPath $c.Path)) { return 'Đã gỡ' }
     if ($out -match 'failed to delete.*Invalid argument' -and -not (Test-Path -LiteralPath $c.Path)) {
         return 'Đã gỡ (metadata mồ côi trong repo gốc, không prune)'

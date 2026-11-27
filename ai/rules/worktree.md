@@ -1,5 +1,7 @@
 # Quy tắc: luôn thực hiện task trong git worktree
 
+> Mọi lệnh `git ...` trong file này chạy qua git gateway, không gọi `git` trực tiếp: `ai/rules/git-gateway.md`.
+
 ## Khi nào áp dụng
 
 - Mọi task có sửa file (plan trong `documentation/plans/`, Jira task, hoặc việc trực tiếp được yêu cầu) đều thực hiện trong một git worktree riêng.

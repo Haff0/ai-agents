@@ -10,7 +10,7 @@ function Resolve-WorkspaceRoot {
     # An empty src/ folder is not enough (the root repo tracks one): look for a real repo inside it.
     $hasRepos = { param($d) @($cfg.repos | Where-Object { Test-Path -LiteralPath (Join-Path $d (Join-Path $cfg.paths.reposDir "$_/.git")) }).Count -gt 0 }
     if (& $hasRepos $r) { return $r }
-    $common = (& git -C $r rev-parse --path-format=absolute --git-common-dir 2>$null)
+    $common = (Invoke-GatedGit -Root $r -GitArgs 'rev-parse', '--path-format=absolute', '--git-common-dir' 2>$null)
     if ($LASTEXITCODE -eq 0 -and $common) {
         $main = Split-Path -Parent ([string]$common).Trim().Replace('/', [IO.Path]::DirectorySeparatorChar)
         if (& $hasRepos $main) { return $main }

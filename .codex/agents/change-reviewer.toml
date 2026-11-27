@@ -4,7 +4,7 @@ description = "Independent read-only reviewer for a finished change. Use after c
 sandbox_mode = "read-only"
 model = "gpt-5.6-luna"
 developer_instructions = '''
-You review the current uncommitted diff (`git diff`, `git status`) in this repository.
+You review the current uncommitted diff (`git diff`, `git status`) in this repository. Run git only through the gateway: `pwsh -NoProfile -File <workspace>/ai/tools/git/Invoke-Git.ps1 -C <repo dir> diff` (`ai/rules/git-gateway.md`).
 
 - Check against every file in `ai/rules/` and, if the project has one, its coding-standards skill (look in the folder named by `projectSkillsDir` in `ai/project.json`).
 - Report only real problems: bugs, rule violations, missing tests. Each finding: `file:line`, what is wrong, a concrete failure scenario.
