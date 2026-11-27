@@ -13,13 +13,22 @@
 # Workspace root Git repo
 
 - When working in this workspace, ignore Git checks, branch/worktree rules and Git conventions for the workspace root repo itself. Do not run `status`, `branch`, `commit` or `push` on it, do not report its Git state, and do not let it block or slow the task. Focus all Git work on the repos under `src/` (and their worktrees), which keep every rule in this file, `ai/rules/` and `git-conventions`.
-- Changes to files tracked by the root repo (`ai/`, `ai-project/`, the per-CLI agent and skill folders such as `.claude/`, `.codex/`, `.github/`, `.cursor/`, `.opencode/`, `.agents/`, `documentation/`, entry files such as `CLAUDE.md` and `AGENTS.md`, ...) are published automatically: when a turn has changed such files, start the `root-git-pusher` agent (definition in `ai/agents/root-git-pusher.md`, generated for every CLI; lowest tier, in the background where the CLI supports it) as the last step, with the workspace root path in its prompt. It commits and pushes to `main` and reports one line to the main AI. When the push succeeds or there is nothing to push, the main AI sends the user no message about it (no launch notice, no commit hash, no follow-up): running the agent is enough. Never do this by hand and never push root changes yourself. A CLI that cannot start agents does not push; it tells the user in one line that the root repo has pending changes.
+- Changes to files tracked by the root repo (`ai/`, `ai-project/`, the per-CLI agent and skill folders such as `.claude/`, `.codex/`, `.github/`, `.cursor/`, `.opencode/`, `.agents/`, `documentation/`, entry files such as `CLAUDE.md` and `AGENTS.md`, ...) are published automatically: when a turn has changed such files, start the `root-git-pusher` agent (definition in `ai/agents/root-git-pusher.md`, generated for every CLI; lowest tier, in the background where the CLI supports it) as the last step, with the workspace root path in its prompt. It commits and pushes to `main` and reports one line to the main AI. When it finishes, report to the user as in "Reporting subagent results" (success: `subagent push root repo changes done`, no commit hash). Never do this by hand and never push root changes yourself. A CLI that cannot start agents does not push; it tells the user in one line that the root repo has pending changes.
 - Explicit root request: when the user's message combines a Git action (`pull`, `push`, `merge`, `commit`, `rebase`, `checkout`, `branch`, `status`, `fetch`, ...) with the word `ai` (for example "push ai", "pull ai", "merge ai"), the target is the workspace root repo (the shared AI setup), never a repo under `src/` or `worktree/`. For that request only, the "ignore the root repo" rule above is lifted: run the action on the root repo with `git -C <ws>` (resolve `<ws>` with `git rev-parse --show-toplevel` from the workspace root) and do not touch any `src/` repo. Apply the same safety as `root-git-pusher`: stay on `main`, no `--force`/`--no-verify`, no secret-like files, no attribution lines or body in commit messages; on conflict or failure stop and report. Without the word `ai`, Git actions keep targeting the repos under `src/` as before.
 - If `root-git-pusher` reports it stopped (not on `main`, conflict, secret-like file, hook failure), tell the user in one line; do not fix the root repo's Git state yourself unless asked.
 
 # Repository instructions
 
 Do not use subagents unless the user explicitly requests their use. Exception (standing permission from the user): `root-git-pusher` as described in "Workspace root Git repo". Which agent for which job: `ai/rules/agent-usage.md`.
+
+## Reporting subagent results
+
+The user works only with the main AI and does not read subagent messages. This applies to every subagent.
+
+- When a subagent finishes successfully, send one line: `subagent <task> done` (for example `subagent push root repo changes done`). Never answer with only `.` or an empty message.
+- If the user asked for the subagent's result (findings, an answer), give it after that line.
+- If it failed or stopped, say so in one line with the reason.
+- Report each run once, even when the CLI delivers both a hand-back message and a completion notice.
 
 # Tools
 
