@@ -23,6 +23,7 @@ param(
     [switch]$DryRun
 )
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot '..\hooks\shell-audit-hook.ps1')   # Write-AuditRecord (dot-sourcing does not run the hook)
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 $cfg = Get-Content -Raw -Encoding UTF8 -LiteralPath (Join-Path $repoRoot 'ai/project.json') | ConvertFrom-Json
 $wtTop = ($cfg.paths.worktreesDir -split '[\\/]')[0]
@@ -31,6 +32,21 @@ $extraTools = @($cfg.workerAllowedTools | Where-Object { $_ } | ForEach-Object {
 function Out-Result($ok, $exit, $ms, $last, $diff, $err) {
     [Console]::Out.WriteLine(([ordered]@{ ok = $ok; target = $Target; exitCode = $exit; durationMs = $ms; lastMessageFile = $last; diffStat = $diff; error = $err } | ConvertTo-Json -Compress))
     exit ($(if ($ok) { 0 } else { 1 }))
+}
+
+# One `cross-ai-call` record per worker that really started (via=worker), same file and shape as ask-ai.ps1 so
+# Get-AiUsageReport.ps1 counts it. The prompt is never written, only its length and hash.
+function Write-WorkerAudit([bool]$Ok, $Exit, [long]$Ms, [string]$Err, [string]$PromptText) {
+    try {
+        $bytes = [Text.Encoding]::UTF8.GetBytes($PromptText)
+        Write-AuditRecord -Record ([ordered]@{
+                type = 'cross-ai-call'; ts = (Get-Date).ToString('o'); ai = $(if ($env:AI_CALLER) { $env:AI_CALLER } else { 'unknown' })
+                target = $Target; via = 'worker'; launched = $true; depth = [int]($env:AI_CALL_DEPTH); ok = $Ok; error = $Err; exitCode = $Exit
+                durationMs = $Ms; model = $model; promptChars = $PromptText.Length
+                promptSha256 = ([BitConverter]::ToString([Security.Cryptography.SHA256]::HashData($bytes)) -replace '-', '').ToLowerInvariant()
+            })
+    }
+    catch { [Console]::Error.WriteLine("Invoke-AiWorker: audit record not written: $($_.Exception.Message)") }
 }
 
 if ([int]($env:AI_CALL_DEPTH) -ge 1) { Out-Result $false $null 0 $null $null 'nested call refused (AI_CALL_DEPTH >= 1)' }
@@ -106,10 +122,12 @@ $job = Start-Job -ArgumentList $cmd, $argv, $runDir, $prompt, $envMap -ScriptBlo
 }
 if (-not (Wait-Job $job -Timeout $TimeoutSec)) {
     Stop-Job $job; Remove-Job $job -Force
+    Write-WorkerAudit $false $null $sw.ElapsedMilliseconds "timeout after ${TimeoutSec}s" $prompt
     Out-Result $false $null $sw.ElapsedMilliseconds $null $null "timeout after ${TimeoutSec}s"
 }
 $res = Receive-Job $job; Remove-Job $job -Force
 if ($family -eq 'claude') { Set-Content -LiteralPath $lastFile -Value $res.out -Encoding UTF8 }
 $diff = $null
 try { $diff = (git -C $wt diff --stat HEAD 2>$null) -join "`n" } catch { $diff = "diff unavailable: $($_.Exception.Message)" }   # git can fail without a console when run in the background
+Write-WorkerAudit ($res.exit -eq 0) $res.exit $sw.ElapsedMilliseconds $(if ($res.exit -ne 0) { 'cli-exit-nonzero' } else { $null }) $prompt
 Out-Result ($res.exit -eq 0) $res.exit $sw.ElapsedMilliseconds $lastFile $diff $(if ($res.exit -ne 0) { 'CLI exited non-zero, see lastMessageFile' } else { $null })

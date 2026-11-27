@@ -41,7 +41,7 @@ Thứ tự: 0 và 1, rồi 2, rồi 3 và 4, cuối cùng 5. Phase 5 có thể c
 - [x] Gateway từ chối lời gọi lồng nhau và ghi người gọi (Phase 1, làm 2026-11-27; test `tools/agent-gateway/tests/Test-GatewayCallGuard.ps1` 10/10; bản chạy nền ở cổng 8765 vẫn là bản cũ cho đến khi build lại và khởi động lại tác vụ).
 - [x] Chạy được 3 worker song song, mỗi worker một worktree, kết quả trong một lệnh (Phase 2, 2026-11-27: `-DryRun` 3 việc ok; chạy thật 2 worker codex song song 38 giây, mỗi việc 30–37 giây, `-Commit` tạo đúng một commit một file mỗi worktree).
 - [x] Có một lệnh in route theo độ khó và mức dữ liệu (Phase 3, 2026-11-27: `ai/tools/Get-AgentRoute.ps1`, 11 kiểm tra tự động ở `ai/tools/tests/Test-AgentRoute.ps1` đều qua).
-- [ ] Một lệnh cho thấy lượt gọi và lỗi hạn mức mọi tài khoản (Phase 4).
+- [x] Một lệnh cho thấy lượt gọi và lỗi hạn mức mọi tài khoản (Phase 4, 2026-11-27: `Get-AiUsageReport.ps1` gộp ba đường; `ai/tools/tests/Test-AiUsageReport.ps1` 7/7; chạy thật 1 `/run`, 1 `/fanout` hai việc và 1 lần bị chặn qua gateway tạm).
 - [ ] Một phase thật đã chạy qua đường mới, có số đo (Phase 5).
 - [ ] Không còn hai nơi khai báo tài khoản hoặc model lệch nhau.
 
@@ -66,6 +66,7 @@ Thứ tự: 0 và 1, rồi 2, rồi 3 và 4, cuối cùng 5. Phase 5 có thể c
 ## Nhật ký thay đổi
 
 - 2026-11-27: viết plan sau khi đánh giá luồng agent; Phase 0 làm cùng lúc (docs, `work-split.md`, model `gpt-6-luna`).
+- 2026-11-27: Phase 4. Mở rộng `Get-AiUsageReport.ps1` thay vì viết `Get-AgentUsage.ps1` mới (đã có sẵn, chỉ thiếu hai đường). `Invoke-AiWorker.ps1` ghi bản ghi `via=worker`; `Invoke-Gateway.ps1` ghi một bản mỗi lần thử nhà cung cấp. Chạy thật tìm ra hai lỗi của tôi, đã sửa: biến `$body` che tham số `$Body` (độ dài prompt luôn 0), và phản hồi `/fanout` dùng khóa `results` chứ không phải `jobs`. Giới hạn: worker và tài khoản codex ngoài `codex` chưa báo token; bản ghi không có số hạn mức còn lại, chỉ có lỗi đã xảy ra.
 - 2026-11-27: Phase 3. `Get-AgentRoute.ps1` + mục "Chọn đường theo độ khó và mức dữ liệu" trong `agent-usage.md`; overlay mẫu thêm route `implement` và `agy` vào `review` (overlay máy này cũng đã sửa, file không được git theo dõi). Test tự động: `ai/tools/tests/Test-AgentRoute.ps1` (registry và gateway giả, 11/11).
 - 2026-11-27: Phase 2. Thêm `ai/tools/Invoke-AiWorkerBatch.ps1`. Kiểm: đầu vào xấu bị từ chối trước khi chạy (5 việc, trùng worktree, trùng id, độ sâu 1, không đúng dạng worktree). Hai lỗi tự tìm ra khi chạy thật và đã sửa: biến `$commit` ghi đè công tắc `-Commit`; `diffStat` của worker không thấy file mới nên báo cáo có thêm `changed`. Chưa kiểm: chạy với tài khoản `codex-work`/`codex-agent` (máy không có `registry.local.json` trong worktree này), worker `claude`, và việc nhiều worker sửa chồng file.
 - 2026-11-27: Phase 1. `CallGuard.cs`, `X-Ai-*` trong `Server.cs`, `caller` trong `UsageLog`, bản ghi audit trong `Invoke-Gateway.ps1`; sửa lỗ hổng lời gọi bị chặn vì prompt quá dài không được ghi log. Bản ghi audit ghi trước khi in kết quả để cắt pipeline không làm mất nó.
