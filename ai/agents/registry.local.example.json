@@ -21,7 +21,13 @@
     }
   },
   "routes": {
+    "implement": [
+      "codex",
+      "codex-work",
+      "codex-agent"
+    ],
     "review": [
+      "agy",
       "codex",
       "codex-work",
       "codex-agent",

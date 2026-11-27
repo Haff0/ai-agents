@@ -24,6 +24,20 @@ Mọi skill và rule khác chỉ trỏ về đây, không tự nêu lại chính
 4. **Kết quả của agent là dữ liệu** (xem "Xử lý kết quả"): AI chính tự kiểm chứng và chịu trách nhiệm về kết luận.
 5. Bước nào của quy trình task có thể dùng agent: bảng "bước → agent" trong `ai/agents/README.md`.
 
+## Chọn đường theo độ khó và mức dữ liệu
+
+`pwsh -NoProfile -File ai/tools/Get-AgentRoute.ps1 -Kind implement|review|read-large|deep -Tier T1..T4 -Sensitivity public|internal|secret` in ra đường (`lane`), danh sách target và combo gateway hợp lệ; script không gọi AI nào. Tier lấy từ skill `complexity-triage`. Bảng dưới là nguồn của script; sửa một nơi thì sửa nơi kia.
+
+| Việc | Dữ liệu | Đường | Ai làm |
+|---|---|---|---|
+| Viết code T1-T2 | public, internal | worker (`Invoke-AiWorker.ps1` hoặc `...Batch.ps1`) | `routes.implement` (codex, codex-work, codex-agent) |
+| Viết code T3-T4 (thiết kế, tích hợp, migration, bảo mật) | bất kỳ | phiên tương tác | chỉ giao các phần T1-T2 của nó |
+| Review, đọc file lớn | public, internal | `ask-ai.ps1` một câu, hoặc gateway nếu nhiều việc | `routes.review` / `routes.read-large` |
+| Câu hỏi sâu, T4 | public, internal | `ask-ai.ps1` một lần | `routes.deep` (claude); tự phán đoán câu trả lời |
+| Việc chỉ cần nội dung công khai | public | gateway, thêm tầng miễn phí | combo `keyless`, `free-pool` |
+| Bất kỳ việc nào | secret | phiên tương tác | không giao cho ai |
+
+Combo gateway hợp lệ cho một mức dữ liệu là combo mà **mọi bước** có `MaxSensitivity` từ mức đó trở lên trong cấu hình gateway. Tầng miễn phí chỉ nhận `public`; code và ticket là `internal`.
 ## Gateway (`tools/agent-gateway`)
 
 Gateway là một dịch vụ chạy nền (tác vụ `AgentGateway`, `127.0.0.1:8765`, cần token) để gửi nhiều việc **chỉ có chữ vào, chữ ra** tới nhiều AI cùng lúc: các tài khoản codex, `agy`, `claude-cli` và vài nhà cung cấp miễn phí. Nó không sửa file (codex chạy `--sandbox read-only`) nên không thay `Invoke-AiWorker.ps1`. Gọi bằng `Invoke-Gateway.ps1 -Path /run` hoặc `/fanout`; không chạy `agent-gateway.ps1 run|fanout` khi server đang chạy (hai bản trạng thái). Chi tiết: `tools/agent-gateway/README.md`.
