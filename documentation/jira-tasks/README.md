@@ -17,9 +17,9 @@ Task lớn nhiều workstream vẫn dùng `documentation/engineering-director/<s
 
 | Key | Tiêu đề | Status | Log |
 | --- | --- | --- | --- |
-| YS-12544 | [log](jt-Membership/YS-12544/log.md) | PR pending: PR #2281 vào dev (99d54046), build OK, test 7/7 |
-| YS-12561 | [log](jt-Membership/YS-12561/log.md) | Proposed: nguyên nhân ở FE website (bước Continue của luồng gift không kiểm tra Tesco, đọc từ bundle pre-live); chưa tái hiện, chưa sửa code, chưa đổi Jira; chờ chuyển FE / repo FE |
-| YS-12560 | [log](jt-Membership/YS-12560/log.md) | PR #2280 pending; điều kiện cho signup bỏ dở còn Active để sau |
+| YS-12544 | Mem: Renewal job failing to update joint member attributes / autorenewal flag | PR pending: PR #2281 vào dev (99d54046), build OK, test 7/7 | [log](jt-Membership/YS-12544/log.md) |
+| YS-12561 | Cadw - Tesco Voucher redemption page is not showing on gift packages and defaults straight to DD | Proposed: nguyên nhân ở FE website (bước Continue của luồng gift không kiểm tra Tesco, đọc từ bundle pre-live); chưa tái hiện, chưa sửa code, chưa đổi Jira; chờ chuyển FE / repo FE | [log](jt-Membership/YS-12561/log.md) |
+| YS-12560 | Cadw - Missing imported members | PR #2280 pending; điều kiện cho signup bỏ dở còn Active để sau | [log](jt-Membership/YS-12560/log.md) |
 | YT-2597 | (task có trước khi có thư mục này) | Xem index riêng | [engineering-director/yt-2597](../engineering-director/yt-2597/index.md) |
 | DEP-308 | (task có trước khi có thư mục này) | Done | [engineering-director/dep-308](../engineering-director/dep-308/index.md) |
 | DEP-308 (check comment 2026-10-19; mới nhất: cmt 118237 (11-05, mới intake: đổi email member ở BO xóa hết thông tin cá nhân + không thêm joint member card vào Apple/Google Wallet, pre-live); trước đó cmt 118028 lỗi mua CC membership trên pre-live (PR #2259 đã merge vào hotfix); trước đó cmt 117910 lỗi mua gift khi đã là member, cmt 117784 2 email renewed khi DD renew) | Cadw Pre-live HF deployment 07/10/2026 | Researching (cmt 118028: root cause `GetRenewalDate` trả null (RenewalDay=31, tháng 11 có 30 ngày); UAT chạy dev (đã có fallback) nên không bị; ĐÃ SỬA code trên nhánh bugfix/prelive-DEP-308-Renewal-day-overflow (build OK, đã push 55c53287, chờ tạo PR vào hotfix/cadw/DEP-308); race email DD: chờ chọn hướng fix; cmt 117910: cần video/Network trace, lỗi nhiều khả năng ở website) | [docs](../membership/jira-dep-308.md) (log đã xóa 2026-11-26) |
