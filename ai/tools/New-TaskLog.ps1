@@ -44,19 +44,31 @@ $text = $tpl.Replace('{{TITLE}}', $Title).Replace('{{SOURCE}}', $sourceText).Rep
 New-Item -ItemType Directory -Force -Path $loc.TaskDir | Out-Null
 Write-TextFile -Path $loc.LogFile -Text $text
 
-# README row (newest first, right under the table separator).
-$row = "| $($loc.Id) | [log]($($loc.SubRel)/log.md) | mới tạo log, chưa làm gì |"
+# README row (newest first, right under the table separator), one cell per header column.
+$logCell = "[log]($($loc.SubRel)/log.md)"
+$statusCell = 'mới tạo log, chưa làm gì'
 if (Test-Path -LiteralPath $loc.ReadmeFile) {
     $readme = Read-TextFile $loc.ReadmeFile
     $nl = Get-Newline $readme
     if ($readme -notmatch "(?m)^\|\s*$([regex]::Escape($loc.Id))\s*\|") {
         $lines = [System.Collections.Generic.List[string]]($readme -split "\r?\n")
-        $sep = $lines.FindIndex({ param($l) $l -match '^\|\s*-{3,}' })
-        if ($sep -lt 0) { throw "No table separator in $($loc.ReadmeFile)" }
-        $lines.Insert($sep + 1, $row)
+        $table = Get-TrackingTable -Lines $lines.ToArray()
+        if (-not $table) { throw "No table separator in $($loc.ReadmeFile)" }
+        # Header item 0 is the empty text before the first pipe; column 1 is the task id.
+        $cells = for ($c = 1; $c -lt $table.Header.Count; $c++) {
+            if ($c -eq 1) { $loc.Id; continue }
+            switch -Regex ($table.Header[$c]) {
+                '^(Tiêu đề|Title)$' { $Title -replace '\|', '/' }
+                '^(Trạng thái|Status)$' { $statusCell }
+                '^Log$' { $logCell }
+                default { '' }
+            }
+        }
+        $lines.Insert($table.Separator + 1, "| $($cells -join ' | ') |")
         Write-TextFile -Path $loc.ReadmeFile -Text ($lines -join $nl)
     }
 } else {
+    $row = "| $($loc.Id) | $logCell | $statusCell |"
     $header = @('# Tasks', '', '| Task | Log | Trạng thái |', '|------|-----|-----------|', $row, '') -join "`n"
     Write-TextFile -Path $loc.ReadmeFile -Text $header
 }

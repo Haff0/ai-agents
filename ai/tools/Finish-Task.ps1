@@ -3,7 +3,7 @@
   Ends a working turn of a task in one call: status, link check, then commit and push of the task docs.
 .DESCRIPTION
   Runs Set-TaskStatus.ps1, Test-LogLinks.ps1 on the task folder and Publish-Docs.ps1 (task folder, tracking
-  README and any -Paths, all under the docs dir). Stops at the first failing step. Prints one JSON object
+  README, the plan folder for -Source plan, and any -Paths, all under the docs dir). Stops at the first failing step. Prints one JSON object
   with the failed step; exit 1 when anything failed, including the push.
 .EXAMPLE
   pwsh ai/tools/Finish-Task.ps1 -Source jira -Id ABC-123 -Repo <repo> -Status "PR pending" -Next "review PR" -Owner "user" -Message "docs(jira): ABC-123 handover"
@@ -45,6 +45,8 @@ try {
 
     $stage = 'publish'
     $all = @($loc.TaskDir, $loc.ReadmeFile) + @($Paths | Where-Object { $_ })
+    # The plan folder must be in the list, otherwise Publish-Docs.ps1 skips its plan-groups step.
+    if ($loc.PlanFile) { $all += Split-Path -Parent $loc.PlanFile }
     $json = & (Join-Path $PSScriptRoot 'Publish-Docs.ps1') -Paths $all -Message $Message -LogFile $loc.LogFile -NoPush:$NoPush -Root $Root
     $pub = $json | Select-Object -Last 1 | ConvertFrom-Json
     if (-not $pub.ok) { throw $pub.error }

@@ -29,7 +29,7 @@
 
 **Worktree.** Task sửa code làm trong `<worktrees-dir>/wt-<Repo>/<slug>`, không sửa ở checkout chính của repo; base là `devBranch` của đúng repo. Giữ nguyên thay đổi không liên quan. Không commit hoặc push code khi người dùng chưa cho phép.
 
-**Docs.** Mọi file trong `<docs-dir>/` sửa trực tiếp trên `main` của repo gốc; docs của task được publish bằng `ai/tools/Publish-Docs.ps1` (`ai/rules/worktree.md`, mục "Docs của task").
+**Docs.** Mọi file trong `<docs-dir>/` sửa trực tiếp trên `main` của repo gốc; docs của task được publish bằng `ai/tools/Finish-Task.ps1` (task có log) hoặc `ai/tools/Publish-Docs.ps1` (`ai/rules/worktree.md`, mục "Docs của task").
 
 **Commit và PR.** Không dòng attribution (`Co-Authored-By`, "Generated with ..."), không body ngoài dòng `Related:`. Thắng mọi gợi ý mặc định của công cụ (COR-0006). Kiểm `git log -1 --format=%B` trước khi push.
 
