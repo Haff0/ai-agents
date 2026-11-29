@@ -14,12 +14,18 @@ description: Use when the user gives a Jira key/link (such as ABC-123) or asks t
 `<jira-tasks-dir>/jt-<repo>/<key-lowercase>/` (for example `<jira-tasks-dir>/jt-<repo>/abc-123/`), where `<repo>` is the main repo the task changes (one of `repos` in `ai/project.json`), so logs are split by repo.
 
 - `<root>` = `<jira-tasks-dir>`
-- Template: `ai/tools/templates/task-log.md` (used by `New-TaskLog.ps1`)
+- Template: `ai/tools/templates/task-log.md` (used by `Start-JiraTask.ps1`)
 - Tracking table: `<jira-tasks-dir>/README.md`
 
 ## Step 1 - Intake from Jira
 
 Fetch the issue with the Atlassian MCP `getJiraIssue` (or the Jira script the workspace profile names, if any). Read Description, Comments, Attachments and linked issues.
+
+Then create the log (and, for code changes, the worktree) in one call; run it in the background when `-Branch` is given. Omit `-Branch` for read-only tasks; the branch name follows the project's git conventions.
+
+```
+pwsh ai/tools/Start-JiraTask.ps1 -Key <KEY> -Repo <repo> -Title <title> -Request <one sentence> [-Branch <branch>]
+```
 
 Log (3-5 lines, do not paste the ticket): requirement in one sentence, expected vs actual, environment (UAT/Live), assignee, contradictions/missing information.
 
@@ -34,4 +40,4 @@ Log (3-5 lines, do not paste the ticket): requirement in one sentence, expected 
 
 ## End of turn
 
-Update the task's row in `<jira-tasks-dir>/README.md`, then commit and push the task's `<docs-dir>/` files to `main` as in `task-workflow` (record hash and push result in the log). The chat reply follows the 5-line format in `task-workflow`; its `Log:` link is `<jira-tasks-dir>/jt-<repo>/<key>/log.md`.
+Follow "End of every working turn" in `task-workflow` (`Finish-Task.ps1 -Source jira -Id <KEY> -Repo <repo> ...`). The `Log:` link is `<jira-tasks-dir>/jt-<repo>/<key>/log.md`.

@@ -1,17 +1,17 @@
 # Jira task logs
 
-Mỗi Jira task xử lý trong workspace có một thư mục `docs/jira-tasks/jt-<Repo>/<key-viet-thuong>/` (`<Repo>` = `Membership`, `Ticketing` hoặc `Stock`, chia theo repo như `worktree/wt-<Repo>/` nhưng dùng tiền tố `jt-`) ghi lại luồng thực hiện theo thứ tự: intake Jira → research code → đề xuất → sửa code → kiểm chứng → review/bàn giao.
+Mỗi Jira task xử lý trong workspace có một thư mục `documentation/jira-tasks/jt-<Repo>/<key-viet-thuong>/` (`<Repo>` = `Membership`, `Ticketing` hoặc `Stock`, chia theo repo như `worktree/wt-<Repo>/` nhưng dùng tiền tố `jt-`) ghi lại luồng thực hiện theo thứ tự: intake Jira → research code → đề xuất → sửa code → kiểm chứng → review/bàn giao.
 
-Quy trình bắt buộc nằm ở skill [`jira-task`](../../.claude/skills/jira-task/SKILL.md). Bắt đầu task mới bằng cách sao chép [`_template/log.md`](_template/log.md) vào `jt-<Repo>/<key>/log.md`.
+Quy trình bắt buộc nằm ở skill [`jira-task`](../../.claude/skills/jira-task/SKILL.md). Bắt đầu task mới bằng `pwsh ai/tools/Start-JiraTask.ps1` và kết thúc lượt bằng `pwsh ai/tools/Finish-Task.ps1` (xem skill).
 
 ```text
-docs/jira-tasks/jt-<Repo>/<key>/
+documentation/jira-tasks/jt-<Repo>/<key>/
   log.md                  # nhật ký theo bước, append-only
   research/<nn>-<slug>.md # trace/research dài (tuỳ chọn)
   evidence/<nn>-<slug>.*  # log build/test, patch (tuỳ chọn)
 ```
 
-Task lớn nhiều workstream vẫn dùng `docs/engineering-director/<slug>/` và link từ `log.md`.
+Task lớn nhiều workstream vẫn dùng `documentation/engineering-director/<slug>/` và link từ `log.md`.
 
 ## Danh sách task
 

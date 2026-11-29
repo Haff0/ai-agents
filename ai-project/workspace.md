@@ -38,7 +38,7 @@ Ticketing and Stock share one remote, so they are told apart only by folder. Dev
 
 These apply only to the projects listed above; entry files such as `.cursorrules` point here instead of repeating them.
 
-- Branch names for new work: `feature/{task-key}-Description` (feature) or `fixbug/{task-key}-Description` (bug fix). Before committing, check out the branch with that name.
+- Branch names follow the `git-conventions` skill. Before committing, check out the task branch.
 - Never `git add`, commit or push: the `agent` folder, files related to `Antigravity`, `boapi.xml` and `appsettings.json`.
 - Prelive branch names change over time: never assume one; ask the user which prelive branch to use.
 - C# code follows the `csharp-coding-standards` skill (`ai-project/skills/csharp-coding-standards/SKILL.md`). Seat calculation: `Quantity * (PassengerType.Number ?? 1)`.

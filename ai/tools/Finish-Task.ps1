@@ -1,0 +1,60 @@
+<#
+.SYNOPSIS
+  Ends a working turn of a task in one call: status, link check, then commit and push of the task docs.
+.DESCRIPTION
+  Runs Set-TaskStatus.ps1, Test-LogLinks.ps1 on the task folder and Publish-Docs.ps1 (task folder, tracking
+  README and any -Paths, all under the docs dir). Stops at the first failing step. Prints one JSON object
+  with the failed step; exit 1 when anything failed, including the push.
+.EXAMPLE
+  pwsh ai/tools/Finish-Task.ps1 -Source jira -Id ABC-123 -Repo <repo> -Status "PR pending" -Next "review PR" -Owner "user" -Message "docs(jira): ABC-123 handover"
+#>
+param(
+    [Parameter(Mandatory)][ValidateSet('plan', 'jira')][string]$Source,
+    [Parameter(Mandatory)][string]$Id,
+    [Parameter(Mandatory)][string]$Status,
+    [Parameter(Mandatory)][string]$Message,
+    [string]$Repo,
+    [string]$Step,
+    [string]$Next,
+    [string]$Owner = 'AI',
+    [string[]]$Paths,
+    [switch]$NoPush,
+    [string]$Root
+)
+. (Join-Path $PSScriptRoot 'lib/Common.ps1')
+
+$stage = 'setup'
+try {
+    $Root = Get-RepoRoot $Root
+    $cfg = Get-ProjectConfig $Root
+    if ($Source -eq 'jira') { $Id = $Id.ToLowerInvariant() }
+    $loc = Get-TaskLocation -Cfg $cfg -Root $Root -Source $Source -Id $Id -Repo $Repo
+
+    $stage = 'status'
+    $statusArgs = @{ Source = $Source; Id = $loc.Id; Status = $Status; Owner = $Owner; Root = $Root }
+    foreach ($name in 'Repo', 'Step', 'Next') {
+        $value = Get-Variable -Name $name -ValueOnly
+        if ($value) { $statusArgs[$name] = $value }
+    }
+    $set = & (Join-Path $PSScriptRoot 'Set-TaskStatus.ps1') @statusArgs | ConvertFrom-Json
+
+    $stage = 'links'
+    $global:LASTEXITCODE = 0
+    $links = @(& (Join-Path $PSScriptRoot 'Test-LogLinks.ps1') -Path $loc.TaskDir -Root $Root)
+    if ($LASTEXITCODE -ne 0) { throw ($links -join ' | ') }
+
+    $stage = 'publish'
+    $all = @($loc.TaskDir, $loc.ReadmeFile) + @($Paths | Where-Object { $_ })
+    $json = & (Join-Path $PSScriptRoot 'Publish-Docs.ps1') -Paths $all -Message $Message -LogFile $loc.LogFile -NoPush:$NoPush -Root $Root
+    $pub = $json | Select-Object -Last 1 | ConvertFrom-Json
+    if (-not $pub.ok) { throw $pub.error }
+    if ($pub.push.attempted -and -not $pub.push.ok) { throw "push failed: $($pub.push.detail)" }
+
+    [pscustomobject]@{
+        ok = $true; log = $loc.LogFile; readmeRowUpdated = $set.readmeRowUpdated; head = $pub.head
+        pushed = [bool]$pub.push.ok; planGroups = $pub.planGroups
+    } | ConvertTo-Json -Depth 5 -Compress
+} catch {
+    [pscustomobject]@{ ok = $false; step = $stage; error = $_.Exception.Message } | ConvertTo-Json -Compress
+    exit 1
+}
