@@ -18,7 +18,7 @@ Task lớn nhiều workstream vẫn dùng `documentation/engineering-director/<s
 | Key | Tiêu đề | Status | Log |
 | --- | --- | --- | --- |
 | yt-2610 | Remove some common tables out of main database | mới tạo log, chưa làm gì | [log](jt-Ticketing/yt-2610/log.md) |
-| ys-12380 | Create customer.MemberPlanChangeDetail table | Code xong, chưa push | [log](jt-Membership/ys-12380/log.md) |
+| ys-12380 | Create customer.MemberPlanChangeDetail table | PR #2282 chờ review | [log](jt-Membership/ys-12380/log.md) |
 | ys-12379 | Create customer.MemberPlanChange table | PR #2282 chờ review | [log](jt-Membership/ys-12379/log.md) |
 | YS-12544 | Mem: Renewal job failing to update joint member attributes / autorenewal flag | PR pending: PR #2281 vào dev (99d54046), build OK, test 7/7 | [log](jt-Membership/YS-12544/log.md) |
 | YS-12561 | Cadw - Tesco Voucher redemption page is not showing on gift packages and defaults straight to DD | Proposed: nguyên nhân ở FE website (bước Continue của luồng gift không kiểm tra Tesco, đọc từ bundle pre-live); chưa tái hiện, chưa sửa code, chưa đổi Jira; chờ chuyển FE / repo FE | [log](jt-Membership/YS-12561/log.md) |
