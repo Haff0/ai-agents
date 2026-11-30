@@ -35,11 +35,19 @@ if ($start -lt 0) { throw 'Log has no "## Trạng thái hiện tại" section.' 
 $end = $start + 1
 while ($end -lt $lines.Count -and $lines[$end] -notmatch '^##\s') { $end++ }
 
+# Only the lines being set are replaced; Step, Next and any other line stay as they are when not passed.
 $block = [System.Collections.Generic.List[string]]::new()
-$block.Add("- Trạng thái: $status1")
-if ($Step) { $block.Add("- Bước hiện tại: $Step") }
-if ($Next) { $block.Add("- Next (owner: $Owner): $Next") }
-# Keep any extra non-bullet text? The block is machine-owned: replace whole body, keep one blank line before the next heading.
+for ($i = $start + 1; $i -lt $end; $i++) {
+    if ($lines[$i].Trim()) { $block.Add($lines[$i]) }
+}
+function Set-BlockLine([string]$pattern, [string]$line, [int]$insertAt) {
+    $at = $block.FindIndex([Predicate[string]] { param($l) $l -match $pattern })
+    if ($at -ge 0) { $block[$at] = $line }
+    else { $block.Insert([Math]::Min($insertAt, $block.Count), $line) }
+}
+Set-BlockLine '^- (Trạng thái|Status):' "- Trạng thái: $status1" 0
+if ($Step) { Set-BlockLine '^- Bước hiện tại:' "- Bước hiện tại: $Step" 1 }
+if ($Next) { Set-BlockLine '^- Next\b' "- Next (owner: $Owner): $Next" ([int]::MaxValue) }
 $block.Add('')
 $lines.RemoveRange($start + 1, $end - $start - 1)
 $lines.InsertRange($start + 1, $block)
@@ -52,11 +60,20 @@ if (Test-Path -LiteralPath $loc.ReadmeFile) {
     $rnl = Get-Newline $readme
     $rl = $readme -split "\r?\n"
     $pat = "^\|\s*$([regex]::Escape($loc.Id))\s*\|"
+    # Only the status cell changes; its column comes from the table header (third column when unnamed).
+    $statusAt = 3
+    $table = Get-TrackingTable -Lines $rl
+    if ($table) {
+        for ($c = 1; $c -lt $table.Header.Count; $c++) {
+            if ($table.Header[$c] -match '^(Trạng thái|Status)$') { $statusAt = $c; break }
+        }
+    }
     for ($i = 0; $i -lt $rl.Count; $i++) {
         if ($rl[$i] -match $pat) {
-            $cells = $rl[$i].Split('|')   # '', id, log, status..., ''
-            if ($cells.Count -ge 4) {
-                $rl[$i] = "|$($cells[1])|$($cells[2])| " + ($status1 -replace '\|', '/') + ' |'
+            $cells = Split-TableRow $rl[$i]
+            if ($cells.Count -gt $statusAt) {
+                $cells[$statusAt] = ' ' + ($status1 -replace '\|', '/') + ' '
+                $rl[$i] = ($cells -join '|') + '|'
                 $rowUpdated = $true
             }
             break

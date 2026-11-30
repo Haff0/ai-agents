@@ -15,5 +15,5 @@ Rules that hold only for the projects in `workspace.md` (not for the shared kit 
 
 ## Dropped when this file was split out of `.cursorrules`
 
-- The `feature/{task}-Description` and `fixbug/{task}-Description` branch format: `git-conventions` defines the format now. Ask the user if the older format is still wanted.
+- The `feature/{task}-Description` and `fixbug/{task}-Description` branch format: `git-conventions` replaced it; do not use it.
 - The C# naming, Allman braces and `async` rules and the seat formula: they live in `csharp-coding-standards`.

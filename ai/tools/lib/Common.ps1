@@ -80,6 +80,25 @@ function Get-Newline {
     if ($Text -match "`r`n") { return "`r`n" } else { return "`n" }
 }
 
+function Split-TableRow {
+    # Cells of a Markdown table row: item 0 is the empty text before the first pipe, the closing pipe is dropped,
+    # so item 1 is the first column. "\|" stays inside a cell.
+    param([Parameter(Mandatory)][string]$Line)
+    return , @(($Line.TrimEnd() -replace '(?<!\\)\|$', '') -split '(?<!\\)\|')
+}
+
+function Get-TrackingTable {
+    # Separator index and header names of the first table in a tracking README; $null when there is no table.
+    param([Parameter(Mandatory)][AllowEmptyString()][string[]]$Lines)
+    for ($i = 1; $i -lt $Lines.Count; $i++) {
+        if ($Lines[$i] -match '^\|\s*:?-{3,}') {
+            $header = @((Split-TableRow $Lines[$i - 1]) | ForEach-Object { $_.Trim() })
+            return [pscustomobject]@{ Separator = $i; Header = $header }
+        }
+    }
+    return $null
+}
+
 function Get-TaskLocation {
     # Resolves the log directory, README and display id for a plan or Jira task.
     param([Parameter(Mandatory)]$Cfg, [Parameter(Mandatory)][string]$Root,

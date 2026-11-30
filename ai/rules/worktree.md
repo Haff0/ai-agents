@@ -6,7 +6,7 @@
 
 - Mọi task có sửa file (plan trong `documentation/plans/`, Jira task, hoặc việc trực tiếp được yêu cầu) đều thực hiện trong một git worktree riêng.
 - Không sửa code trực tiếp trong checkout chính của repo.
-- Ngoại lệ duy nhất: task chỉ đọc/nghiên cứu, không sửa file nào — không cần worktree.
+- Không cần worktree trong hai trường hợp: task chỉ đọc/nghiên cứu, không sửa file nào; và phần sửa trong `<docs-dir>/` (mục "Docs của task").
 
 ## Vị trí
 
@@ -28,8 +28,8 @@ Phiên nền (background) từ chối sửa file ở checkout chính cho tới k
 
 1. `git -C <git-root> fetch origin`
 2. Cập nhật base branch: `git -C <git-root> pull --ff-only origin <base>` — base là nhánh dev của đúng repo, lấy từ `devBranch` trong `ai-project/repos.json` (không giả định `origin/dev`; xem `ai-project/workspace.md` và L-005 trong `documentation/lessons/LESSONS.md`).
-3. `git -C <git-root> worktree add <path> -b <branch>`
-   - Nhánh của plan: chưa có convention riêng; hỏi người dùng trước khi tạo (xem skill `plan-task`).
+3. `git -C <git-root> worktree add <path> -b <branch> <base>`
+   - Nhánh của plan: `plan/<plan-id>` (`<plan-id>` dạng `NNN-ten-plan`), mặc định của `New-TaskWorktree.ps1 -Plan <plan-id>`.
    - Nhánh của Jira task: theo skill `git-conventions` (`<type>/<KEY>-<Short-description>`); task FE bỏ qua skill này.
 4. Kiểm tra checkout vừa tạo — bắt buộc, không bỏ qua:
    - `git -C <path> rev-parse --show-toplevel`
@@ -39,12 +39,22 @@ Phiên nền (background) từ chối sửa file ở checkout chính cho tới k
 
    Sự hiện diện của `.git` không đủ để chứng minh checkout dùng được.
 
+## Docs của task (luôn trên `main`)
+
+Người dùng đã cho phép thường trực việc sửa, commit và push mọi file trong `<docs-dir>/` (log, plan, research, evidence, bảng theo dõi...) lên `origin/main` của repo gốc, trong cùng task. Không hỏi lại, không tạo worktree cho các file này.
+
+- Sửa trực tiếp ở checkout chính đang ở `main`. Nếu đang ở nhánh khác, không tự đổi nhánh: báo người dùng.
+- Publish bằng `ai/tools/Finish-Task.ps1` (cho task có log) hoặc `ai/tools/Publish-Docs.ps1 -Paths <file...> -Message <msg>`. Chỉ đưa file của task, không `git add -A`, không `--force`.
+- Phạm vi chỉ là `<docs-dir>/`. Code, test, script, cấu hình và migration vẫn theo các mục khác của file này.
+- Tài liệu lỡ nằm trong worktree (ví dụ phiên nền) thì đưa phần `<docs-dir>/` về `main` rồi publish; không merge nguyên nhánh code.
+- Push lỗi thì ghi nguyên văn lỗi vào log và báo, không nói là đã push.
+
 ## Trong khi làm task
 
 - Mọi sửa file, build, test, format và commit của task nằm trong worktree đó. Khi nào được build/test: chỉ theo `ai/rules/build-test.md`; khi được chạy thì chạy trong worktree, không chạy ở checkout chính.
 - File log của task (`documentation/plan-tasks/...`, `documentation/jira-tasks/...`) ghi ở **checkout chính**, không đưa vào worktree.
-- Không commit trực tiếp lên checkout chính.
-- Không `git add/commit/push` nếu chưa được người dùng cho phép.
+- Không commit code trực tiếp lên checkout chính.
+- Không `git add/commit/push` code nếu chưa được người dùng cho phép (docs: mục "Docs của task").
 - Ghi vào log task: đường dẫn worktree, tên nhánh, base branch.
 
 ## Xong task

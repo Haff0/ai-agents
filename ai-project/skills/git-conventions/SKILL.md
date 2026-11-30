@@ -107,9 +107,9 @@ After a task branch of `Membership`, `Ticketing` or `Stock` is pushed, remove th
 
 | Case | Branch | Commit |
 |---|---|---|
-| Standalone | `feature/YS-150-Filter-by-date` | `feature: YS-150 Thêm bộ lọc theo ngày` |
-| Under a Story | `bugfix/YS-101-Story-YS-100-Single-card-display` | `bugfix: YS-101 (Story YS-100) Sửa hiển thị thẻ đơn` |
-| Backport to prelive | `bugfix/prelive-YS-101-Story-YS-100-Single-card-display` | `bugfix(prelive): YS-101 (Story YS-100) Sửa hiển thị thẻ đơn` |
-| Hotfix (default target) | `hotfix/YS-230-Bug-YS-228-Wrong-balance` | `hotfix: YS-230 (Bug YS-228) Sửa sai số dư` |
-| Hotfix to another branch | `hotfix/prelive-YS-230-Wrong-balance` | `hotfix(prelive): YS-230 Sửa sai số dư` |
-| With related tasks | `bugfix/YS-101-Story-YS-100-Single-card-display` | `bugfix: YS-101 (Story YS-100) Sửa hiển thị thẻ đơn` + blank line + `Related: YS-205 (blocks), YS-310 (relates to)` |
+| Standalone | `feature/YS-150-Filter-by-date` | `feature: YS-150 Add filter by date` |
+| Under a Story | `bugfix/YS-101-Story-YS-100-Single-card-display` | `bugfix: YS-101 (Story YS-100) Fix single card display` |
+| Backport to prelive | `bugfix/prelive-YS-101-Story-YS-100-Single-card-display` | `bugfix(prelive): YS-101 (Story YS-100) Fix single card display` |
+| Hotfix (default target) | `hotfix/YS-230-Bug-YS-228-Wrong-balance` | `hotfix: YS-230 (Bug YS-228) Fix wrong balance` |
+| Hotfix to another branch | `hotfix/prelive-YS-230-Wrong-balance` | `hotfix(prelive): YS-230 Fix wrong balance` |
+| With related tasks | `bugfix/YS-101-Story-YS-100-Single-card-display` | `bugfix: YS-101 (Story YS-100) Fix single card display` + blank line + `Related: YS-205 (blocks), YS-310 (relates to)` |

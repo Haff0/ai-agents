@@ -16,7 +16,7 @@
 | `repos.json` | Per-repo settings (`devBranch`, `codeRoot`, `remote`). Read by `ai/tools/New-TaskWorktree.ps1` and `Remove-TaskWorktree.ps1` through `reposFile` in `ai/project.json`, by `tools/New-GitNames.ps1` and by routines. |
 | `workspace-rules.md` | Rules that hold only for the wrapped projects (git habits in the project repos, prelive, files never to commit). |
 | `docs-layout.md`, `docs-layout.json` | `docs-layout.json` holds the playbook-to-folder mapping; `docs-layout.md` holds the workspace overrides and is what `docsLayout` in `ai/project.json` points to. |
-| `worktree-policy.md` | Project-specific worktree additions (location, branch names, `EnterWorktree`, docs-on-`main` rule). Not wired yet: `worktreePolicy` in `ai/project.json` still points to `ai/rules/worktree.md`. |
+| `worktree-policy.md` | Retired stub. The rules live in `ai/rules/worktree.md`, which `worktreePolicy` in `ai/project.json` points to. |
 
 ## Kit source
 

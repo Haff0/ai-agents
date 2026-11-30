@@ -2,7 +2,8 @@
 .SYNOPSIS
   Creates and verifies a task worktree per ai/rules/worktree.md.
 .DESCRIPTION
-  Steps: fetch, fast-forward the base, `git worktree add <worktreesDir>/wt-<Repo>/<slug> -b <branch> <base>` (never under
+  Steps: fetch, fast-forward the base (when it is not checked out and origin is ahead, start from origin/<base>),
+  `git worktree add <worktreesDir>/wt-<Repo>/<slug> -b <branch> <start>` (never under
   .claude/worktrees). <Repo> defaults to the project in ai/project.json; the base defaults to that repo's devBranch
   from the file named by project.json reposFile, else main. Repos listed in project.json repos live under reposDir, then the four mandatory checks. Prints one JSON object with the path and check results.
   Branch defaults: plan -> plan/<NNN>-<slug>; otherwise -Branch is required.
@@ -38,11 +39,28 @@ if (Test-Path -LiteralPath $path) { throw "Already exists: $rel" }
 
 [void](Invoke-Git -Root $gitRoot -GitArgs @('fetch', 'origin'))
 $cur = (Invoke-Git -Root $gitRoot -GitArgs @('branch', '--show-current')).Lines -join ''
+$start = $Base
+$addOptions = @()
 if (-not $NoPull -and $cur -eq $Base) {
     $pull = Invoke-Git -Root $gitRoot -GitArgs @('pull', '--ff-only', 'origin', $Base) -AllowFail
     if ($pull.Code -ne 0) { throw "pull --ff-only $Base failed (not creating the worktree): $($pull.Lines -join ' | ')" }
+} elseif (-not $NoPull) {
+    # The main checkout is on another branch, so the local base is not pulled: start from origin when it is ahead.
+    $remote = "refs/remotes/origin/$Base"
+    if ((Invoke-Git -Root $gitRoot -GitArgs @('rev-parse', '--verify', '--quiet', $remote) -AllowFail).Code -eq 0) {
+        $local = "refs/heads/$Base"
+        $hasLocal = (Invoke-Git -Root $gitRoot -GitArgs @('rev-parse', '--verify', '--quiet', $local) -AllowFail).Code -eq 0
+        $isBehind = (-not $hasLocal) -or
+            (Invoke-Git -Root $gitRoot -GitArgs @('merge-base', '--is-ancestor', $local, $remote) -AllowFail).Code -eq 0
+        if ($isBehind) {
+            $start = "origin/$Base"
+            $addOptions = @('--no-track')
+        } elseif ((Invoke-Git -Root $gitRoot -GitArgs @('merge-base', '--is-ancestor', $remote, $local) -AllowFail).Code -ne 0) {
+            throw "Local $Base and origin/$Base have diverged (not creating the worktree)."
+        }
+    }
 }
-[void](Invoke-Git -Root $gitRoot -GitArgs @('worktree', 'add', $path, '-b', $Branch, $Base))
+[void](Invoke-Git -Root $gitRoot -GitArgs (@('worktree', 'add') + $addOptions + @($path, '-b', $Branch, $start)))
 
 $top = (Invoke-Git -Root $path -GitArgs @('rev-parse', '--show-toplevel')).Lines -join ''
 $br = (Invoke-Git -Root $path -GitArgs @('branch', '--show-current')).Lines -join ''
@@ -50,7 +68,7 @@ $st = (Invoke-Git -Root $path -GitArgs @('status', '--short')).Lines
 $rem = (Invoke-Git -Root $path -GitArgs @('remote', '-v')).Lines | Select-Object -First 1
 $ok = ($br -eq $Branch) -and (@($st).Count -eq 0) -and ([bool]$rem)
 [pscustomobject]@{
-    ok = $ok; path = $path; branch = $br; base = $Base; toplevel = $top; statusClean = (@($st).Count -eq 0); remote = $rem
+    ok = $ok; path = $path; branch = $br; base = $Base; startPoint = $start; toplevel = $top;statusClean = (@($st).Count -eq 0); remote = $rem
     log = "Checkout: $rel, branch $Branch, base $Base"
 } | ConvertTo-Json -Compress
 if (-not $ok) { exit 1 }
