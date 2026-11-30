@@ -13,7 +13,8 @@
     "dotnet": [
       "ai/rules/csharpier.md",
       "ai/hooks/csharpier-hook.ps1",
-      "ai/tools/Format-ChangedCSharp.ps1"
+      "ai/tools/Format-ChangedCSharp.ps1",
+      "ai/tools/tests/Test-FormatChangedCSharp.ps1"
     ],
     "gateway": [
       "ai/tools/agent-gateway"
