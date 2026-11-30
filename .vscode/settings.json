@@ -8,6 +8,7 @@
 		"worktree/wt-Membership/fast-build",
 		"worktree/wt-Stock/fast-build",
 		"worktree/wt-Ticketing/fast-build",
+		"worktree/wt-Ticketing/fast-build-yt-2559",
 		"worktree/wt-Ticketing/migration-yt-2559"
 	]
 }
