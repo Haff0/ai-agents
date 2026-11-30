@@ -4,7 +4,7 @@
 
 ## Nguyên tắc
 
-- AI **chỉ được SELECT**. Không bao giờ ghi, sửa, xóa dữ liệu hay schema, kể cả trên DB test, kể cả khi được "dọn dẹp".
+- AI **chỉ được SELECT**. Không bao giờ ghi, sửa, xóa dữ liệu hay schema, kể cả trên DB test, kể cả khi được "dọn dẹp". Ngoại lệ duy nhất: dữ liệu do app ghi khi AI chạy app và gọi request test đã được người dùng đồng ý theo `ai/rules/build-test.md`, mục "Chạy app nối UAT"; AI vẫn không tự chạy câu lệnh ghi vào database.
 - **Chỉ một cửa**: `ai/tools/db/Invoke-DbQuery.ps1`. Không dùng `sqlcmd`, `Invoke-Sqlcmd`, `bcp`, `sqlpackage`, driver (`SqlConnection`, `pyodbc`...), SSMS tự động hay MCP database khác.
 - **Mọi script phải đi qua bộ lọc validate; không chạy trực tiếp script đã tạo.** `<sql-scripts-dir>` chỉ chạy được file `.sql`, và chỉ qua runner. Không viết script (`.ps1`, `.py`, `.sh`, `.js`...) tự kết nối database rồi chạy, dù đặt ở đâu. Hook xét câu lệnh **và nội dung script** ngay trước khi chạy.
 - Không chạy `dotnet ef database update` / `drop`, `Update-Database`, `Drop-Database`. Khi cần thay đổi DB: viết đề xuất và nhờ người dùng tự chạy.

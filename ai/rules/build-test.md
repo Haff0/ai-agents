@@ -20,7 +20,18 @@
 - Đây là nơi duy nhất nêu khi nào được build/test và giới hạn của nó. Các file khác (`README`, `worktree.md`, `task-workflow`, skill khác) chỉ trỏ tới đây, không nhắc lại điều kiện; nếu thấy chỗ nào còn nhắc khác đi thì mục này thắng.
 - Được cho phép sẵn (từ 2026-11-26): build và test chạy trong worktree `fast-build-<task>` của skill `fast-build` (`ai-project/skills/fast-build/SKILL.md`). Không cần hỏi lại và không cần yêu cầu riêng cho từng lần; chạy sau khi sửa code như bước kiểm chứng của task. Skill đó chỉ nói chạy ở đâu và chạy thế nào (chạy nền).
 - Phạm vi được phép: `dotnet build` của `BoApi/BoApi/BoApi.csproj` (hoặc solution) và `dotnet test` của các test project liên quan đến thay đổi, chỉ trong worktree đó.
-- Không được phép sẵn, vẫn cần yêu cầu rõ như các mục trên: build/test ngoài worktree đó (worktree của task, checkout chính, dự án khác); mọi lệnh có chạm DB (đọc cấu hình test trước; test cần kết nối DB hoặc server thật thì không chạy và ghi là chưa xác minh); chạy ứng dụng; kích hoạt CI (đẩy tag hoặc nhánh).
+- Không được phép sẵn, vẫn cần yêu cầu rõ như các mục trên: build/test ngoài worktree đó (worktree của task, checkout chính, dự án khác); mọi lệnh có chạm DB (đọc cấu hình test trước; test cần kết nối DB hoặc server thật thì không chạy và ghi là chưa xác minh); chạy ứng dụng (nối UAT thì theo mục "Chạy app nối UAT"); kích hoạt CI (đẩy tag hoặc nhánh).
+
+## Chạy app nối UAT
+
+Áp dụng khi người dùng yêu cầu chạy app để test với UAT (app chạy trên máy này, nối database hoặc dịch vụ UAT).
+
+1. Trước khi chạy, đọc code của đúng tính năng sắp test và phần khởi động app, rồi nêu ngắn từng rủi ro kèm cách giảm: ghi dữ liệu, job nền, queue, email, thanh toán, dịch vụ ngoài, token đăng nhập.
+2. Hỏi người dùng có muốn chạy không. Chưa được đồng ý thì không chạy.
+3. Được đồng ý thì AI được build trong worktree của task, chạy app và tự gọi request để test (ví dụ bằng `curl`). Cách test khác cũng được khi đã nằm trong phần nêu rủi ro và được đồng ý.
+4. Đồng ý chỉ áp dụng cho lần chạy, tính năng và rủi ro đã nêu. Đổi tính năng hoặc có rủi ro mới (ví dụ sau khi sửa code thì request bắt đầu ghi dữ liệu) thì nêu và hỏi lại.
+5. Dữ liệu do app ghi khi xử lý request đã được đồng ý nằm trong phạm vi cho phép. Truy vấn database trực tiếp vẫn chỉ SELECT (`ai/rules/database-access.md`). Không gọi request xóa dữ liệu khi người dùng chưa yêu cầu rõ.
+6. Hook hoặc bộ phân loại quyền chặn thì dừng và báo người dùng, không lách.
 
 ## Kiểm tra mặc định sau khi làm việc
 

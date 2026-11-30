@@ -117,6 +117,6 @@ Known DbContexts: `Stock` `ApiDbContext` (root), `CustomerDbContext` (`CustomerD
 
 ## Limits
 
-- Never touch any database: no `database update`, no scripts against a DB. The user runs the app and handles DBs.
+- Never touch any database: no `database update`, no scripts against a DB. The user handles DB changes. When the app may be run, including against UAT, is set by `ai/rules/build-test.md`.
 - Fast-build branches are not release or pipeline branches: CI and deploy always use the real branches.
 - Do not run the app from a fast-build worktree: `ServiceCollectionExtensions.cs` calls `IncludeXmlComments` on `BoApi.xml`, which fast build no longer generates (`Membership` has no tracked copy, `Ticketing` and `Stock` keep the old tracked one). Run the app from the task worktree.

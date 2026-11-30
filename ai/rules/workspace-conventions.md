@@ -12,7 +12,7 @@
 | Có số hoặc tên plan | Skill `plan-task` (kèm `task-workflow`) |
 | Sắp viết hoặc sửa code | `ai/rules/clean-code-solid.md` |
 | Đặt tên branch, commit, tạo PR, backport, hotfix | Skill `git-conventions` nếu dự án có |
-| Sắp build hoặc test | `ai/rules/build-test.md`, rồi skill `fast-build` nếu dự án có |
+| Sắp build, test hoặc chạy app (kể cả nối UAT) | `ai/rules/build-test.md`, rồi skill `fast-build` nếu dự án có |
 | Task đổi entity/model, cần EF migration | Skill `add-migration` nếu dự án có |
 | Truy vấn database | `ai/rules/database-access.md` |
 | Git bị gateway hoặc hook từ chối | `ai/rules/git-gateway.md` |
