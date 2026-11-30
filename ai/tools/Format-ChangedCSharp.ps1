@@ -46,19 +46,20 @@ function Get-Hunks([string[]]$DiffOutput) {
 function Get-FileHunks([string]$Before, [string]$After) {
     $diff = Invoke-Native {
         Invoke-GatedGit -GitArgs '-c', 'core.autocrlf=false', '-c', 'core.safecrlf=false', 'diff', '--no-index', '--no-color', '--no-ext-diff',
-        '--diff-algorithm=histogram', '-U0', '--', $Before, $After
+        '--ignore-cr-at-eol', '--diff-algorithm=histogram', '-U0', '--', $Before, $After
     }
     if ($LASTEXITCODE -gt 1) { throw "git diff --no-index failed for $After" }
     Get-Hunks $diff
 }
 
-# Line ranges of the working file that differ from HEAD (or from the baseline file). A pure deletion
+# Line ranges of the working file that differ from HEAD (or from the baseline file). A different line
+# ending alone is no change: an editor can rewrite every ending of a file that mixes them. A pure deletion
 # gives an empty range (Start = End + 1), so only a block spanning that exact point matches it.
 function Get-ChangedRanges([string]$Directory, [string]$File) {
     if ($BaselinePath) {
         $hunks = Get-FileHunks (Resolve-Path -LiteralPath $BaselinePath).ProviderPath $File
     } else {
-        $diff = Invoke-Native { Invoke-GatedGit -Root $Directory -GitArgs 'diff', '--no-color', '--no-ext-diff', '-U0', 'HEAD', '--', $File }
+        $diff = Invoke-Native { Invoke-GatedGit -Root $Directory -GitArgs 'diff', '--no-color', '--no-ext-diff', '--ignore-cr-at-eol', '-U0', 'HEAD', '--', $File }
         if ($LASTEXITCODE -ne 0) { throw "git diff failed for $File" }
         $hunks = Get-Hunks $diff
     }

@@ -19,7 +19,10 @@ try {
         $file = Join-Path $dir 'Sample.cs'
         [IO.File]::WriteAllText($baselineFile, $Baseline)
         [IO.File]::WriteAllText($file, $Edited)
-        $out = pwsh -NoProfile -File $script -BaselinePath $baselineFile $file 2>&1
+        # Run from the temp folder: a .gitattributes around the working directory would hide line ending changes.
+        Push-Location $dir
+        try { $out = pwsh -NoProfile -File $script -BaselinePath $baselineFile $file 2>&1 }
+        finally { Pop-Location }
         if ($LASTEXITCODE -ne 0) { throw "the formatter failed: $($out -join "`n")" }
         return [IO.File]::ReadAllText($file)
     }
@@ -108,6 +111,17 @@ var first = new Options
     $edited = Edit-Line $plain "        var first = 1;`n" ''
     $result = Format-Fixture $plain $edited
     Check 'deleted line: nothing else changes' ($result -ceq $edited) $result
+
+    # The old version ends some untouched lines with CRLF; an editor rewrote the whole file with LF.
+    $mixed = Edit-Line $plain "var  untouched=1;`n" "var  untouched=1;`r`n"
+    $mixed = Edit-Line $mixed "var  alsoUntouched=2;`n" "var  alsoUntouched=2;`r`n"
+    $result = Format-Fixture $mixed $plain
+    Check 'only line endings differ: nothing is formatted' ($result -ceq $plain) $result
+
+    $edited = Edit-Line $plain 'var first = 1;' 'var   first=10;'
+    $expected = Edit-Line $plain 'var first = 1;' 'var first = 10;'
+    $result = Format-Fixture $mixed $edited
+    Check 'mixed line endings: only the edited line is formatted' ($result -ceq $expected) $result
 
     $windows = $plain.Replace("`n", "`r`n")
     $edited = Edit-Line $windows 'var first = 1;' 'var   first=10;'
