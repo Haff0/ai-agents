@@ -17,7 +17,7 @@ Task lớn nhiều workstream vẫn dùng `documentation/engineering-director/<s
 
 | Key | Tiêu đề | Status | Log |
 | --- | --- | --- | --- |
-| yt-2615 | BE - API returns 500 on membership homepage | In progress: da xoa SyncToTicketing (chua commit); PR #2284 vao dev chua gom thay doi nay | [log](jt-Membership/yt-2615/log.md) |
+| yt-2615 | BE - API returns 500 on membership homepage | In progress: đã xóa SyncToTicketing (chưa commit); PR #2284 vào dev chưa gồm thay đổi này | [log](jt-Membership/yt-2615/log.md) |
 | ys-12529 | BE - Create new email trigger and template for DD update | Investigating UAT: confirmation email not received | [log](jt-Membership/ys-12529/log.md) |
 | yt-2610 | Remove some common tables out of main database | mới tạo log, chưa làm gì | [log](jt-Ticketing/yt-2610/log.md) |
 | ys-12380 | Create customer.MemberPlanChangeDetail table | PR #2282 chờ review | [log](jt-Membership/ys-12380/log.md) |
