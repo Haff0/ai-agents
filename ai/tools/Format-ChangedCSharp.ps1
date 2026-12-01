@@ -12,6 +12,9 @@ commas differ). A block that also covers neighbouring lines is taken entirely, b
 could break the code. Where the formatter moves code (for example sorting usings) the original lines
 stay. A line diff of the two texts is never applied directly: it can split one replacement into
 separate delete and insert hunks, and taking only some of them loses or duplicates code.
+
+When the old version mixes CRLF and LF, line endings are restored afterwards: unchanged lines get their
+old ending, changed and new lines get the ending most old lines have. Pure CRLF or LF files are left alone.
 #>
 [CmdletBinding(PositionalBinding = $false)]
 param(
@@ -52,18 +55,19 @@ function Get-FileHunks([string]$Before, [string]$After) {
     Get-Hunks $diff
 }
 
-# Line ranges of the working file that differ from HEAD (or from the baseline file). A different line
-# ending alone is no change: an editor can rewrite every ending of a file that mixes them. A pure deletion
-# gives an empty range (Start = End + 1), so only a block spanning that exact point matches it.
+# Hunks of the working file against HEAD (or against the baseline file). A different line ending alone
+# is no change: an editor can rewrite every ending of a file that mixes them.
+function Get-BaselineHunks([string]$Directory, [string]$File) {
+    if ($BaselinePath) { return Get-FileHunks (Resolve-Path -LiteralPath $BaselinePath).ProviderPath $File }
+    $diff = Invoke-Native { Invoke-GatedGit -Root $Directory -GitArgs 'diff', '--no-color', '--no-ext-diff', '--ignore-cr-at-eol', '-U0', 'HEAD', '--', $File }
+    if ($LASTEXITCODE -ne 0) { throw "git diff failed for $File" }
+    Get-Hunks $diff
+}
+
+# Line ranges of the working file that differ. A pure deletion gives an empty range (Start = End + 1),
+# so only a block spanning that exact point matches it.
 function Get-ChangedRanges([string]$Directory, [string]$File) {
-    if ($BaselinePath) {
-        $hunks = Get-FileHunks (Resolve-Path -LiteralPath $BaselinePath).ProviderPath $File
-    } else {
-        $diff = Invoke-Native { Invoke-GatedGit -Root $Directory -GitArgs 'diff', '--no-color', '--no-ext-diff', '--ignore-cr-at-eol', '-U0', 'HEAD', '--', $File }
-        if ($LASTEXITCODE -ne 0) { throw "git diff failed for $File" }
-        $hunks = Get-Hunks $diff
-    }
-    foreach ($hunk in $hunks) {
+    foreach ($hunk in @(Get-BaselineHunks $Directory $File)) {
         if ($hunk.NewCount -eq 0) {
             [pscustomobject]@{ Start = $hunk.NewStart + 1; End = $hunk.NewStart }
         } else {
@@ -210,16 +214,15 @@ function Invoke-CSharpier([string]$File) {
     } finally { Pop-Location }
 }
 
+function Test-NewFile([string]$File) {
+    if ($BaselinePath) { return $false }
+    $directory = Split-Path -Parent $File
+    Invoke-Native { Invoke-GatedGit -Root $directory -GitArgs 'cat-file', '-e', "HEAD:./$(Split-Path -Leaf $File)" }
+    return $LASTEXITCODE -ne 0
+}
+
 function Format-File([string]$File) {
     $directory = Split-Path -Parent $File
-    if (-not $BaselinePath) {
-        Invoke-Native { Invoke-GatedGit -Root $directory -GitArgs 'cat-file', '-e', "HEAD:./$(Split-Path -Leaf $File)" }
-        if ($LASTEXITCODE -ne 0) {
-            Invoke-CSharpier $File
-            return
-        }
-    }
-
     $ranges = @(Get-ChangedRanges $directory $File)
     if ($ranges.Count -eq 0) { return }
 
@@ -265,6 +268,93 @@ function Format-File([string]$File) {
     [System.IO.File]::WriteAllText($File, ($lines -join ''), $original.Encoding)
 }
 
+# One char per byte, so rewriting line endings keeps every other byte, whatever the encoding.
+$bytesAsText = [System.Text.Encoding]::GetEncoding(28591)
+
+# Numbers of the HEAD lines that end with a CR, or with -Filter '-v' of those that do not.
+function Get-HeadLineNumbers([string]$Directory, [string]$File, [string[]]$Filter) {
+    $pathspec = ":(literal)$(Split-Path -Leaf $File)"
+    $found = Invoke-Native {
+        Invoke-GatedGit -Root $Directory -GitArgs (@('grep', '-n', '-I', '--no-color', '-P') + $Filter + @('\r$', 'HEAD', '--', $pathspec))
+    }
+    if ($LASTEXITCODE -gt 1) { throw "git grep failed for $File" }
+    foreach ($line in $found) {
+        if ($line -match '^HEAD:[^:]+:(\d+):') { [int]$Matches[1] }
+    }
+}
+
+# The line endings of the old version: the numbers of its CRLF lines and which ending most lines have.
+# $null when it does not mix CRLF and LF, because there is nothing to restore then.
+function Get-BaselineEndings([string]$Directory, [string]$File) {
+    if ($BaselinePath) {
+        $lines = Split-Lines $bytesAsText.GetString([System.IO.File]::ReadAllBytes((Resolve-Path -LiteralPath $BaselinePath).ProviderPath))
+        $crlf = @(for ($i = 0; $i -lt $lines.Count; $i++) { if ($lines[$i].EndsWith("`r`n")) { $i + 1 } })
+        $lfCount = @($lines | Where-Object { $_.EndsWith("`n") }).Count - $crlf.Count
+    } else {
+        $crlf = @(Get-HeadLineNumbers $Directory $File @())
+        if ($crlf.Count -eq 0) { return $null }
+        $lfCount = @(Get-HeadLineNumbers $Directory $File '-v').Count
+    }
+    if ($crlf.Count -eq 0 -or $lfCount -eq 0) { return $null }
+    return [pscustomobject]@{
+        Crlf       = [System.Collections.Generic.HashSet[int]]::new([int[]]$crlf)
+        MostlyCrlf = $crlf.Count -ge $lfCount
+    }
+}
+
+# Maps the number of each line that no hunk touches to its number in the old version.
+function Get-LineMap($Hunks, [int]$LineCount) {
+    $map = @{}
+    $old = 1
+    $new = 1
+    foreach ($hunk in $Hunks) {
+        $oldStart = if ($hunk.OldCount -eq 0) { $hunk.OldStart + 1 } else { $hunk.OldStart }
+        $newStart = if ($hunk.NewCount -eq 0) { $hunk.NewStart + 1 } else { $hunk.NewStart }
+        while ($new -lt $newStart) { $map[$new] = $old; $new++; $old++ }
+        $old = $oldStart + $hunk.OldCount
+        $new = $newStart + $hunk.NewCount
+    }
+    while ($new -le $LineCount) { $map[$new] = $old; $new++; $old++ }
+    return $map
+}
+
+# An editor can rewrite every ending of a file that mixes CRLF and LF. Unchanged lines get their old
+# ending back; changed and new lines get the ending most old lines have. Only line endings are written.
+function Restore-LineEndings([string]$File) {
+    $directory = Split-Path -Parent $File
+    $endings = Get-BaselineEndings $directory $File
+    if (-not $endings) { return }
+    $text = $bytesAsText.GetString([System.IO.File]::ReadAllBytes($File))
+    if ($text.Contains([string][char]0)) { return }
+
+    $lines = Split-Lines $text
+    $map = Get-LineMap @(Get-BaselineHunks $directory $File) $lines.Count
+    $restored = -join @(
+        for ($i = 0; $i -lt $lines.Count; $i++) {
+            $line = $lines[$i]
+            if (-not $line.EndsWith("`n")) { $line; continue }
+            $oldNumber = $map[$i + 1]
+            $isCrlf = if ($oldNumber) { $endings.Crlf.Contains($oldNumber) } else { $endings.MostlyCrlf }
+            ($line -replace '\r?\n$', '') + $(if ($isCrlf) { "`r`n" } else { "`n" })
+        }
+    )
+    if ($restored -ceq $text) { return }
+    if (($restored -replace '\r?\n', "`n") -cne ($text -replace '\r?\n', "`n")) {
+        throw "restoring line endings would change the content of $File; the file is left unchanged"
+    }
+    [System.IO.File]::WriteAllBytes($File, $bytesAsText.GetBytes($restored))
+}
+
+# A new file is formatted whole. An existing one is formatted where it changed and then gets its line
+# endings back, also when the formatter failed.
+function Update-File([string]$File) {
+    if (Test-NewFile $File) {
+        Invoke-CSharpier $File
+        return
+    }
+    try { Format-File $File } finally { Restore-LineEndings $File }
+}
+
 foreach ($item in $Path) {
     $resolved = (Resolve-Path -LiteralPath $item).ProviderPath
     if (Test-Path -LiteralPath $resolved -PathType Container) {
@@ -273,8 +363,8 @@ foreach ($item in $Path) {
             Invoke-GatedGit -Root $resolved -GitArgs '-c', 'core.quotepath=false', 'diff', '--name-only', '--relative', '--diff-filter=d', 'HEAD', '--', '*.cs'
             Invoke-GatedGit -Root $resolved -GitArgs '-c', 'core.quotepath=false', 'ls-files', '--others', '--exclude-standard', '--', '*.cs'
         }
-        foreach ($file in $files) { Format-File (Join-Path $resolved $file) }
+        foreach ($file in $files) { Update-File (Join-Path $resolved $file) }
     } elseif ($resolved -like '*.cs') {
-        Format-File $resolved
+        Update-File $resolved
     }
 }

@@ -115,13 +115,45 @@ var first = new Options
     # The old version ends some untouched lines with CRLF; an editor rewrote the whole file with LF.
     $mixed = Edit-Line $plain "var  untouched=1;`n" "var  untouched=1;`r`n"
     $mixed = Edit-Line $mixed "var  alsoUntouched=2;`n" "var  alsoUntouched=2;`r`n"
+    # Detail text that shows the line endings.
+    function Show([string]$Text) { return $Text.Replace("`r", '\r') }
+
     $result = Format-Fixture $mixed $plain
-    Check 'only line endings differ: nothing is formatted' ($result -ceq $plain) $result
+    Check 'only line endings differ: the old endings come back, nothing is formatted' ($result -ceq $mixed) (Show $result)
 
     $edited = Edit-Line $plain 'var first = 1;' 'var   first=10;'
-    $expected = Edit-Line $plain 'var first = 1;' 'var first = 10;'
+    $expected = Edit-Line $mixed 'var first = 1;' 'var first = 10;'
     $result = Format-Fixture $mixed $edited
-    Check 'mixed line endings: only the edited line is formatted' ($result -ceq $expected) $result
+    Check 'mixed line endings: the edited line is formatted, the others get their endings back' ($result -ceq $expected) (Show $result)
+
+    # Two lines are added above the first CRLF line and one is removed above the second, so line numbers shift.
+    $added = "        var added = 3;`n        var more = 4;`n"
+    $edited = Edit-Line $plain '        var  untouched=1;' ($added + '        var  untouched=1;')
+    $edited = Edit-Line $edited "        var first = 1;`n" ''
+    $expected = Edit-Line $mixed '        var  untouched=1;' ($added + '        var  untouched=1;')
+    $expected = Edit-Line $expected "        var first = 1;`n" ''
+    $result = Format-Fixture $mixed $edited
+    Check 'mixed line endings: moved lines keep their endings, new lines get the common one' ($result -ceq $expected) (Show $result)
+
+    # Mostly CRLF with one LF line; the editor rewrote the whole file with CRLF.
+    $mostlyCrlf = Edit-Line $plain.Replace("`n", "`r`n") "var  untouched=1;`r`n" "var  untouched=1;`n"
+    $edited = Edit-Line $plain.Replace("`n", "`r`n") 'var first = 1;' "var first = 10;`r`n        var added = 3;"
+    $expected = Edit-Line $mostlyCrlf 'var first = 1;' "var first = 10;`r`n        var added = 3;"
+    $result = Format-Fixture $mostlyCrlf $edited
+    Check 'mostly CRLF: the LF line stays LF, changed and new lines are CRLF' ($result -ceq $expected) (Show $result)
+
+    # Non-ASCII text, a byte order mark and a missing final newline survive the restore byte for byte.
+    $marked = [string][char]0xFEFF + (Edit-Line $mixed 'class Sample' ('// ' + [char]0x00E9 + [char]0x4E2D + "`nclass Sample")).TrimEnd("`n")
+    $baselineBytes = [Text.Encoding]::UTF8.GetBytes($marked)
+    [IO.File]::WriteAllBytes((Join-Path $dir 'Marked.txt'), $baselineBytes)
+    [IO.File]::WriteAllBytes((Join-Path $dir 'Marked.cs'), [Text.Encoding]::UTF8.GetBytes($marked.Replace("`r", '')))
+    Push-Location $dir
+    try { $out = pwsh -NoProfile -File $script -BaselinePath (Join-Path $dir 'Marked.txt') (Join-Path $dir 'Marked.cs') 2>&1 }
+    finally { Pop-Location }
+    if ($LASTEXITCODE -ne 0) { throw "the formatter failed: $($out -join "`n")" }
+    $resultBytes = [IO.File]::ReadAllBytes((Join-Path $dir 'Marked.cs'))
+    Check 'byte order mark, non-ASCII text and missing final newline are kept' (
+        [Convert]::ToBase64String($resultBytes) -ceq [Convert]::ToBase64String($baselineBytes)) (Show ([Text.Encoding]::UTF8.GetString($resultBytes)))
 
     $windows = $plain.Replace("`n", "`r`n")
     $edited = Edit-Line $windows 'var first = 1;' 'var   first=10;'
