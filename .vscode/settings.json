@@ -7,7 +7,6 @@
 	"git.ignoredRepositories": [
 		"worktree/wt-Membership/fast-build",
 		"worktree/wt-Membership/fast-build-ys-12379",
-		"worktree/wt-Membership/fast-build-yt-2615",
 		"worktree/wt-Stock/fast-build",
 		"worktree/wt-Ticketing/fast-build",
 		"worktree/wt-Ticketing/fast-build-yt-2559",
