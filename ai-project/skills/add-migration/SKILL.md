@@ -19,6 +19,7 @@ description: Add a new EF Core migration for Membership, Ticketing or Stock in a
   - `Membership` `CustomerDbContext` (.NET Core 3.1, EF 5.0.2): `migrations add` 41 s, clean cherry-pick.
   - `Ticketing` `LogDbContext` (no options-only constructor, factory passes `null` for `UserResolverService`): 10 s, clean cherry-pick.
   - `Stock` `CustomerDbContext` (net10.0, EF 10.0.12, tool 8.0.2 only prints a warning): 14 s, snapshot conflict on cherry-pick, solved as in step 9.
+  - `Start-AddMigration.ps1` and `Finish-AddMigration.ps1` (added 2026-12-01) automate the same steps. The parts that read the source (DbContext constructors, baseline folder and namespace, `Entities.csproj` facts, the generated design-time project) were tested on a fixture tree; the git flow (sparse worktree, merges, cherry-pick, removal) and the compile of the generated project have not been run on a real repo yet, so check the first run's JSON.
   - Not verified: the contexts whose constructor needs `IConfiguration` (`Ticketing` `TransactionDbContext` and `TicketingTransactionDbContext`). If one fails inside the design-time project, or step 6 fails for a reason that cannot be fixed there, use the fallback at the end.
 
 ## Branch and worktree
@@ -30,7 +31,33 @@ description: Add a new EF Core migration for Membership, Ticketing or Stock in a
 | Life | Short. Created when the task needs a migration, removed right after the migration is cherry-picked into the task worktree. The branch is deleted when the task branch is pushed. |
 | Safety | Local only, push blocked: `git config branch.migration-<task>.pushRemote no-push-local-branch`. Never push or merge it. Never cherry-pick the baseline commit. |
 
-## Steps
+## Two commands
+
+The model change must be committed on the task branch first (if it is not, ask the user before committing). Then, from the workspace root (the scripts find it themselves, also from a root-repo worktree; pass `-Root` only when run from somewhere else):
+
+```
+pwsh ai-project/tools/Start-AddMigration.ps1 -Repo <Repo> -Task <task> -TaskBranch <task-branch> -Context <DbContext>[,<DbContext>...] -Name <MigrationName>
+pwsh ai-project/tools/Finish-AddMigration.ps1 -Repo <Repo> -Task <task> -TaskBranch <task-branch> -Name <MigrationName> -Message '<one-line commit message>'
+```
+
+`Start-AddMigration.ps1` does steps 1 to 6 below and prints one JSON object (`path`, `merged`, `commands`, `runs` with the exit code, log file and log tail of each `dotnet ef` call, `next`):
+
+- Updates the base through `Start-FastBuild.ps1 -BaseOnly` (`-SkipBaseUpdate` skips it, for offline use).
+- Creates or reuses the worktree, keeps only the three folders on disk, merges `local/fast-build` and `-TaskBranch`.
+- Writes the untracked `BoApi/MigrationDesign` project from the source of each `-Context`: target framework and EF Core version from `Entities.csproj`, one factory per context built from its constructor (`DbContextOptions` becomes the dummy-connection options, `IConfiguration` an empty stand-in that `-Setting Key=Value` can fill, any other parameter `default(T)`).
+- Runs `dotnet ef migrations add <Name>` for each context, with the output folder and namespace taken from that context's `*_Baseline` migration. Without `-Name` it only prints the commands. It needs `dotnet-ef` installed; it never installs it.
+- It stops with an error when the base or the migration worktree has uncommitted changes (the untracked `MigrationDesign` folder does not count), with exit code 2 when a merge conflicts (resolve it in the worktree, only inside the three folders; outside them stop and tell the user) and with exit code 3 when `dotnet ef` fails (nothing is committed; read the log and fix the cause).
+
+`Finish-AddMigration.ps1` does steps 7 to 10:
+
+- Checks `git status`: only `<timestamp>_<Name>.cs`, its `.Designer.cs` and a changed `*ModelSnapshot.cs` may be new or modified. Anything else stops it before committing.
+- Commits those files by explicit path. The message lands on the task branch, so it must follow `git-conventions` (the script checks it against `ai-project/git-policy.json` unless the task branch is `plan/*`); one line, no attribution.
+- Cherry-picks into the worktree that has the task branch checked out. A `ModelSnapshot` conflict is resolved with the migration commit's file only when the task branch has not moved since `Start-AddMigration.ps1` merged it; any other conflict, or a moved task branch, leaves the cherry-pick in progress and stops with exit code 2: tell the user.
+- Deletes `BoApi/MigrationDesign`, removes the worktree (pruning a stale registration only after checking that this is the only one) and refreshes the VS Code ignore list. The branch `migration-<task>` stays.
+
+Then do step 11 (log). If a context cannot be handled (no constructor that takes `DbContextOptions`, no `*_Baseline`, an unreadable EF version) the script says so before changing anything it cannot undo; do that part by hand with the steps below.
+
+## Steps by hand (only if the scripts cannot be used)
 
 1. **Update the base.** `pwsh ai-project/tools/Start-FastBuild.ps1 -Repo <Repo> -BaseOnly` (recreates the base worktree if needed, hiding it from VS Code first; `fetch origin`; merges `origin/<devBranch>` into `local/fast-build`; it does not create a fast-build task worktree).
 2. **Create the worktree.** First hide it from VS Code Source Control (it must happen before the folder exists): `pwsh ai-project/tools/Sync-VsCodeIgnoredRepos.ps1 -Add worktree/wt-<Repo>/migration-<task-kebab>`. Then `pwsh ai/tools/New-TaskWorktree.ps1 -Repo <Repo> -Slug migration-<task-kebab> -Branch migration-<task> -Base local/fast-build -NoPull`, then set the push block above. If the branch exists but the folder is gone: `git -C <git-root> worktree add <path> migration-<task>` and `git -C <path> merge --no-edit local/fast-build`.
