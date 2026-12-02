@@ -10,6 +10,7 @@ Entry point of `documentation/` in this AI workspace. The workspace root is a Gi
 - Flows and diagrams → [Diagram index](diagram/README.md)
 - Planning a feature → [Plans](plans/README.md); task logs of plans → [Plan tasks](plan-tasks/README.md)
 - Working on a Jira task → [Jira task logs](jira-tasks/README.md)
+- How agents work and hand off tasks → [Agent workflow](ai-execution/README.md)
 - Running locally → [Local deployment](local-deployment/README.md)
 - Handling an incident or routine operation → [Runbook](runbook/README.md)
 - An agent made a mistake and I want the rule that came out of it → [Lessons](lessons/LESSONS.md) (workflow: [lessons/README.md](lessons/README.md))
@@ -20,6 +21,7 @@ Entry point of `documentation/` in this AI workspace. The workspace root is a Gi
 | Folder | Answers | Tracked in the workspace repo |
 | --- | --- | --- |
 | `lessons/` | What did agents get wrong and which rules followed? | Yes |
+| `ai-execution/` | How does a task flow through the agents, and when are other AIs called? | Yes (`README.md` only) |
 | `plans/`, `plan-tasks/`, `jira-tasks/`, `diagram/` | What to do next, what was done, how does a flow run? | Only each folder's `README.md`; the content is local to the person working |
 | `feature/`, `runbook/`, `local-deployment/` | What does it do, how do I operate it, how do I run it? | Yes. These are the slots of the docs layout ([ai-project/docs-layout.md](../ai-project/docs-layout.md)); their current content describes AI-Tool-Management (HRM), a project that is no longer checked out here, so treat it as unverified and replace it per project |
 | `<repo>/` (for example `membership/`) | Business documentation of one wrapped project | No (ignored; lives with the person or the project) |
