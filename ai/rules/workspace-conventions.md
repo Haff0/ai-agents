@@ -35,11 +35,7 @@
 
 **Build/test.** Chỉ theo `ai/rules/build-test.md`; mặc định kiểm bằng đọc code. Không chạy `dotnet build`/`dotnet test`/`msbuild` trực tiếp trong `<repos-dir>/<Repo>` hay task worktree (hook `ai/hooks/build-guard-hook.ps1` chặn) — đọc skill `fast-build` trước khi build.
 
-**Quy trình `commit build push pr`.** Khi người dùng yêu cầu chuỗi này (hoặc `commit push pr` / `pr`), dùng script trọn gói của dự án nếu có (`pwsh -NoProfile -File ai-project/tools/Deliver-JiraTask.ps1 -Worktree <path> [-CommitMessage "..."] [-Destination <dest>] [-SkipBuild] [-DryRun]`, chạy `-DryRun` trước rồi chạy thật), sau đó ghi log và chạy `Finish-Task.ps1`. Script tự thực hiện đúng thứ tự:
-1. Kiểm tra commit theo skill `git-conventions` (`git log -1 --format=%B`, tiếng Anh, không attribution).
-2. Đọc `ai/rules/build-test.md` và skill `fast-build` (nếu dự án có): chạy `Start-FastBuild.ps1` rồi build/test trong `<worktrees-dir>/wt-<Repo>/fast-build-<task>`. Nếu là nhánh `hotfix/`/`prelive/`/`release/`, kiểm tra thực tế `TargetFramework` và độ lệch với `local/fast-build` (không suy đoán); khi lệch base thì báo người dùng và dùng `Invoke-HotfixBuild.ps1` (hoặc `-ApproveHotfixBuild`) sau khi được đồng ý.
-3. Push và tạo PR bằng script PR của dự án (`-DryRun` trước rồi chạy thật; đặt đúng nhánh đích; không truyền `-Description`).
-4. Ngay sau khi push thành công, dọn `fast-build-<task>` (và `migration-<task>` nếu có) bằng `Stop-FastBuild.ps1`, gỡ worktree sạch theo `ai/rules/worktree.md`, rồi chạy `Finish-Task.ps1`.
+**Quy trình `commit build push pr`.** Khi người dùng yêu cầu chuỗi này (hoặc `commit push pr` / `pr`), chạy `pwsh -NoProfile -File ai-project/tools/Deliver-JiraTask.ps1 -Worktree <path> [-CommitMessage "..."] [-Destination <dest>] [-SkipBuild] [-DryRun]` (`-DryRun` trước, rồi chạy thật; chi tiết quy tắc ở skill `git-conventions` và `fast-build`), sau đó ghi log và chạy `Finish-Task.ps1`. Script tự kiểm commit (`L-001`/`L-007`), build/test trong `fast-build-<task>` (hoặc dừng đòi duyệt nếu nhánh `hotfix/`/`prelive/`/`release/` lệch base), push + tạo PR (`L-006`), và dọn `fast-build-<task>` + gỡ worktree sạch.
 
 **Database.** Chỉ SELECT, chỉ qua `ai/tools/db/Invoke-DbQuery.ps1`; script lưu ở `paths.sqlScriptsDir`; không đọc file trong thư mục connect.
 

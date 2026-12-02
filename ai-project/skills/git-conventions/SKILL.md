@@ -9,7 +9,7 @@ Applies to all repos (`Membership`, `Ticketing`, `Stock`). Worktree rules live i
 
 ## Scope: front-end (FE) tasks are excluded
 
-If the task is a front-end (FE) task, ignore this whole skill: it does not apply, does not block, and is not related to the task. Do not use its branch, commit, PR title, target branch or `Related:` rules for it, and do not apply the PR link/destination rules below. The task description carries a label, `BE` or `FE`; read it at Intake. `FE` → skip this skill. `BE` → follow it as usual. If the description has no such label or it is unclear, ask the user instead of guessing.
+If the task is a front-end (`FE`) task, ignore this whole skill: do not use its branch, commit, PR title, target branch, `Related:` or PR destination rules. Check the ticket title/description for `FE` or `BE` at Intake; tasks targeting the three BE (.NET) repos (`Membership`, `Ticketing`, `Stock`) default to `BE` unless marked `FE`. Ask only when it is genuinely unclear whether the work belongs to BE or FE.
 
 ## Format
 
@@ -88,20 +88,17 @@ Everywhere this skill says `dev`, read it as the dev branch of the repo in the t
 ## Workflow
 
 - Fix lands on `dev` first, then backport to `prelive`/`hotfix` on a separate branch with `git cherry-pick -x`, keeping the original type and adding the target.
+- **Never create a PR directly into `master` or `master-*`** (`COR-0019`): changes to live always go through a task's `hotfix` or `release` branch, then a single PR from `hotfix`/`release` into `master*`.
 - A `hotfix` that exists only on a release branch must be merged back to `dev`.
+- **Two tasks with identical code changes worked on together** (`COR-0022`): combine into one branch, one commit and one PR instead of splitting duplicate PRs.
 - Branch from the base the user specifies (usually `origin/<dev branch>` of the repo, or the target branch for backport/hotfix) inside `worktree/wt-<Membership|Ticketing|Stock>/<checkout>`. Commit/push only when the user asks.
 
 ## Pull request link and destination
 
-Whenever you push a branch, create a PR, or hand the user a link to open a PR, set the destination yourself; never leave it for the user to mention.
+Whenever you push a branch, create a PR, or hand the user a link to open a PR, set the destination yourself (from "Dev branch per repo" above, unless hotfix/backport/user says otherwise) and clean up `fast-build-<task>`/`migration-<task>` right after push (`Stop-FastBuild.ps1`).
 
-After a task branch of `Membership`, `Ticketing` or `Stock` is pushed, remove that task's `fast-build-<task>` and `migration-<task>` worktrees and branches as the `fast-build` and `add-migration` skills describe ("Clean up when the task branch is pushed").
-
-- The destination is the repo's dev branch from "Dev branch per repo" (`Membership` → `dev`, `Ticketing` → `dev-generic-ticket`, `Stock` → `dev-generic-mobile`), unless the type or the user says otherwise (`hotfix`, backport target).
-- **Default when the user says "commit build push pr", "commit push pr" or "pr":** prefer the end-to-end wrapper `pwsh -NoProfile -File ai-project/tools/Deliver-JiraTask.ps1 -Worktree <path> [-CommitMessage "..."] [-Destination <dest>] [-SkipBuild] [-DryRun]` (runs commit checks, `fast-build` or hotfix TFM check, `scripts/new-bitbucket-pr.ps1` with `-DryRun` first, `Stop-FastBuild.ps1`, and clean worktree removal in one command). For PR-only calls, run `scripts/new-bitbucket-pr.ps1` with `-DryRun` first, then for real; never print credentials. Example: `.\scripts\new-bitbucket-pr.ps1 -RepoPath .\worktree\wt-Membership\<checkout> -DryRun` (see the script header for all parameters). Before saying "no tool is available", look in `scripts/` and in the logs of earlier tasks (this was done wrongly on YS-12532, COR-0029).
-- **Fallback link:** only when the script reports missing credentials or an API error, or when the user pushed without asking for a PR, give a manual link. The link Bitbucket prints after `git push` only has `source=` and does not select a destination, so the form falls back to the repo's main branch (`master`, production). Do not pass that link on as is. Build it with `dest`: `https://bitbucket.org/<workspace>/<repo>/pull-requests/new?source=<branch>&dest=<dest-branch>&t=1`. Take `<workspace>/<repo>` from `git remote get-url origin`.
-- The `dest` parameter is honoured by Bitbucket (confirmed by the user on 2026-10-30 with the `Stock` link). State the destination branch in plain words next to the link and remind the user to check the Destination field before creating the PR.
-- PR title = commit subject. Do not open a browser. Create the PR yourself only when the user asks for it ("pr"); otherwise the user creates it.
+- **Default when the user says "commit build push pr", "commit push pr" or "pr":** prefer `pwsh -NoProfile -File ai-project/tools/Deliver-JiraTask.ps1 -Worktree <path> [-CommitMessage "..."] [-Destination <dest>] [-SkipBuild] [-DryRun]` (runs commit checks, `fast-build` or hotfix TFM check, `scripts/new-bitbucket-pr.ps1` with `-DryRun` first, `Stop-FastBuild.ps1`, and clean worktree removal in one command). For PR-only calls, run `scripts/new-bitbucket-pr.ps1` with `-DryRun` first, then for real; never print credentials or pass `-Description`.
+- **Fallback link:** only when the script reports missing credentials/API error, or after push without a PR request, build `https://bitbucket.org/<workspace>/<repo>/pull-requests/new?source=<branch>&dest=<dest-branch>&t=1` (from `git remote get-url origin`) and state the destination branch in plain words. Never forward Bitbucket's raw push link (missing `dest=`), and never open a browser.
 
 ## Examples
 

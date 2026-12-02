@@ -35,9 +35,10 @@ Log (3-5 lines, do not paste the ticket): requirement in one sentence, expected 
 - The log directory (and any research/evidence files) lives under `<docs-dir>/`, so it is always written on `main` and committed and pushed to `origin/main` per `ai/rules/worktree.md`, even though the task's code changes live in a repo worktree. Never keep the log only in a code worktree or leave it unpushed.
 - Do not change Jira (transition, comment) unless the user explicitly asks. If you do, log it with the result.
 - Do not record PII from Jira comments or DB data in the log; mask or drop it.
+- For client/environment bugs (live or pre-live): `git fetch` and inspect the deployed branch for that environment (for example `origin/master-<client>`) at Step 2 and record its SHA; never ask to query a live DB (workspace has no live DB access).
 - Step 5 (Verification): prefer reproducing the failure as described in the ticket (red) then green.
 - Step 6 (Handover): one entry; state what is unverified (UAT, DB...) and the owner of the next action.
 
-## End of turn
+## End of milestone
 
-Follow "End of every working turn" in `task-workflow` (`Finish-Task.ps1 -Source jira -Id <KEY> -Repo <repo> ...`). The `Log:` link is `<jira-tasks-dir>/jt-<repo>/<key>/log.md`.
+Follow "End of a working milestone" in `task-workflow` (`Finish-Task.ps1 -Source jira -Id <KEY> -Repo <repo> ...`). The `Log:` link is `<jira-tasks-dir>/jt-<repo>/<key>/log.md`.

@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
   Updates the "Trạng thái hiện tại" block at the top of a task log and the task's row in the tracking README.
 .DESCRIPTION
@@ -59,7 +59,10 @@ if (Test-Path -LiteralPath $loc.ReadmeFile) {
     $readme = Read-TextFile $loc.ReadmeFile
     $rnl = Get-Newline $readme
     $rl = $readme -split "\r?\n"
-    $pat = "^\|\s*$([regex]::Escape($loc.Id))\s*\|"
+    $pat = "(?i)^\|\s*$([regex]::Escape($loc.Id))(?:\s*\||[\s(])"
+    # Keep README status cells concise (full details live in log.md).
+    $readmeStatus = ($status1 -replace '\|', '/')
+    if ($readmeStatus.Length -gt 120) { $readmeStatus = $readmeStatus.Substring(0, 117).TrimEnd() + '...' }
     # Only the status cell changes; its column comes from the table header (third column when unnamed).
     $statusAt = 3
     $table = Get-TrackingTable -Lines $rl
@@ -72,7 +75,7 @@ if (Test-Path -LiteralPath $loc.ReadmeFile) {
         if ($rl[$i] -match $pat) {
             $cells = Split-TableRow $rl[$i]
             if ($cells.Count -gt $statusAt) {
-                $cells[$statusAt] = ' ' + ($status1 -replace '\|', '/') + ' '
+                $cells[$statusAt] = " $readmeStatus "
                 $rl[$i] = ($cells -join '|') + '|'
                 $rowUpdated = $true
             }

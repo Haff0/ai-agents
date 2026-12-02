@@ -20,12 +20,13 @@ Goal: someone else (or a later session) reading `log.md` knows what was decided,
 
 ## Task size
 
-Pick the size at intake and write it in the first entry. Move to full as soon as a task outgrows small.
+Pick the size at intake (for `Small`/`Full`, write it in the first entry). Move up a level as soon as a task outgrows its size.
 
 | Size | When | Log entries |
 |---|---|---|
+| Quick | One-turn lookup, quick question, or brief read-only check with no code changes or follow-up actions | Optional: reply directly without creating a worktree or log; create a log only if follow-up work or persistent notes are needed. |
 | Small | Read-only analysis or review, or a fix in a few files with a clear cause and no migration, backport or high risk | Two: `Step 1-3` (before any change) and `Step 4-6` (handover). Skip the second part that did not happen. |
-| Full | Everything else, and every plan phase | One per step, written before moving on; adjacent short steps may share one |
+| Full | Everything else, and every plan phase | One per step, written before moving on; adjacent short steps may share one. |
 
 ## Steps
 
@@ -35,7 +36,7 @@ Pick the size at intake and write it in the first entry. Move to full as soon as
 | 2 | Research code | Confirm repo and path, find the entry point, trace the flow. | Repo and branch, key `path:line`, root cause or hypothesis and confidence. |
 | 3 | Proposal | Decide the approach before changing code; ask the user if the requirement is ambiguous or the risk is high. | Chosen option, rejected options and why, impact, open questions. |
 | 4 | Code change | Stay in the agreed scope; preserve unrelated changes. | Each changed file with its purpose; deviations from the proposal. |
-| 5 | Verification | Re-run the case. Whether a build or test may run is decided only by `ai/rules/build-test.md`; otherwise verify by reading. When the project has a `fast-build` skill (`ai-project/skills/fast-build/SKILL.md`), run builds and tests in the `fast-build-<task>` worktree it describes. When the task needs an EF migration and the project has an `add-migration` skill (`ai-project/skills/add-migration/SKILL.md`), add it as that skill describes. Prefer red then green. | Commands, real results, evidence paths, or why it was not run. |
+| 5 | Verification | Re-run the case per `ai/rules/build-test.md` (and project skills `fast-build` / `add-migration` when present). Prefer red then green; otherwise verify by reading. | Commands, real results, evidence paths, or why it was not run. |
 | 6 | Handover | Self-review the diff. For a non-trivial change offer once an independent review by `change-reviewer` (read-only, only if the user says yes; `ai/rules/agent-usage.md`) and treat findings as unverified. | Changed files, risks, unverified items, next action and owner. |
 
 A skipped step is one line, `Step N - not performed: <reason>`, or is merged into the neighbouring entry. Revisiting a step adds a new entry. The source skill may add content to specific steps.
@@ -51,12 +52,14 @@ A skipped step is one line, `Step N - not performed: <reason>`, or is merged int
 - Publishing `<docs-dir>/` files to `main` is already authorized ([`worktree.md`](../../rules/worktree.md), "Docs của task"). Other Git changes need the user's authorization. Source-system changes (Jira transition or comment, plan status) follow the source skill.
 - When the user points out an agent mistake, also record it as `AGENTS.md` requires.
 
-## End of every working turn
+## End of a working milestone
 
-1. Write the pending log entry, then run one command; it updates the status block and README row, checks links, commits and pushes:
+Run `Finish-Task.ps1` at meaningful milestones (after Intake/Proposal, after code change/verification, after push/PR, or at handover). Short Q&A turns with no new findings or code changes do not need a docs commit/push.
+
+1. Write the pending log entry, then run one command; it updates the status block and README row (keeping Status concise, <= 120 chars), checks links, commits and pushes:
 
    ```
-   pwsh -NoProfile -File ai/tools/Finish-Task.ps1 -Source jira|plan -Id <id> [-Repo <repo>] -Status <status> -Step <step> -Next <next> -Owner <owner> -Message "docs(<source>): <id> <what>" [-Paths <other docs files>]
+   pwsh -NoProfile -File ai/tools/Finish-Task.ps1 -Source jira|plan -Id <id> [-Repo <repo>] -Status "<concise status>" -Step <step> -Next <next> -Owner <owner> -Message "docs(<source>): <id> <what>" [-Paths <other docs files>]
    ```
 
    Fix what it reports and run it again. If the push failed, say so instead of reporting the docs as saved. `root-git-pusher` is then needed only for root-repo files outside what was published.

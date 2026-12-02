@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
   Creates the log directory and log.md for a plan or Jira task and adds its row to the tracking README.
 .DESCRIPTION
@@ -21,7 +21,8 @@ param(
 $Root = Get-RepoRoot $Root
 $cfg = Get-ProjectConfig $Root
 $loc = Get-TaskLocation -Cfg $cfg -Root $Root -Source $Source -Id $Id -Repo $Repo
-if (-not $Title) { $Title = $loc.Id }
+$displayId = if ($Source -eq 'jira') { $loc.Id.ToUpperInvariant() } else { $loc.Id }
+if (-not $Title) { $Title = $displayId }
 
 if (Test-Path -LiteralPath $loc.LogFile) {
     [pscustomobject]@{ created = $false; reason = 'log.md already exists, append to it'; log = $loc.LogFile } | ConvertTo-Json -Compress
@@ -35,7 +36,7 @@ if ($Source -eq 'plan') {
     $sourceLink = "[$($loc.Id)]($rel)"
 } else {
     $sourceText = 'Jira'
-    $sourceLink = $loc.Id
+    $sourceLink = $displayId
 }
 
 $tpl = Read-TextFile (Join-Path $PSScriptRoot 'templates/task-log.md')
@@ -50,13 +51,13 @@ $statusCell = 'mới tạo log, chưa làm gì'
 if (Test-Path -LiteralPath $loc.ReadmeFile) {
     $readme = Read-TextFile $loc.ReadmeFile
     $nl = Get-Newline $readme
-    if ($readme -notmatch "(?m)^\|\s*$([regex]::Escape($loc.Id))\s*\|") {
+    if ($readme -notmatch "(?im)^\|\s*$([regex]::Escape($displayId))(?:\s*\||[\s(])") {
         $lines = [System.Collections.Generic.List[string]]($readme -split "\r?\n")
         $table = Get-TrackingTable -Lines $lines.ToArray()
         if (-not $table) { throw "No table separator in $($loc.ReadmeFile)" }
         # Header item 0 is the empty text before the first pipe; column 1 is the task id.
         $cells = for ($c = 1; $c -lt $table.Header.Count; $c++) {
-            if ($c -eq 1) { $loc.Id; continue }
+            if ($c -eq 1) { $displayId; continue }
             switch -Regex ($table.Header[$c]) {
                 '^(Tiêu đề|Title)$' { $Title -replace '\|', '/' }
                 '^(Trạng thái|Status)$' { $statusCell }
@@ -68,9 +69,9 @@ if (Test-Path -LiteralPath $loc.ReadmeFile) {
         Write-TextFile -Path $loc.ReadmeFile -Text ($lines -join $nl)
     }
 } else {
-    $row = "| $($loc.Id) | $logCell | $statusCell |"
+    $row = "| $displayId | $logCell | $statusCell |"
     $header = @('# Tasks', '', '| Task | Log | Trạng thái |', '|------|-----|-----------|', $row, '') -join "`n"
     Write-TextFile -Path $loc.ReadmeFile -Text $header
 }
 
-[pscustomobject]@{ created = $true; log = $loc.LogFile; readme = $loc.ReadmeFile; id = $loc.Id } | ConvertTo-Json -Compress
+[pscustomobject]@{ created = $true; log = $loc.LogFile; readme = $loc.ReadmeFile; id = $displayId } | ConvertTo-Json -Compress
