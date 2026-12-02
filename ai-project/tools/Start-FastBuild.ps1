@@ -8,13 +8,16 @@
   3. Creates `worktree/wt-<Repo>/fast-build-<Task>` on branch `fast-build-<Task>` (local only, push blocked) when it is
      missing, and copies the base `bin/obj` into it (Copy-BuildCache.ps1). An existing worktree is reused.
   4. Merges `local/fast-build` and then -TaskBranch into it.
-  It never builds, never pushes and never touches a database. It stops with an error when a worktree has uncommitted
-  changes, and with exit code 2 when a merge into the task worktree conflicts (the merge is left in progress so the
-  conflict can be resolved there). Prints one JSON object.
+  5. Unless -NoSyncWorkingTree is set, overlays any uncommitted changes from -TaskWorktree (or the worktree currently
+     checked out on -TaskBranch) into the fast-build worktree, backing up the original files in gitdir so subsequent
+     Start-FastBuild.ps1 or Stop-FastBuild.ps1 calls restore them cleanly without needing a commit or `git apply`.
+  It never builds, never pushes and never touches a database. It stops with an error when a worktree has unrelated
+  uncommitted changes, and with exit code 2 when a merge into the task worktree conflicts (the merge is left in
+  progress so the conflict can be resolved there). Prints one JSON object.
   -BaseOnly stops after step 2 (what `add-migration` needs). -SkipBaseUpdate skips step 2 (offline, or tests).
 .EXAMPLE
-  pwsh ai-project/tools/Start-FastBuild.ps1 -Repo Ticketing -Task plan-079 -TaskBranch feature/bitbucket-deploy-pipeline-improvement
-  pwsh ai-project/tools/Start-FastBuild.ps1 -Repo Stock -BaseOnly
+  pwsh -NoProfile -File ai-project/tools/Start-FastBuild.ps1 -Repo Ticketing -Task plan-079 -TaskBranch feature/bitbucket-deploy-pipeline-improvement
+  pwsh -NoProfile -File ai-project/tools/Start-FastBuild.ps1 -Repo Stock -BaseOnly
 #>
 param(
     [Parameter(Mandatory)][string]$Repo,
@@ -24,7 +27,8 @@ param(
     [string]$Root,
     [switch]$BaseOnly,
     [switch]$SkipBaseUpdate,
-    [switch]$AllowDivergedBranch
+    [switch]$AllowDivergedBranch,
+    [switch]$NoSyncWorkingTree
 )
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'lib/FastBuild.ps1')
@@ -81,7 +85,9 @@ if ($BaseOnly) { $result | ConvertTo-Json; return }
 $name = "fast-build-$Task"
 $taskPath = Get-BranchWorktree -GitRoot $gitRoot -Branch $name
 $created = $false
+$overlayRestored = 0
 if ($taskPath) {
+    $overlayRestored = Restore-WorkingTreeOverlay -FastBuildPath $taskPath
     $dirty = Get-DirtyLines $taskPath
     if ($dirty.Count -gt 0) { throw "Task worktree has uncommitted changes (build leftovers? discard them there, never in the task worktree): $($dirty -join '; ')" }
 }
@@ -116,14 +122,25 @@ if ($st -ne 'conflict' -and $TaskBranch) {
     if (-not (Test-Branch -GitRoot $gitRoot -Name $TaskBranch)) { throw "Task branch '$TaskBranch' does not exist locally in $Repo." }
     $st = Merge-Into $TaskBranch; $merged += "${TaskBranch}: $st"
 }
-if ($TaskWorktree -and (Test-Path -LiteralPath $TaskWorktree)) {
-    $d = Get-DirtyLines $TaskWorktree
-    if ($d.Count -gt 0) { $warnings += "Task worktree has $($d.Count) uncommitted file(s); they are not in the build. Commit them on the task branch (ask the user first) or apply the diff." }
+$syncedFiles = @()
+$sourceWt = $TaskWorktree
+if (-not $sourceWt -and $TaskBranch) {
+    $foundWt = Get-BranchWorktree -GitRoot $gitRoot -Branch $TaskBranch
+    if ($foundWt -and ($foundWt -ne $taskPath) -and ($foundWt -ne $basePath)) { $sourceWt = $foundWt }
+}
+if ($conflicts.Count -eq 0 -and $sourceWt -and (Test-Path -LiteralPath $sourceWt)) {
+    if ($NoSyncWorkingTree) {
+        $d = Get-DirtyLines $sourceWt
+        if ($d.Count -gt 0) { $warnings += "Task worktree has $($d.Count) uncommitted file(s); skipped syncing (-NoSyncWorkingTree)." }
+    } else {
+        $syncedFiles = @(Sync-WorkingTreeOverlay -SourceWorktree $sourceWt -FastBuildPath $taskPath)
+    }
 }
 
 $result.ok = ($conflicts.Count -eq 0)
 $result.task = $Task; $result.path = $taskPath; $result.branch = $name; $result.createdWorktree = $created
+$result.overlayRestored = $overlayRestored; $result.syncedFiles = $syncedFiles
 $result.cache = $cache; $result.merged = $merged; $result.conflicts = $conflicts; $result.warnings = $warnings
-$result.next = if ($result.ok) { "Run only the build or test the user allowed, inside $taskPath" } else { "Resolve the conflicts in $taskPath (keep both sides' intent), commit the merge, then build." }
+$result.next = if ($result.ok) { "Run dotnet build/test in $taskPath (pre-authorized by ai/rules/build-test.md)." } else { "Resolve the conflicts in $taskPath (keep both sides' intent), commit the merge, then build." }
 $result | ConvertTo-Json -Depth 4
 if (-not $result.ok) { exit 2 }

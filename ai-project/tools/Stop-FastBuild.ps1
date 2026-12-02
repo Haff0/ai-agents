@@ -40,6 +40,10 @@ foreach ($name in "fast-build-$Task", "migration-$Task") {
     if (-not $hasBranch -and -not $hasPath) { $report += "${name}: nothing to remove"; continue }
     if ($hasPath -and $name -like 'migration-*') { $blockers += "$name worktree still exists at $path (finish add-migration step 10 first)"; continue }
     if ($hasPath) {
+        if ($name -like 'fast-build-*') {
+            $restored = Restore-WorkingTreeOverlay -FastBuildPath $path
+            if ($restored -gt 0) { $report += "${name}: restored $restored synced working-tree file(s)" }
+        }
         $d = Get-DirtyLines $path
         if ($d.Count -gt 0) { $blockers += "$name worktree is not clean (discard build-only leftovers there, never in the task worktree): $($d -join '; ')" }
     }

@@ -53,10 +53,10 @@ A skipped step is one line, `Step N - not performed: <reason>`, or is merged int
 
 ## End of every working turn
 
-1. Write the pending log entry, then run one command; it updates the status block and README row, checks links, commits, pushes and records the result in the log:
+1. Write the pending log entry, then run one command; it updates the status block and README row, checks links, commits and pushes:
 
    ```
-   pwsh ai/tools/Finish-Task.ps1 -Source jira|plan -Id <id> [-Repo <repo>] -Status <status> -Step <step> -Next <next> -Owner <owner> -Message "docs(<source>): <id> <what>" [-Paths <other docs files>]
+   pwsh -NoProfile -File ai/tools/Finish-Task.ps1 -Source jira|plan -Id <id> [-Repo <repo>] -Status <status> -Step <step> -Next <next> -Owner <owner> -Message "docs(<source>): <id> <what>" [-Paths <other docs files>]
    ```
 
    Fix what it reports and run it again. If the push failed, say so instead of reporting the docs as saved. `root-git-pusher` is then needed only for root-repo files outside what was published.

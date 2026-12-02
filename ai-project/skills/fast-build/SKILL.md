@@ -37,19 +37,20 @@ Rules for both layers:
 One command does all of it:
 
 ```
-pwsh ai-project/tools/Start-FastBuild.ps1 -Repo <Repo> -Task <task> -TaskBranch <task-branch> [-TaskWorktree <path>]
+pwsh -NoProfile -File ai-project/tools/Start-FastBuild.ps1 -Repo <Repo> -Task <task> -TaskBranch <task-branch> [-TaskWorktree <path>] [-NoSyncWorkingTree]
 ```
 
-It finds the workspace root itself (also from a root-repo worktree; pass `-Root` only when run from somewhere else), never builds, never pushes, and prints one JSON object (`path` is the worktree to build in, `cache` the cache status, `merged`, `conflicts`, `warnings`, `next`). In order it:
+It finds the workspace root itself (also from a root-repo worktree; pass `-Root` only when run from somewhere else), never builds, never pushes, and prints one JSON object (`path` is the worktree to build in, `cache` the cache status, `merged`, `syncedFiles`, `conflicts`, `warnings`, `next`). In order it:
 
 1. Recreates the base worktree `worktree\wt-<Repo>\fast-build` from `local/fast-build` if the folder is gone, registering it with `Sync-VsCodeIgnoredRepos.ps1` first (the weekly worktree cleanup removes clean worktrees but keeps the branches). It does not rebuild the baseline while the branch exists.
 2. Updates the base: `fetch origin`, merge `origin/<devBranch>`. A conflict aborts that merge and stops. `-SkipBaseUpdate` skips this step (offline).
-3. Creates or reuses the task worktree for branch `fast-build-<task>` (a new folder is first registered with `Sync-VsCodeIgnoredRepos.ps1`, see "Rules for both layers"; the branch keeps the case of the task, `fast-build-YT-2559`; a new folder is the lower-case slug, `fast-build-yt-2559`; an existing worktree of that branch is found by branch, not by folder name), blocks pushing it, and copies the build cache into a new one.
-4. Merges `local/fast-build`, then `-TaskBranch` (branches are shared by all worktrees of the repo, no push needed). The task changes must be committed on the task branch. With `-TaskWorktree` the script warns when that worktree has uncommitted files; then ask the user before committing, or for a build-only run apply the diff by hand (below).
+3. Creates or reuses the task worktree for branch `fast-build-<task>` (if reused, any previously overlaid working-tree files are restored first; a new folder is registered with `Sync-VsCodeIgnoredRepos.ps1`, see "Rules for both layers"; the branch keeps the case of the task, `fast-build-YT-2559`; a new folder is the lower-case slug, `fast-build-yt-2559`; an existing worktree of that branch is found by branch, not by folder name), blocks pushing it, and copies the build cache into a new one.
+4. Merges `local/fast-build`, then `-TaskBranch` (branches are shared by all worktrees of the repo, no push needed).
+5. Unless `-NoSyncWorkingTree` is passed, automatically overlays any uncommitted changes (modified, added, renamed, deleted) from `-TaskWorktree` (or the worktree checked out on `-TaskBranch`) into `fast-build-<task>`, saving backups in its gitdir. You do **not** need a local commit on the task branch or `git apply` just to run fast-build verification; the next `Start-FastBuild.ps1` or `Stop-FastBuild.ps1` restores those overlaid files cleanly before checking status.
 
-It stops with an error when the base or the task worktree has uncommitted changes (leave changes you did not make alone) and with exit code 2 when a merge into the task worktree conflicts: the merge stays in progress, resolve it there keeping both sides' intent, commit it, then build.
+It stops with an error when the base or the fast-build worktree has unrelated uncommitted changes (leave changes you did not make alone) and with exit code 2 when a merge into the task worktree conflicts: the merge stays in progress, resolve it there keeping both sides' intent, commit it, then build.
 
-By hand (only if the script cannot be used): the same steps with `git -C <path> ...` (register the folder with `Sync-VsCodeIgnoredRepos.ps1 -Add` first, then `worktree add --no-track -b fast-build-<task> <path> local/fast-build`, `config branch.fast-build-<task>.pushRemote no-push-local-branch`, `Copy-BuildCache.ps1`, `merge --no-edit local/fast-build`, `merge --no-edit <task-branch>`). For a build-only run of uncommitted work: `git -C <task-worktree> diff HEAD | git -C <fast-build-task> apply`, and discard it in the fast-build worktree afterwards (`git restore .` and `git clean -fd` there, never in the task worktree). To keep a stranger's uncommitted file out of a merge, stash only that path with `git stash push -m "<unique-tag>" -- <path>`, merge, then `git stash apply <sha>` and drop that entry.
+By hand (only if the script cannot be used): the same steps with `git -C <path> ...` (register the folder with `Sync-VsCodeIgnoredRepos.ps1 -Add` first, then `worktree add --no-track -b fast-build-<task> <path> local/fast-build`, `config branch.fast-build-<task>.pushRemote no-push-local-branch`, `Copy-BuildCache.ps1`, `merge --no-edit local/fast-build`, `merge --no-edit <task-branch>`). To keep a stranger's uncommitted file out of a merge, stash only that path with `git stash push -m "<unique-tag>" -- <path>`, merge, then `git stash apply <sha>` and drop that entry.
 
 Run the script from the main workspace checkout (`<ws>\ai-project\tools\...`, absolute path), not from a root-repo worktree: the git gateway takes the workspace root from the location of its own copy, so from a worktree it does not recognise the repos under `src/` and denies `git config branch.<name>.pushRemote`.
 
@@ -97,10 +98,10 @@ A new worktree has no `bin/` or `obj/`, so its first build restores and compiles
 Whenever the task branch of one of these repos is pushed (only when the user allowed the push; never push without permission), remove that task's fast-build worktree and branch in the same turn, right after the push succeeds. Pushing is the signal; do not try to detect it later. Do the same for the task's `migration-<task>` branch (see `add-migration`).
 
 ```
-pwsh ai-project/tools/Stop-FastBuild.ps1 -Repo <Repo> -Task <task> -TaskBranch <task-branch>
+pwsh -NoProfile -File ai-project/tools/Stop-FastBuild.ps1 -Repo <Repo> -Task <task> -TaskBranch <task-branch>
 ```
 
-It handles `fast-build-<task>` and the task's `migration-<task>` (skill `add-migration`) together. It checks everything first and removes nothing if a check fails:
+It handles `fast-build-<task>` and the task's `migration-<task>` (skill `add-migration`) together. It restores any working-tree overlay created by `Start-FastBuild.ps1`, checks everything first, and removes nothing if a check fails:
 
 - the worktree is clean (discard build-only leftovers there, never in the task worktree);
 - no commit exists only on that branch. The check is `git cherry <task-branch> <branch> local/fast-build`: the third argument is required, without it every baseline commit of `local/fast-build` shows up as `+`. A `+` line is a commit that is not on the task branch: tell the user before removing it;

@@ -59,12 +59,18 @@ Người dùng đã cho phép thường trực việc sửa, commit và push m�
 
 ## Xong task
 
-1. Merge nhánh về base branch (nhánh dev của đúng repo, xem mục "Tạo worktree"):
-   - `git -C <git-root> checkout <base>`
-   - `git -C <git-root> merge <branch>` (dùng `--ff-only` khi fast-forward được)
-2. Push nếu người dùng cho phép. Ngay sau khi push thành công, nếu dự án có skill `fast-build` (`ai-project/skills/fast-build/SKILL.md`) và `add-migration` (`ai-project/skills/add-migration/SKILL.md`) thì gỡ luôn worktree và nhánh `fast-build-<task>`, `migration-<task>` của task đó theo mục "Clean up when the task branch is pushed" của hai skill.
-3. Dọn worktree: `git -C <git-root> worktree remove <path>` — không `--force`, không xoá branch thủ công, không chạy `git worktree prune` khi chưa kiểm tra.
-4. Xoá nhánh local đã merge: `git -C <git-root> branch -d <branch>`.
+### Trường hợp mặc định (Jira task / repo có nhánh dev bảo vệ, đi qua PR)
+
+Không merge local vào nhánh bảo vệ (`dev`, `dev-*`, `master*`, `hotfix`, `release*`).
+
+1. Khi người dùng cho phép: push nhánh task và tạo PR theo skill `git-conventions` (mặc định bằng script PR của dự án).
+2. Ngay sau khi push thành công, nếu dự án có skill `fast-build` (`ai-project/skills/fast-build/SKILL.md`) và `add-migration` (`ai-project/skills/add-migration/SKILL.md`) thì gỡ luôn worktree và nhánh `fast-build-<task>`, `migration-<task>` bằng `Stop-FastBuild.ps1`.
+3. Gỡ worktree sạch của task: `git -C <git-root> worktree remove <path>` (không `--force` trừ trường hợp ở mục bên dưới; giữ nguyên branch local/remote để xử lý review comment nếu cần).
+
+### Trường hợp merge local (chỉ khi nhánh đích không bị bảo vệ và người dùng yêu cầu merge local)
+
+1. `git -C <git-root> checkout <base>` rồi `git -C <git-root> merge <branch>` (dùng `--ff-only` khi fast-forward được).
+2. Dọn `fast-build-<task>` / `migration-<task>` nếu có, gỡ worktree `git -C <git-root> worktree remove <path>`, rồi xoá nhánh local đã merge `git -C <git-root> branch -d <branch>`.
 
 ## Gỡ worktree sạch (kể cả khi chưa tạo PR hay chưa Done)
 

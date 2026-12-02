@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
   Stages, regroups plans, commits and pushes documentation files to origin/main in one call.
 .DESCRIPTION
@@ -9,11 +9,11 @@
     3. for plans among them, runs plan-groups.py --only <ids> --apply (refuses if it would touch files outside
        the docs dir or files with someone else's uncommitted changes; the script rolls back on failure);
     4. commits only the task's paths (never `git add -A`), fetches, rebases if origin is ahead, refuses to push if
-       unpushed commits contain files outside the docs dir, pushes (never --force);
-    5. with -LogFile, appends the commit hash and push result to the task log and pushes that as a second commit.
+       unpushed commits contain files outside the docs dir, pushes (never --force).
+  -LogFile is kept for backward compatibility (no second "record publish result" commit is created).
   Prints one JSON object. Exit 1 with {"ok":false,"error":...} when it stops; nothing is pushed in that case.
 .EXAMPLE
-  pwsh ai/tools/Publish-Docs.ps1 -Paths <plan-folder>,<task-log-folder> -Message "docs(NNN): phase 1" -LogFile <task-log-folder>/log.md
+  pwsh -NoProfile -File ai/tools/Publish-Docs.ps1 -Paths <plan-folder>,<task-log-folder> -Message "docs(NNN): phase 1"
 #>
 param(
     [Parameter(Mandatory)][string[]]$Paths,
@@ -150,34 +150,8 @@ try {
         if (-not $push.ok) { $push.detail = $p.Lines -join ' | ' }
     }
 
-    # 5. record in the task log, second commit
-    $logRecorded = $false
-    if ($logRel) {
-        $logFull = Join-Path $Root $logRel
-        if (-not (Test-Path -LiteralPath $logFull)) { Stop-Publish "-LogFile not found: $logRel" }
-        $t = Read-TextFile $logFull
-        $nl = Get-Newline $t
-        $pgLine = if (-not $pg.ran) { 'không áp dụng (không có plan trong thay đổi)' }
-                  elseif ($pg.moved.Count -eq 0) { "đúng nhóm (plan: $($pg.plans -join ', '))" }
-                  else { "đã chuyển $($pg.moved.Count) file: $($pg.moved[0..([Math]::Min(2, $pg.moved.Count - 1))] -join '; ')$(if ($pg.moved.Count -gt 3) { '; ...' })" }
-        $pushLine = if (-not $push.attempted) { 'chưa push (-NoPush)' } elseif ($push.ok) { "thành công ($($push.detail))" } else { "THẤT BẠI: $($push.detail)" }
-        $entry = @("", "### $(Get-LondonStamp) — publish (Publish-Docs.ps1)",
-            "- Commit ``$hash`` trên ``main``: $Message$(if (-not $committed) { ' (không có thay đổi mới để commit)' }).",
-            "- plan-groups: $pgLine.", "- Push origin main: $pushLine.") -join $nl
-        Write-TextFile -Path $logFull -Text ($t.TrimEnd() + $nl + $entry + $nl)
-        $c2 = & $g @('commit', '-m', "docs: record publish result in task log", '--', $logRel) -AllowFail
-        if ($c2.Code -eq 0) {
-            $logRecorded = $true
-            if ($push.attempted -and $push.ok) {
-                $p2 = & $g @('push', 'origin', 'main') -AllowFail
-                if ($p2.Code -ne 0) { $push.ok = $false; $push.detail = "log commit not pushed: $($p2.Lines -join ' | ')" }
-            }
-        }
-        $hash = (& $g @('rev-parse', '--short', 'HEAD')).Lines -join ''
-    }
-
     [pscustomobject]@{
-        ok = $true; committed = $committed; head = $hash; planGroups = $pg; push = $push; logRecorded = $logRecorded
+        ok = $true; committed = $committed; head = $hash; planGroups = $pg; push = $push; logRecorded = $false
     } | ConvertTo-Json -Depth 5 -Compress
     if ($push.attempted -and -not $push.ok) { exit 1 }
 } catch {
