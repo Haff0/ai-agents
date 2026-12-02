@@ -21,10 +21,10 @@ description: Use when the user gives a Jira key/link (such as ABC-123) or asks t
 
 Fetch the issue with `twg` or Atlassian MCP (`getJiraIssue`; use JQL/changelog if `parent`/`issuelinks` are missing). Do not run legacy Jira REST scripts with hardcoded tokens (`COR-0027`). Read Description, Comments, Attachments and linked issues.
 
-Then create the log (and, for code changes, the worktree) in one call; run it in the background when `-Branch` is given. Omit `-Branch` for read-only tasks; the branch name follows the project's git conventions.
+Then create the log (and, for code changes, the worktree) in one call; run it in the background when creating a worktree. Omit `-Branch`/`-Type` for read-only tasks. You can pass `-Type` + `-BranchDescription` (plus optional `-ParentType`, `-ParentKey`, `-Target`, `-Related`) to let the project's `New-GitNames.ps1` build the branch and commit names automatically, or pass `-Branch` explicitly.
 
 ```
-pwsh -NoProfile -File ai/tools/Start-JiraTask.ps1 -Key <KEY> -Repo <repo> -Title <title> -Request <one sentence> [-Branch <branch>]
+pwsh -NoProfile -File ai/tools/Start-JiraTask.ps1 -Key <KEY> -Repo <repo> -Title <title> -Request <one sentence> [-Type <type> -BranchDescription "<short english desc>" | -Branch <branch>]
 ```
 
 Log (3-5 lines, do not paste the ticket): requirement in one sentence, expected vs actual, environment (UAT/Live), assignee, contradictions/missing information.
