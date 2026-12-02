@@ -32,6 +32,31 @@ function Invoke-Git {
     return [pscustomobject]@{ Code = $code; Lines = @($out | ForEach-Object { "$_" }) }
 }
 
+function Invoke-GitFetchCached {
+    # Skips `git fetch origin` when FETCH_HEAD was updated within -TtlSeconds (default 300s), unless -Force is set.
+    param(
+        [Parameter(Mandatory)][string]$Root,
+        [int]$TtlSeconds = 300,
+        [switch]$Force,
+        [switch]$AllowFail
+    )
+    if (-not $Force -and $TtlSeconds -gt 0) {
+        $common = Invoke-Git -Root $Root -GitArgs @('rev-parse', '--path-format=absolute', '--git-common-dir') -AllowFail
+        if ($common.Code -eq 0) {
+            $commonDir = ($common.Lines -join '').Trim().Replace('/', [IO.Path]::DirectorySeparatorChar)
+            $fetchHead = Join-Path $commonDir 'FETCH_HEAD'
+            if (Test-Path -LiteralPath $fetchHead -PathType Leaf) {
+                $age = ([DateTime]::UtcNow - (Get-Item -LiteralPath $fetchHead).LastWriteTimeUtc).TotalSeconds
+                if ($age -ge 0 -and $age -lt $TtlSeconds) {
+                    return [pscustomobject]@{ Code = 0; Skipped = $true; AgeSeconds = [int][Math]::Floor($age); Lines = @() }
+                }
+            }
+        }
+    }
+    $res = Invoke-Git -Root $Root -GitArgs @('fetch', 'origin') -AllowFail:$AllowFail
+    return [pscustomobject]@{ Code = $res.Code; Skipped = $false; AgeSeconds = 0; Lines = $res.Lines }
+}
+
 function Get-RepoSettings {
     # Per-repo settings (for example devBranch) from the file named by project.json "reposFile"; $null when none.
     param([Parameter(Mandatory)]$Cfg, [Parameter(Mandatory)][string]$Root, [Parameter(Mandatory)][string]$Repo)

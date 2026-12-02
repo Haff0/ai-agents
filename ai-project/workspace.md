@@ -17,7 +17,7 @@ Ticketing and Stock share one remote, so they are told apart only by folder. Dev
 
 ## Jira
 
-- Task logs are `documentation/jira-tasks/jt-<repo>/<key>/log.md` (`jt-Membership`, `jt-Ticketing`, `jt-Stock`).
+- Task logs are `documentation/jira-tasks/jt-<repo>/<key>/log.md` (`jt-Membership`, `jt-Ticketing`, `jt-Stock`, `jt-Partner`).
 - Read Jira through the Atlassian connector; do not use `Script/get_jira_details.ps1`.
 - Branch, commit and PR conventions: skill `git-conventions` (`ai-project/skills/git-conventions/SKILL.md`).
 

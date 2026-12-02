@@ -1,5 +1,5 @@
 {
-  "description": "Per-repo settings for the projects checked out under reposDir (see ai/project.json). One entry per name in ai/project.json 'repos'. 'devBranch' is read by ai/tools/New-TaskWorktree.ps1, Remove-TaskWorktree.ps1, ai-project/tools/New-GitNames.ps1 and ai-project/routines/cleanup-worktree-weekday/run.ps1; 'remote' and 'codeRoot' are facts for people and agents (formerly the table in workspace.md). Add an entry here when you add a project.",
+  "description": "Per-repo settings for the projects checked out under reposDir (see ai/project.json). One entry per name in ai/project.json 'repos'. 'devBranch' and optional 'sparseExcludePatterns' are read by ai/tools/New-TaskWorktree.ps1, Remove-TaskWorktree.ps1, ai-project/tools/New-GitNames.ps1 and ai-project/routines/cleanup-worktree-weekday/run.ps1; 'remote' and 'codeRoot' are facts for people and agents. Add an entry here when you add a project.",
   "Membership": {
     "devBranch": "dev",
     "codeRoot": "src/Membership/BoApi",
@@ -8,11 +8,20 @@
   "Ticketing": {
     "devBranch": "dev-generic-ticket",
     "codeRoot": "src/Ticketing/BoApi",
+    "sparseExcludePatterns": ["!/BoApi/Entities/Migrations/"],
     "remote": { "provider": "bitbucket", "repo": "ecr-your-stock", "sharedWith": ["Stock"] }
   },
   "Stock": {
     "devBranch": "dev-generic-mobile",
     "codeRoot": "src/Stock/BoApi",
+    "sparseExcludePatterns": ["!/BoApi/Entities/Migrations/"],
     "remote": { "provider": "bitbucket", "repo": "ecr-your-stock", "sharedWith": ["Ticketing"] }
+  },
+  "Partner": {
+    "devBranch": "develop",
+    "codeRoot": "src/Partner",
+    "buildProject": "ECR.Partner.Api/ECR.Partner.Api.csproj",
+    "fastBuild": false,
+    "remote": { "provider": "bitbucket", "repo": "ecr-partner-api" }
   }
 }

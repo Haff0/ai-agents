@@ -1,15 +1,50 @@
-# Regenerates the redirect skills (.claude/.agents/.github/.opencode) from the canonical skills:
+# Synchronizes per-CLI skill copies (.claude/.agents/.github/.opencode) directly from the canonical skills:
 #   ai/skills/*/SKILL.md           shared skills, usable in any project
 #   <projectSkillsDir>/*/SKILL.md  skills of this project only (projectSkillsDir in ai/project.json, optional)
-# Each redirect keeps the canonical frontmatter (so tool discovery sees the same description) and links back.
-# Run after adding a skill or changing a frontmatter:  pwsh ai/tools/Sync-SkillRedirects.ps1
-# Use -Check to only report redirects that are missing or out of date (exit 1 when any is).
+# Full canonical content is synced (no extra redirect hop at runtime) with relative Markdown links rewritten so
+# every link resolves from the generated location. Edit only the canonical file, then re-run this script.
+# Run:    pwsh -NoProfile -File ai/tools/Sync-SkillRedirects.ps1
+# Check:  pwsh -NoProfile -File ai/tools/Sync-SkillRedirects.ps1 -Check  (exit 1 when any copy is missing or stale)
 param([switch]$Check)
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 $utf8 = New-Object Text.UTF8Encoding($false)
 $tools = '.claude', '.agents', '.github', '.opencode'
 $stale = 0
+
+function Convert-SkillRelativeLinks {
+    param(
+        [Parameter(Mandatory)][string]$Body,
+        [Parameter(Mandatory)][string]$CanonicalDir,
+        [Parameter(Mandatory)][string]$TargetDir
+    )
+    $lines = $Body -split "`n"
+    $inFence = $false
+    for ($i = 0; $i -lt $lines.Count; $i++) {
+        $line = $lines[$i]
+        if ($line -match '^\s*```') { $inFence = -not $inFence; continue }
+        if ($inFence) { continue }
+        $lines[$i] = [regex]::Replace($line, '\]\(\s*([^)\s]+)(\s+"[^"]*")?\s*\)', {
+            param($m)
+            $raw = $m.Groups[1].Value
+            $titlePart = $m.Groups[2].Value
+            if ($raw -match '^(?:https?:|mailto:|tel:|data:|#|<)') { return $m.Value }
+            $pathPart, $anchor = $raw, $null
+            if ($raw.Contains('#')) { $pathPart, $anchor = $raw.Split('#', 2) }
+            if (-not $pathPart) { return $m.Value }
+            try {
+                $abs = [IO.Path]::GetFullPath((Join-Path $CanonicalDir ([Uri]::UnescapeDataString($pathPart))))
+            } catch {
+                return $m.Value
+            }
+            if (-not (Test-Path -LiteralPath $abs)) { return $m.Value }
+            $rel = [IO.Path]::GetRelativePath($TargetDir, $abs).Replace('\', '/')
+            if ($anchor) { $rel = "$rel#$anchor" }
+            return "]($rel$titlePart)"
+        })
+    }
+    return ($lines -join "`n")
+}
 
 $sources = @('ai/skills')
 $configPath = Join-Path $root 'ai\project.json'
@@ -26,19 +61,24 @@ foreach ($source in $sources) {
         $canonical = Join-Path $dir.FullName 'SKILL.md'
         if (-not (Test-Path -LiteralPath $canonical)) { continue }
         $text = [IO.File]::ReadAllText($canonical, $utf8) -replace "`r`n", "`n"
-        $m = [regex]::Match($text, '(?s)^---\n(.*?)\n---\n')
+        $m = [regex]::Match($text, '(?s)^---\n(.*?)\n---\n(.*)$')
         if (-not $m.Success) { throw "No frontmatter in $canonical" }
-        $link = "../../../$source/$name/SKILL.md"
-        $body = "`n# Redirect`n`nThis skill is centralized at [$link]($link).`n`n**Always read and follow the canonical file in ``$source/``.** This redirect exists for tool discovery compatibility.`n"
-        $expected = "---`n$($m.Groups[1].Value)`n---`n$body"
+        $frontmatter = $m.Groups[1].Value
+        $rawBody = $m.Groups[2].Value
+        $notice = "<!-- Auto-synced from $source/$name/SKILL.md by ai/tools/Sync-SkillRedirects.ps1. Edit the canonical file only. -->"
 
         foreach ($tool in $tools) {
             $target = Join-Path $root "$tool\skills\$name\SKILL.md"
+            $targetDir = Split-Path -Parent $target
+            $rewrittenBody = Convert-SkillRelativeLinks -Body $rawBody -CanonicalDir $dir.FullName -TargetDir $targetDir
+            $expected = "---`n$frontmatter`n---`n`n$notice`n$($rewrittenBody.TrimStart("`n"))"
+            if (-not $expected.EndsWith("`n")) { $expected += "`n" }
+
             $current = if (Test-Path -LiteralPath $target) { [IO.File]::ReadAllText($target, $utf8) -replace "`r`n", "`n" } else { $null }
             if ($current -eq $expected) { continue }
             $stale++
             if ($Check) { Write-Output "stale: $tool/skills/$name/SKILL.md"; continue }
-            New-Item -ItemType Directory -Force -Path (Split-Path $target) | Out-Null
+            New-Item -ItemType Directory -Force -Path $targetDir | Out-Null
             [IO.File]::WriteAllText($target, $expected, $utf8)
             Write-Output "updated: $tool/skills/$name/SKILL.md"
         }

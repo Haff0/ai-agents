@@ -18,7 +18,10 @@ param(
     [string]$Repo,
     [string]$Base,
     [string]$Root,
-    [switch]$NoPull
+    [switch]$NoPull,
+    [switch]$ForceFetch,
+    [int]$FetchTtlSeconds = 300,
+    [switch]$FullCheckout
 )
 . (Join-Path $PSScriptRoot 'lib/Common.ps1')
 
@@ -27,6 +30,11 @@ $cfg = Get-ProjectConfig $Root
 if (-not $Repo) { $Repo = $cfg.project }
 $gitRoot = Get-RepoGitRoot -Cfg $cfg -Root $Root -Repo $Repo
 if (-not $Base) { $Base = Get-DefaultBase -Cfg $cfg -Root $Root -Repo $Repo }
+$repoSettings = Get-RepoSettings -Cfg $cfg -Root $Root -Repo $Repo
+$sparsePatterns = @()
+if (-not $FullCheckout -and $repoSettings -and $repoSettings.sparseExcludePatterns) {
+    $sparsePatterns = @($repoSettings.sparseExcludePatterns | Where-Object { $_ })
+}
 if (-not $Branch) {
     if (-not $Plan) { throw 'Pass -Plan (branch plan/<id>) or -Branch.' }
     $Branch = "plan/$Plan"
@@ -37,7 +45,7 @@ $rel = "$($cfg.paths.worktreesDir)/wt-$Repo/$Slug"
 $path = Join-Path $Root $rel
 if (Test-Path -LiteralPath $path) { throw "Already exists: $rel" }
 
-[void](Invoke-Git -Root $gitRoot -GitArgs @('fetch', 'origin'))
+$fetchRes = Invoke-GitFetchCached -Root $gitRoot -TtlSeconds $FetchTtlSeconds -Force:$ForceFetch
 $cur = (Invoke-Git -Root $gitRoot -GitArgs @('branch', '--show-current')).Lines -join ''
 $start = $Base
 $addOptions = @()
@@ -60,7 +68,14 @@ if (-not $NoPull -and $cur -eq $Base) {
         }
     }
 }
-[void](Invoke-Git -Root $gitRoot -GitArgs (@('worktree', 'add') + $addOptions + @($path, '-b', $Branch, $start)))
+$useSparse = ($sparsePatterns.Count -gt 0)
+if ($useSparse) {
+    [void](Invoke-Git -Root $gitRoot -GitArgs (@('worktree', 'add', '--no-checkout') + $addOptions + @($path, '-b', $Branch, $start)))
+    [void](Invoke-Git -Root $path -GitArgs (@('sparse-checkout', 'set', '--no-cone', '/*') + $sparsePatterns))
+    [void](Invoke-Git -Root $path -GitArgs @('checkout', $Branch))
+} else {
+    [void](Invoke-Git -Root $gitRoot -GitArgs (@('worktree', 'add') + $addOptions + @($path, '-b', $Branch, $start)))
+}
 
 $top = (Invoke-Git -Root $path -GitArgs @('rev-parse', '--show-toplevel')).Lines -join ''
 $br = (Invoke-Git -Root $path -GitArgs @('branch', '--show-current')).Lines -join ''
@@ -68,7 +83,8 @@ $st = (Invoke-Git -Root $path -GitArgs @('status', '--short')).Lines
 $rem = (Invoke-Git -Root $path -GitArgs @('remote', '-v')).Lines | Select-Object -First 1
 $ok = ($br -eq $Branch) -and (@($st).Count -eq 0) -and ([bool]$rem)
 [pscustomobject]@{
-    ok = $ok; path = $path; branch = $br; base = $Base; startPoint = $start; toplevel = $top;statusClean = (@($st).Count -eq 0); remote = $rem
+    ok = $ok; path = $path; branch = $br; base = $Base; startPoint = $start; toplevel = $top; statusClean = (@($st).Count -eq 0); remote = $rem
+    fetchSkipped = [bool]$fetchRes.Skipped; sparseCheckout = $useSparse
     log = "Checkout: $rel, branch $Branch, base $Base"
 } | ConvertTo-Json -Compress
 if (-not $ok) { exit 1 }

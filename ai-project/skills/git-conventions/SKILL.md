@@ -5,11 +5,11 @@ description: Git conventions for Jira tasks (part of the jira-task flow, not a w
 
 # Git conventions for Jira tasks
 
-Applies to all repos (`Membership`, `Ticketing`, `Stock`). Worktree rules live in `AGENTS.md`; the `jira-task` skill points here for git.
+Applies to all repos (`Membership`, `Ticketing`, `Stock`, `Partner`). Worktree rules live in `AGENTS.md`; the `jira-task` skill points here for git.
 
 ## Scope: front-end (FE) tasks are excluded
 
-If the task is a front-end (`FE`) task, ignore this whole skill: do not use its branch, commit, PR title, target branch, `Related:` or PR destination rules. Check the ticket title/description for `FE` or `BE` at Intake; tasks targeting the three BE (.NET) repos (`Membership`, `Ticketing`, `Stock`) default to `BE` unless marked `FE`. Ask only when it is genuinely unclear whether the work belongs to BE or FE.
+If the task is a front-end (`FE`) task, ignore this whole skill: do not use its branch, commit, PR title, target branch, `Related:` or PR destination rules. Check the ticket title/description for `FE` or `BE` at Intake; tasks targeting the four BE (.NET) repos (`Membership`, `Ticketing`, `Stock`, `Partner`) default to `BE` unless marked `FE`. Ask only when it is genuinely unclear whether the work belongs to BE or FE.
 
 ## Format
 
@@ -38,6 +38,7 @@ Order is the same in both: type, target, task, higher-level task, description. T
 | `Membership` | `dev` |
 | `Ticketing` | `dev-generic-ticket` |
 | `Stock` | `dev-generic-mobile` |
+| `Partner` | `develop` |
 
 Everywhere this skill says `dev`, read it as the dev branch of the repo in the table. Fetch `origin/<dev branch>` before branching or checking a merge. If the repo is not in the table, ask the user instead of guessing from `origin/HEAD`.
 
@@ -91,7 +92,7 @@ Everywhere this skill says `dev`, read it as the dev branch of the repo in the t
 - **Never create a PR directly into `master` or `master-*`** (`COR-0019`): changes to live always go through a task's `hotfix` or `release` branch, then a single PR from `hotfix`/`release` into `master*`.
 - A `hotfix` that exists only on a release branch must be merged back to `dev`.
 - **Two tasks with identical code changes worked on together** (`COR-0022`): combine into one branch, one commit and one PR instead of splitting duplicate PRs.
-- Branch from the base the user specifies (usually `origin/<dev branch>` of the repo, or the target branch for backport/hotfix) inside `worktree/wt-<Membership|Ticketing|Stock>/<checkout>`. Commit/push only when the user asks.
+- Branch from the base the user specifies (usually `origin/<dev branch>` of the repo, or the target branch for backport/hotfix) inside `worktree/wt-<Membership|Ticketing|Stock|Partner>/<checkout>`. Commit/push only when the user asks.
 
 ## Pull request link and destination
 

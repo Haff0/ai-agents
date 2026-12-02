@@ -9,7 +9,7 @@ description: Build and test Membership, Ticketing or Stock quickly. Do it in a w
 
 ## Scope
 
-- Applies only to `Membership`, `Ticketing` and `Stock` in this workspace.
+- Applies only to `Membership`, `Ticketing` and `Stock` in this workspace (`Partner` sets `"fastBuild": false` in `ai-project/repos.json` because it does not carry the large BoApi migration set).
 - Every build or test runs in `worktree\wt-<Repo>\fast-build-<task>` (enforced by `ai/hooks/build-guard-hook.ps1`). Never build in `src/<Repo>`, the task worktree, or the base worktree (except cache refresh).
 - Permission rules live solely in `ai/rules/build-test.md` ("Ngoại lệ"): build/test inside `fast-build-<task>` is pre-authorized after code changes; run it as step 5 verification without asking again.
 - New EF migrations use the `add-migration` skill (`migration-<task>`).
@@ -18,13 +18,14 @@ description: Build and test Membership, Ticketing or Stock quickly. Do it in a w
 
 Run scripts from the main workspace checkout (`<ws>\ai-project\tools\...`), not from a root-repo worktree.
 
-1. **Prepare the fast-build worktree** (fetches/updates base, creates or reuses `fast-build-<task>`, merges `local/fast-build` + `<task-branch>`, and automatically overlays any uncommitted changes from `<task-worktree>` with clean gitdir backups — no local commit or `git apply` needed):
+1. **Fast path (recommended for Step 5 verification):** Run `pwsh -NoProfile -File ai-project/tools/Deliver-JiraTask.ps1 -Worktree <task-worktree> -NoPush [-TestProjects <csproj...>]` — it runs `Start-FastBuild.ps1` (with 5-min `FETCH_HEAD` cache and working-tree overlay), builds/tests, and saves a SHA-256 build fingerprint so Step 6 (`Deliver-JiraTask.ps1` with `-CommitMessage`) skips rebuilding automatically if code did not change.
+2. **Prepare manually when needed** (fetches/updates base with 5-min TTL, creates or reuses `fast-build-<task>`, merges `local/fast-build` + `<task-branch>`, and automatically overlays uncommitted changes from `<task-worktree>` with clean gitdir backups):
    ```
-   pwsh -NoProfile -File ai-project/tools/Start-FastBuild.ps1 -Repo <Repo> -Task <task> -TaskBranch <task-branch> [-TaskWorktree <path>] [-SkipBaseUpdate] [-NoSyncWorkingTree]
+   pwsh -NoProfile -File ai-project/tools/Start-FastBuild.ps1 -Repo <Repo> -Task <task> -TaskBranch <task-branch> [-TaskWorktree <path>] [-SkipBaseUpdate] [-ForceFetch] [-NoSyncWorkingTree]
    ```
    Stops with exit code `2` on merge conflict (resolve in `<fast-build-task>`, commit there, then build).
 
-2. **Build or test in the background** inside `<fast-build-task>` only (pass absolute paths, write output to a temp log file, do not poll/sleep, run build and test sequentially because they share `obj/`):
+3. **Build or test in the background** inside `<fast-build-task>` only (pass absolute paths, write output to a temp log file, do not poll/sleep, run build and test sequentially because they share `obj/`):
    ```
    dotnet build -c Debug <fast-build-task>\BoApi\BoApi\BoApi.csproj -p:CustomAfterMicrosoftCommonTargets=<ws>\ai-project\tools\fast-build-migrations.targets *> <log> ; "exit=$LASTEXITCODE" | Add-Content <log>
    ```

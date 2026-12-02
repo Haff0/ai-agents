@@ -32,7 +32,9 @@ param(
     [string]$Destination,
     [string[]]$TestProjects,
     [switch]$SkipBuild,
+    [switch]$ForceBuild,
     [switch]$SkipBaseUpdate,
+    [switch]$ForceFetch,
     [switch]$ApproveHotfixBuild,
     [string]$HotfixReason,
     [switch]$NoPush,
@@ -131,6 +133,9 @@ try {
     $Repo = $Matches.repo
     if ($cfg.repos -notcontains $Repo) { throw "Unknown repo '$Repo' (expected one of: $($cfg.repos -join ', '))." }
     $gitRoot = Get-RepoGitRoot -Cfg $cfg -Root $Root -Repo $Repo
+    $repoSettings = Get-RepoSettings -Cfg $cfg -Root $Root -Repo $Repo
+    $projectRel = if ($repoSettings -and $repoSettings.buildProject) { [string]$repoSettings.buildProject } else { 'BoApi/BoApi/BoApi.csproj' }
+    $useFastBuild = if ($repoSettings -and $null -ne $repoSettings.fastBuild) { [bool]$repoSettings.fastBuild } else { $true }
 
     $branch = ((Invoke-Git -Root $wtFull -GitArgs @('branch', '--show-current')).Lines -join '').Trim()
     if (-not $branch) { throw "Detached HEAD in $wtFull; check out the task branch first." }
@@ -208,15 +213,19 @@ try {
     if (-not ($DryRun -and $CommitMessage -and $status.NonIgnorable.Count -gt 0)) {
         $headSha = ((Invoke-Git -Root $wtFull -GitArgs @('rev-parse', '--short', 'HEAD')).Lines -join '').Trim()
         $headMsg = ((Invoke-Git -Root $wtFull -GitArgs @('log', '-1', '--format=%B')).Lines -join "`n").Trim()
-        if ($headMsg -match '[^\x00-\x7F]') {
-            throw "HEAD commit ($headSha) contains non-ASCII characters (L-001). Fix commit message before pushing."
-        }
-        $headProblem = Test-CommitMessage $headMsg $rules $false $gwCfg
-        if ($headProblem) { throw "HEAD commit ($headSha) fails git-gateway rules: $headProblem" }
-        $result.commit = [ordered]@{
-            action  = if ($didCommit) { 'committed' } else { 'verified-existing' }
-            sha     = $headSha
-            message = $headMsg
+        if ($NoPush -and -not $CommitMessage -and $status.NonIgnorable.Count -gt 0) {
+            $result.commit = [ordered]@{ action = 'skipped-check-no-push'; sha = $headSha; uncommitted = $status.NonIgnorable.Count }
+        } else {
+            if ($headMsg -match '[^\x00-\x7F]') {
+                throw "HEAD commit ($headSha) contains non-ASCII characters (L-001). Fix commit message before pushing."
+            }
+            $headProblem = Test-CommitMessage $headMsg $rules $false $gwCfg
+            if ($headProblem) { throw "HEAD commit ($headSha) fails git-gateway rules: $headProblem" }
+            $result.commit = [ordered]@{
+                action  = if ($didCommit) { 'committed' } else { 'verified-existing' }
+                sha     = $headSha
+                message = $headMsg
+            }
         }
     }
 
@@ -228,8 +237,29 @@ try {
 
     if ($SkipBuild) {
         $result.build = [ordered]@{ skipped = $true; reason = '-SkipBuild' }
+    } elseif (-not $useFastBuild) {
+        if ($DryRun) {
+            $result.build = [ordered]@{ mode = 'would-run-direct-build'; project = $projectRel }
+        } else {
+            $projFile = Join-Path $wtFull ($projectRel -replace '/', '\')
+            if (-not (Test-Path -LiteralPath $projFile -PathType Leaf)) { throw "Project file not found: $projFile" }
+            $logPath = if ($BuildLogFile) { $BuildLogFile } else { Join-Path $env:TEMP "deliver-$Task-build.log" }
+            $logDir = Split-Path -Parent $logPath
+            if ($logDir) { New-Item -ItemType Directory -Force -Path $logDir | Out-Null }
+            & dotnet build -c Debug $projFile *> $logPath
+            $buildExit = $LASTEXITCODE
+            "exit=$buildExit" | Add-Content -LiteralPath $logPath
+            $result.build = [ordered]@{
+                mode     = 'direct-build'
+                project  = $projectRel
+                exitCode = $buildExit
+                logFile  = $logPath
+                summary  = @(Get-DotnetSummary $logPath)
+            }
+            if ($buildExit -ne 0) { throw "Build failed (exit $buildExit). See $logPath" }
+        }
     } elseif ($isHotfixBranch) {
-        $facts = Get-HotfixFacts -WtPath $wtFull -BranchName $branch
+        $facts = Get-HotfixFacts -WtPath $wtFull -BranchName $branch -ProjectRel $projectRel
         if (-not $ApproveHotfixBuild) {
             $result.stage = 'hotfix-approval-required'
             $result.build = [ordered]@{
@@ -252,7 +282,7 @@ try {
         } else {
             $reasonText = if ($HotfixReason) { $HotfixReason } else { "$branch is $($facts.branchTfm) vs local/fast-build $($facts.fastBuildTfm) (divergence: $($facts.divergence))" }
             $logPath = if ($BuildLogFile) { $BuildLogFile } else { Join-Path $env:TEMP "deliver-$Task-hotfix-build.log" }
-            & (Join-Path $PSScriptRoot 'Invoke-HotfixBuild.ps1') -Worktree $wtFull -Reason $reasonText -LogFile $logPath -Root $Root | Out-Null
+            & (Join-Path $PSScriptRoot 'Invoke-HotfixBuild.ps1') -Worktree $wtFull -Project $projectRel -Reason $reasonText -LogFile $logPath -Root $Root | Out-Null
             $buildExit = $LASTEXITCODE
             $result.build = [ordered]@{
                 mode         = 'hotfix-build'
@@ -267,10 +297,11 @@ try {
         }
     } else {
         if ($DryRun) {
-            $result.build = [ordered]@{ mode = 'would-run-fast-build'; task = $Task; targets = $targetsFile }
+            $result.build = [ordered]@{ mode = 'would-run-fast-build'; task = $Task; project = $projectRel; targets = $targetsFile }
         } else {
             $fbArgs = @{ Repo = $Repo; Task = $Task; TaskBranch = $branch; TaskWorktree = $wtFull; Root = $Root }
             if ($SkipBaseUpdate) { $fbArgs.SkipBaseUpdate = $true }
+            if ($ForceFetch) { $fbArgs.ForceFetch = $true }
             $fbRaw = & (Join-Path $PSScriptRoot 'Start-FastBuild.ps1') @fbArgs
             $fbExit = $LASTEXITCODE
             $fbJson = ($fbRaw -join "`n") | ConvertFrom-Json
@@ -278,23 +309,43 @@ try {
                 throw "Start-FastBuild.ps1 failed (exit $fbExit): conflicts=$($fbJson.conflicts -join ', ')"
             }
             $fbPath = [string]$fbJson.path
-            $projFile = Join-Path $fbPath 'BoApi\BoApi\BoApi.csproj'
-            $logPath = if ($BuildLogFile) { $BuildLogFile } else { Join-Path $env:TEMP "deliver-$Task-build.log" }
-            $logDir = Split-Path -Parent $logPath
-            if ($logDir) { New-Item -ItemType Directory -Force -Path $logDir | Out-Null }
+            $projFile = Join-Path $fbPath ($projectRel -replace '/', '\')
+            $fp = Get-FastBuildFingerprint -FastBuildPath $fbPath -Project $projectRel
+            $stamp = Get-FastBuildStamp -FastBuildPath $fbPath
 
-            & dotnet build -c Debug $projFile "-p:CustomAfterMicrosoftCommonTargets=$targetsFile" *> $logPath
-            $buildExit = $LASTEXITCODE
-            "exit=$buildExit" | Add-Content -LiteralPath $logPath
-            $result.build = [ordered]@{
-                mode        = 'fast-build'
-                worktree    = $fbPath
-                syncedFiles = @($fbJson.syncedFiles)
-                exitCode    = $buildExit
-                logFile     = $logPath
-                summary     = @(Get-DotnetSummary $logPath)
+            if (-not $ForceBuild -and $stamp -and ($stamp.exitCode -eq 0) -and ($stamp.project -eq $projectRel) -and ($stamp.fingerprint -eq $fp)) {
+                $result.build = [ordered]@{
+                    mode        = 'fast-build-cached'
+                    worktree    = $fbPath
+                    syncedFiles = @($fbJson.syncedFiles)
+                    fingerprint = $fp
+                    reusedFrom  = $stamp.builtAt
+                    exitCode    = 0
+                    summary     = @($stamp.summary)
+                }
+            } else {
+                $logPath = if ($BuildLogFile) { $BuildLogFile } else { Join-Path $env:TEMP "deliver-$Task-build.log" }
+                $logDir = Split-Path -Parent $logPath
+                if ($logDir) { New-Item -ItemType Directory -Force -Path $logDir | Out-Null }
+
+                & dotnet build -c Debug $projFile "-p:CustomAfterMicrosoftCommonTargets=$targetsFile" *> $logPath
+                $buildExit = $LASTEXITCODE
+                "exit=$buildExit" | Add-Content -LiteralPath $logPath
+                $summary = @(Get-DotnetSummary $logPath)
+                if ($buildExit -eq 0) {
+                    Save-FastBuildStamp -FastBuildPath $fbPath -Fingerprint $fp -Project $projectRel -ExitCode 0 -Summary $summary
+                }
+                $result.build = [ordered]@{
+                    mode        = 'fast-build'
+                    worktree    = $fbPath
+                    syncedFiles = @($fbJson.syncedFiles)
+                    fingerprint = $fp
+                    exitCode    = $buildExit
+                    logFile     = $logPath
+                    summary     = $summary
+                }
+                if ($buildExit -ne 0) { throw "Fast-build failed (exit $buildExit). See $logPath" }
             }
-            if ($buildExit -ne 0) { throw "Fast-build failed (exit $buildExit). See $logPath" }
         }
     }
 
@@ -373,12 +424,16 @@ try {
     $result.stage = $stage
     $cleanupInfo = [ordered]@{ fastBuild = $null; taskWorktree = $null }
 
-    try {
-        $stopRaw = & (Join-Path $PSScriptRoot 'Stop-FastBuild.ps1') -Repo $Repo -Task $Task -TaskBranch $branch -Root $Root
-        $cleanupInfo.fastBuild = ($stopRaw -join "`n") | ConvertFrom-Json
-    } catch {
-        $cleanupInfo.fastBuild = [ordered]@{ ok = $false; error = $_.Exception.Message }
-        $result.warnings += "Stop-FastBuild.ps1 reported an issue: $($_.Exception.Message)"
+    if ($useFastBuild) {
+        try {
+            $stopRaw = & (Join-Path $PSScriptRoot 'Stop-FastBuild.ps1') -Repo $Repo -Task $Task -TaskBranch $branch -Root $Root
+            $cleanupInfo.fastBuild = ($stopRaw -join "`n") | ConvertFrom-Json
+        } catch {
+            $cleanupInfo.fastBuild = [ordered]@{ ok = $false; error = $_.Exception.Message }
+            $result.warnings += "Stop-FastBuild.ps1 reported an issue: $($_.Exception.Message)"
+        }
+    } else {
+        $cleanupInfo.fastBuild = [ordered]@{ skipped = $true; reason = 'fastBuild=false' }
     }
 
     if ($KeepWorktrees) {

@@ -73,6 +73,11 @@ $sha = ((Invoke-Git -Root $wt -GitArgs @('rev-parse', 'HEAD')).Lines -join '').T
 # 3. cherry-pick into the task worktree
 $taskMoved = (Invoke-Git -Root $gitRoot -GitArgs @('merge-base', '--is-ancestor', $TaskBranch, "$sha^") -AllowFail).Code -ne 0
 $resolved = @()
+# If the task worktree was created with sparse-checkout excluding Migrations/, disable it before cherry-picking a migration commit.
+$isSparse = ((Invoke-Git -Root $taskWt -GitArgs @('config', '--bool', 'core.sparseCheckout') -AllowFail).Lines -join '').Trim()
+if ($isSparse -eq 'true') {
+    [void](Invoke-Git -Root $taskWt -GitArgs @('sparse-checkout', 'disable'))
+}
 $cp = Invoke-Git -Root $taskWt -GitArgs @('cherry-pick', $sha) -AllowFail
 if ($cp.Code -ne 0) {
     $conf = @((Invoke-Git -Root $taskWt -GitArgs @('diff', '--name-only', '--diff-filter=U') -AllowFail).Lines | Where-Object { $_ })

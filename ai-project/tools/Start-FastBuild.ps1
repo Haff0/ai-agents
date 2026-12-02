@@ -27,6 +27,8 @@ param(
     [string]$Root,
     [switch]$BaseOnly,
     [switch]$SkipBaseUpdate,
+    [switch]$ForceFetch,
+    [int]$FetchTtlSeconds = 300,
     [switch]$AllowDivergedBranch,
     [switch]$NoSyncWorkingTree
 )
@@ -64,20 +66,23 @@ if (-not (Test-Path -LiteralPath $basePath)) {
 
 # 2. update the base
 $baseUpdate = 'skipped'
+$fetchSkipped = $false
 if (-not $SkipBaseUpdate) {
     $dirty = Get-DirtyLines $basePath
     if ($dirty.Count -gt 0) { throw "Base worktree has uncommitted changes, not updating it: $($dirty -join '; ')" }
-    $f = Invoke-Git -Root $basePath -GitArgs @('fetch', 'origin') -AllowFail
+    $f = Invoke-GitFetchCached -Root $basePath -TtlSeconds $FetchTtlSeconds -Force:$ForceFetch -AllowFail
     if ($f.Code -ne 0) { throw "fetch origin failed (use -SkipBaseUpdate to go on offline): $($f.Lines -join ' | ')" }
+    $fetchSkipped = [bool]$f.Skipped
     $m = Invoke-Git -Root $basePath -GitArgs @('merge', '--no-edit', "origin/$dev") -AllowFail
     if ($m.Code -ne 0) {
         [void](Invoke-Git -Root $basePath -GitArgs @('merge', '--abort') -AllowFail)
         throw "Merging origin/$dev into local/fast-build failed and was aborted: $($m.Lines -join ' | ')"
     }
-    $baseUpdate = if (($m.Lines -join ' ') -match 'Already up to date') { 'already up to date' } else { 'merged origin/' + $dev }
+    $suffix = if ($fetchSkipped) { " (fetch cached $($f.AgeSeconds)s ago)" } else { '' }
+    $baseUpdate = (if (($m.Lines -join ' ') -match 'Already up to date') { 'already up to date' } else { 'merged origin/' + $dev }) + $suffix
 }
 $baseHead = (Invoke-Git -Root $basePath -GitArgs @('rev-parse', '--short', 'HEAD')).Lines -join ''
-$result = [ordered]@{ ok = $true; repo = $Repo; base = $basePath; baseHead = $baseHead; baseUpdate = $baseUpdate }
+$result = [ordered]@{ ok = $true; repo = $Repo; base = $basePath; baseHead = $baseHead; baseUpdate = $baseUpdate; fetchSkipped = $fetchSkipped }
 if ($BaseOnly) { $result | ConvertTo-Json; return }
 
 # 3. task worktree

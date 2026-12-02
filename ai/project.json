@@ -4,7 +4,8 @@
   "repos": [
     "Membership",
     "Ticketing",
-    "Stock"
+    "Stock",
+    "Partner"
   ],
   "paths": {
     "reposDir": "src",

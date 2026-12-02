@@ -183,3 +183,74 @@ function Sync-WorkingTreeOverlay {
     Write-TextFile -Path (Join-Path $overlayDir 'manifest.json') -Text ($manifest | ConvertTo-Json -Depth 4)
     return $synced.ToArray()
 }
+
+function Get-FastBuildStampPath {
+    param([Parameter(Mandatory)][string]$FastBuildPath)
+    $gitDir = ((Invoke-Git -Root $FastBuildPath -GitArgs @('rev-parse', '--path-format=absolute', '--git-dir')).Lines -join '').Trim()
+    if (-not $gitDir) { throw "Cannot resolve git-dir for fast-build worktree: $FastBuildPath" }
+    return (Join-Path ($gitDir.Replace('/', [IO.Path]::DirectorySeparatorChar)) 'last-build-stamp.json')
+}
+
+function Get-FastBuildFingerprint {
+    # Deterministic SHA-256 of the effective working tree relative to local/fast-build.
+    # Produces the exact same hash whether task edits are overlaid uncommitted (Step 5) or committed on the task branch (Step 6).
+    param(
+        [Parameter(Mandatory)][string]$FastBuildPath,
+        [string]$Project = 'BoApi/BoApi/BoApi.csproj'
+    )
+    $baseHead = ((Invoke-Git -Root $FastBuildPath -GitArgs @('rev-parse', 'local/fast-build')).Lines -join '').Trim()
+    $diffFiles = @((Invoke-Git -Root $FastBuildPath -GitArgs @('-c', 'core.quotepath=false', 'diff', '--name-only', 'local/fast-build')).Lines | Where-Object { $_ })
+    $untracked = @((Invoke-Git -Root $FastBuildPath -GitArgs @('-c', 'core.quotepath=false', 'ls-files', '--others', '--exclude-standard')).Lines | Where-Object { $_ })
+
+    $allPaths = @($diffFiles + $untracked | ForEach-Object { ($_.Trim('"').Replace('\', '/')).TrimStart('/') } |
+        Where-Object { $_ -and $_ -notmatch '^(?:\.vscode/|BoApi/BoApi/BoApi\.xml$)' -and $_ -notmatch '(^|/)(bin|obj)/' } |
+        Sort-Object -Unique)
+
+    $sha = [System.Security.Cryptography.SHA256]::Create()
+    try {
+        $sb = [System.Text.StringBuilder]::new()
+        [void]$sb.AppendLine("base=$baseHead")
+        [void]$sb.AppendLine("project=$Project")
+        foreach ($rel in $allPaths) {
+            $full = Join-Path $FastBuildPath ($rel.Replace('/', [IO.Path]::DirectorySeparatorChar))
+            if (Test-Path -LiteralPath $full -PathType Leaf) {
+                $stream = [IO.File]::OpenRead($full)
+                try { $h = ([BitConverter]::ToString($sha.ComputeHash($stream)) -replace '-', '').ToLowerInvariant() }
+                finally { $stream.Dispose() }
+                [void]$sb.AppendLine("$rel|$h")
+            } else {
+                [void]$sb.AppendLine("$rel|DELETED")
+            }
+        }
+        $bytes = [Text.Encoding]::UTF8.GetBytes($sb.ToString())
+        return ([BitConverter]::ToString($sha.ComputeHash($bytes)) -replace '-', '').ToLowerInvariant()
+    } finally {
+        $sha.Dispose()
+    }
+}
+
+function Get-FastBuildStamp {
+    param([Parameter(Mandatory)][string]$FastBuildPath)
+    $p = Get-FastBuildStampPath -FastBuildPath $FastBuildPath
+    if (-not (Test-Path -LiteralPath $p -PathType Leaf)) { return $null }
+    try { return (Get-Content -LiteralPath $p -Raw -Encoding UTF8 | ConvertFrom-Json) } catch { return $null }
+}
+
+function Save-FastBuildStamp {
+    param(
+        [Parameter(Mandatory)][string]$FastBuildPath,
+        [Parameter(Mandatory)][string]$Fingerprint,
+        [Parameter(Mandatory)][string]$Project,
+        [Parameter(Mandatory)][int]$ExitCode,
+        [string[]]$Summary = @()
+    )
+    $p = Get-FastBuildStampPath -FastBuildPath $FastBuildPath
+    $stamp = [pscustomobject]@{
+        fingerprint = $Fingerprint
+        project     = $Project
+        exitCode    = $ExitCode
+        builtAt     = [DateTime]::UtcNow.ToString('o')
+        summary     = @($Summary)
+    }
+    Write-TextFile -Path $p -Text ($stamp | ConvertTo-Json -Depth 4)
+}

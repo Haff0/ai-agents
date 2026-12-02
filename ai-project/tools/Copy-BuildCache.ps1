@@ -15,7 +15,8 @@
 param(
     [Parameter(Mandatory)][string]$From,
     [string]$To,
-    [switch]$Mark
+    [switch]$Mark,
+    [switch]$ForceCopy
 )
 $ErrorActionPreference = 'Stop'
 
@@ -38,6 +39,11 @@ if ($built -eq $head) { "cache is fresh (built at base HEAD $head)" }
 elseif ($built) { "cache is STALE: built at $built, base HEAD is $head. Build the base first, then run with -Mark." }
 else { 'cache has no marker: it was never built through this skill. Build the base, then run with -Mark.' }
 
+if ((-not $built -or $built -ne $head) -and -not $ForceCopy) {
+    'skipped copying stale/unmarked cache (pass -ForceCopy to copy anyway)'
+    return
+}
+
 $projects = Get-ChildItem -LiteralPath $From -Recurse -Filter *.csproj -File |
     Where-Object { $_.FullName -notmatch '\\(bin|obj|node_modules)\\' }
 $copied = 0
@@ -48,7 +54,7 @@ foreach ($p in $projects) {
     foreach ($leaf in 'bin', 'obj') {
         $src = Join-Path $p.DirectoryName $leaf
         if (-not (Test-Path -LiteralPath $src)) { continue }
-        & robocopy $src (Join-Path $dest $leaf) /E /COPY:DAT /DCOPY:DAT /NFL /NDL /NJH /NJS /NP /R:1 /W:1 | Out-Null
+        & robocopy $src (Join-Path $dest $leaf) /E /MT:8 /COPY:DAT /DCOPY:DAT /NFL /NDL /NJH /NJS /NP /R:1 /W:1 | Out-Null
         if ($LASTEXITCODE -ge 8) { throw "robocopy failed ($LASTEXITCODE) for $src" }
         $copied++
     }

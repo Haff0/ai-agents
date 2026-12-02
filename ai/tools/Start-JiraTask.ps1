@@ -27,6 +27,8 @@ param(
     [string[]]$Related,
     [string]$Slug,
     [string]$Base,
+    [switch]$FullCheckout,
+    [switch]$ForceFetch,
     [string]$Root
 )
 . (Join-Path $PSScriptRoot 'lib/Common.ps1')
@@ -77,6 +79,8 @@ if ($Branch) {
         try {
             $wtArgs = @{ Slug = $Slug; Branch = $Branch; Repo = $Repo; Root = $Root }
             if ($Base) { $wtArgs.Base = $Base }
+            if ($FullCheckout) { $wtArgs.FullCheckout = $true }
+            if ($ForceFetch) { $wtArgs.ForceFetch = $true }
             $wt = & (Join-Path $PSScriptRoot 'New-TaskWorktree.ps1') @wtArgs | ConvertFrom-Json
         } catch {
             $wt = [pscustomobject]@{ ok = $false; error = $_.Exception.Message }
