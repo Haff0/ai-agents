@@ -18,7 +18,7 @@ Task lớn nhiều workstream vẫn dùng `documentation/engineering-director/<s
 | Key | Tiêu đề | Status | Log |
 | --- | --- | --- | --- |
 | dep-348 | Cadw Pre-live Deployment BO HF xx/xx/2026 | PR pending | [log](jt-Ticketing/dep-348/log.md) |
-| ys-12381 | BE - Support upgrade and downgrade plan changes | Chờ chốt đề xuất (đã rà soát YS-12146) | [log](jt-Membership/ys-12381/log.md) |
+| ys-12381 | BE - Support upgrade and downgrade plan changes | Đã sửa code, chờ phép commit local để chạy fast-build/test | [log](jt-Membership/ys-12381/log.md) |
 | yc-960 | Change DeleteMemberJob scope | PR pending | [log](jt-Membership/yc-960/log.md) |
 | yt-2615 | BE - API returns 500 on membership homepage | PR pending: PR #2284; dòng MainConnection trong appsettings.json chờ người dùng commit | [log](jt-Membership/yt-2615/log.md) |
 | ys-12529 | BE - Create new email trigger and template for DD update | Investigating UAT: confirmation email not received | [log](jt-Membership/ys-12529/log.md) |
