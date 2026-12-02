@@ -23,7 +23,8 @@ param(
     [string]$TaskWorktree,
     [string]$Root,
     [switch]$BaseOnly,
-    [switch]$SkipBaseUpdate
+    [switch]$SkipBaseUpdate,
+    [switch]$AllowDivergedBranch
 )
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'lib/FastBuild.ps1')
@@ -35,6 +36,9 @@ $dev = Get-DefaultBase -Cfg $cfg -Root $Root -Repo $Repo
 if (-not $BaseOnly) {
     if (-not $Task) { throw 'Pass -Task <kebab-case task name> (or -BaseOnly).' }
     if ($Task -notmatch '^[A-Za-z0-9][A-Za-z0-9._-]*$') { throw "Task must be a Jira key or kebab-case name: '$Task'" }
+    if ($TaskBranch -and -not $AllowDivergedBranch -and $TaskBranch -match '^(hotfix|prelive|release)/') {
+        throw "TaskBranch '$TaskBranch' is a hotfix/prelive/release branch and local/fast-build tracks '$dev'. Check TargetFramework and divergence with 'git rev-list --left-right --count local/fast-build...$TaskBranch', then use ai-project/tools/Invoke-HotfixBuild.ps1 after user approval (or pass -AllowDivergedBranch to force)."
+    }
 }
 $wtDir = Join-Path $Root (Join-Path $cfg.paths.worktreesDir "wt-$Repo")
 $basePath = Join-Path $wtDir 'fast-build'

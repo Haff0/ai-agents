@@ -48,6 +48,13 @@
       "command": "& \"$env:CLAUDE_PROJECT_DIR/ai/hooks/doc-read-guard.ps1\""
     },
     {
+      "event": "PreToolUse",
+      "matcher": "PowerShell|Bash|Monitor|mcp__terminal__run_in_terminal",
+      "type": "command",
+      "shell": "powershell",
+      "command": "$d = $env:CLAUDE_PROJECT_DIR; if (-not $d) { $d = (Get-Location).Path }; & \"$d/ai/hooks/build-guard-hook.ps1\" -Client claude; exit $LASTEXITCODE"
+    },
+    {
       "event": "PostToolUse",
       "matcher": "Edit|Write",
       "type": "command",

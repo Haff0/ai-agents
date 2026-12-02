@@ -74,6 +74,16 @@
             "command": "$d = $env:CLAUDE_PROJECT_DIR; if (-not $d) { $d = (Get-Location).Path }; & \"$d/ai/hooks/git-guard-hook.ps1\" -Client claude; exit $LASTEXITCODE"
           }
         ]
+      },
+      {
+        "matcher": "PowerShell|Bash|Monitor|mcp__terminal__run_in_terminal",
+        "hooks": [
+          {
+            "type": "command",
+            "shell": "powershell",
+            "command": "$d = $env:CLAUDE_PROJECT_DIR; if (-not $d) { $d = (Get-Location).Path }; & \"$d/ai/hooks/build-guard-hook.ps1\" -Client claude; exit $LASTEXITCODE"
+          }
+        ]
       }
     ],
     "PostToolUse": [

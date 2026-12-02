@@ -126,6 +126,20 @@ Do this only when `local/fast-build` does not exist yet, or the user asks to mov
 
 Known DbContexts: `Stock` `ApiDbContext` (root), `CustomerDbContext` (`CustomerDb`), `TransactionDbContext` (`TransactionDb`); `Ticketing` `ApiDbContext` (root), `LogDbContext`, `TicketingCustomerDbContext`, `TicketingDbContext`, `TicketingTransactionDbContext`, `TransactionDbContext`; `Membership` `CustomerDbContext` (`CustomerDb`), `LogDbContext` (`LogDb`). Re-check the list when creating, it can change.
 
+## Hotfix and prelive branches
+
+`local/fast-build` tracks each repo's `devBranch` (`dev`, `dev-generic-ticket`, `dev-generic-mobile`). A `hotfix/`, `prelive/`, or `release/` branch often targets an older baseline or a different `TargetFramework` (for example `netcoreapp3.1` while `devBranch` is `net10.0`).
+
+1. **Never guess `local/fast-build` state.** Always check the real values via the git gateway first:
+   - `git show local/fast-build:BoApi/BoApi/BoApi.csproj` (check `<TargetFramework>`)
+   - `git rev-list --left-right --count local/fast-build...<task-branch>`
+2. **Do not merge a diverged hotfix/prelive branch into `local/fast-build`** (`Start-FastBuild.ps1` refuses `hotfix/`, `prelive/`, `release/` branches and mismatched `TargetFramework` by default).
+3. **Do not run raw `dotnet build` directly in the task worktree** (`ai/hooks/build-guard-hook.ps1` blocks it). Report the checked `TargetFramework` and divergence to the user first; once the user explicitly approves building on the hotfix task worktree, run:
+   ```
+   pwsh -NoProfile -File ai-project/tools/Invoke-HotfixBuild.ps1 -Worktree <task-worktree> -Reason "<checked TFM and divergence>"
+   ```
+   The wrapper refuses non-hotfix branches, prints the verified `TargetFramework` and divergence, and passes `/p:GenerateDocumentationFile=false` so `BoApi.xml` stays clean (while workspace root `Directory.Build.props` still excludes old `Migrations\**\*.cs`).
+
 ## Limits
 
 - Never touch any database: no `database update`, no scripts against a DB. The user handles DB changes. When the app may be run, including against UAT, is set by `ai/rules/build-test.md`.

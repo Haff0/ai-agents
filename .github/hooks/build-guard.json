@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "hooks": {
+    "PreToolUse": [
+      {
+        "type": "command",
+        "matcher": "Bash",
+        "command": "pwsh -NoProfile -ExecutionPolicy Bypass -File \"C:/Users/user/source/repos/Claude/ai/hooks/build-guard-hook.ps1\" -Client copilot",
+        "timeoutSec": 30
+      }
+    ]
+  }
+}
