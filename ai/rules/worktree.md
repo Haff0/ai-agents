@@ -31,13 +31,13 @@ Phiên nền (background) từ chối sửa file ở checkout chính cho tới k
 3. `git -C <git-root> worktree add <path> -b <branch> <base>`
    - Nhánh của plan: `plan/<plan-id>` (`<plan-id>` dạng `NNN-ten-plan`), mặc định của `New-TaskWorktree.ps1 -Plan <plan-id>`.
    - Nhánh của Jira task: theo skill `git-conventions` (`<type>/<KEY>-<Short-description>`); task FE bỏ qua skill này.
-4. Kiểm tra checkout vừa tạo — bắt buộc, không bỏ qua:
+4. Kiểm tra checkout vừa tạo — bắt buộc, không bỏ qua (có thể chạy gọn trong 1 lệnh `pwsh -NoProfile -File ai/tools/Get-RepoSnapshot.ps1 -Path <path>`):
    - `git -C <path> rev-parse --show-toplevel`
    - `git -C <path> branch --show-current`
    - `git -C <path> status --short`
    - `git -C <path> remote -v`
 
-   Sự hiện diện của `.git` không đủ để chứng minh checkout dùng được.
+   Sự hiện diện của `.git` không đủ để chứng minh checkout dùng được. Repo có cấu hình `sparseExcludePatterns` trong `ai-project/repos.json` (ví dụ loại `BoApi/Entities/Migrations/` cũ) sẽ được `New-TaskWorktree.ps1` áp dụng sparse-checkout mặc định; truyền `-FullCheckout` nếu task cần thao tác trực tiếp với file bị loại trừ.
 
 ## Docs của task (luôn trên `main`)
 
