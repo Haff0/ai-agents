@@ -1,0 +1,13 @@
+<!--
+  Used by the fast-build skill: passed as -p:CustomAfterMicrosoftCommonTargets=<this file>.
+  The workspace Directory.Build.* files keep every migration out of the Entities compile (except the ModelSnapshot files).
+  In a fast-build worktree the old migrations are gone (one empty Baseline per DbContext), so only the migrations added
+  after the baseline are left. This file compiles their Up/Down code, so a build proves they compile.
+  Designer files are skipped on purpose: each one repeats the whole model (about 1.3 MB each in Stock).
+  Directory.Build.* stay imported. Never use it outside a fast-build worktree: there it would compile every old migration.
+-->
+<Project>
+  <ItemGroup Condition="'$(MSBuildProjectName)' == 'Entities'">
+    <Compile Include="Migrations\**\*.cs" Exclude="Migrations\**\*.Designer.cs;Migrations\**\*ModelSnapshot.cs" />
+  </ItemGroup>
+</Project>

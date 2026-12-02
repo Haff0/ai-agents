@@ -51,6 +51,16 @@ It stops with an error when the base or the task worktree has uncommitted change
 
 By hand (only if the script cannot be used): the same steps with `git -C <path> ...` (register the folder with `Sync-VsCodeIgnoredRepos.ps1 -Add` first, then `worktree add --no-track -b fast-build-<task> <path> local/fast-build`, `config branch.fast-build-<task>.pushRemote no-push-local-branch`, `Copy-BuildCache.ps1`, `merge --no-edit local/fast-build`, `merge --no-edit <task-branch>`). For a build-only run of uncommitted work: `git -C <task-worktree> diff HEAD | git -C <fast-build-task> apply`, and discard it in the fast-build worktree afterwards (`git restore .` and `git clean -fd` there, never in the task worktree). To keep a stranger's uncommitted file out of a merge, stash only that path with `git stash push -m "<unique-tag>" -- <path>`, merge, then `git stash apply <sha>` and drop that entry.
 
+Run the script from the main workspace checkout (`<ws>\ai-project\tools\...`, absolute path), not from a root-repo worktree: the git gateway takes the workspace root from the location of its own copy, so from a worktree it does not recognise the repos under `src/` and denies `git config branch.<name>.pushRemote`.
+
+## Migrations in the build
+
+The workspace `Directory.Build.props` and `Directory.Build.targets` keep every migration out of the `Entities` compile except the `*ModelSnapshot.cs` files, so that a build does not compile hundreds of MB of Designer files (about 240 MB in `Ticketing`, 500 MB in `Stock`). The app also calls `Database.Migrate()` at start-up, so do not switch the exclusion off for the checkouts that hold the app. Because of it, a plain build never compiles a migration, even one added after the baseline.
+
+In a fast-build worktree the old migrations are gone, so `ai-project/tools/fast-build-migrations.targets` (passed as `-p:CustomAfterMicrosoftCommonTargets`) adds the remaining `Migrations\**\*.cs` to the compile, except `*.Designer.cs` and the snapshots. It adds a few KB of source; a Designer file is about 1.3 MB in `Stock`. Do not turn `ImportDirectoryBuildProps` or `ImportDirectoryBuildTargets` off: the workspace files stay in force.
+
+Never pass that file in the task worktree or the main checkout: there it would compile every old migration. A Designer file with an error is not caught by this build.
+
 ## Build cache (`bin/` and `obj/`)
 
 A new worktree has no `bin/` or `obj/`, so its first build restores and compiles everything. The base worktree keeps them from its last build; copying them into a new task worktree makes that first build incremental.
@@ -66,7 +76,7 @@ A new worktree has no `bin/` or `obj/`, so its first build restores and compiles
   So the cache saves little on `Ticketing` and `Stock` (about 5 s, minus the copy) because the squash already removed the big cost; it matters more on `Membership`. A fully cold machine (no warm compiler server, empty NuGet cache) was not measured.
 - `Copy-BuildCache.ps1` keeps the timestamps on purpose: the new worktree's sources are newer than the copied outputs, so MSBuild never treats a stale output as current. Never "touch" the copied files.
 - Do not commit `bin/` or `obj/` into `local/fast-build`. It is as fast (27 s measured) but each build then leaves about 130 tracked files modified, so no fast-build worktree is ever clean (cleanup, `status` checks and `worktree remove` all break), and every refresh adds hundreds of MB to the repo.
-- Keep the cache fresh. The script prints whether the base HEAD is the commit the cache was built at. When it says stale or no marker, first build the base once in the base worktree: `dotnet build -c Debug BoApi/BoApi/BoApi.csproj` (same entry project in all three repos), then `pwsh ai-project/tools/Copy-BuildCache.ps1 -From <base-worktree> -Mark`, then copy. A stale cache is still correct (changed projects just rebuild), only slower.
+- Keep the cache fresh. The script prints whether the base HEAD is the commit the cache was built at. When it says stale or no marker, first build the base once in the base worktree: `dotnet build -c Debug BoApi/BoApi/BoApi.csproj -p:CustomAfterMicrosoftCommonTargets=<ws>\ai-project\tools\fast-build-migrations.targets` (same entry project in all three repos), then `pwsh ai-project/tools/Copy-BuildCache.ps1 -From <base-worktree> -Mark`, then copy. A stale cache is still correct (changed projects just rebuild), only slower.
 - If the base worktree is recreated, its cache is gone: the first build refreshes it.
 
 ## Build or test
@@ -74,10 +84,11 @@ A new worktree has no `bin/` or `obj/`, so its first build restores and compiles
 1. Prepare the task worktree (including the build cache): `Start-FastBuild.ps1`.
 2. Run the build or test in the background, inside `<fast-build-task>` only. Use the PowerShell or Bash tool with `run_in_background: true`, give the project by absolute path (no `cd` needed) and write all output to a log file in the job's temp folder (`$CLAUDE_JOB_DIR/tmp`; outside a background job, the session scratchpad):
    ```
-   dotnet build -c Debug <fast-build-task>\BoApi\BoApi\BoApi.csproj *> <log> ; "exit=$LASTEXITCODE" | Add-Content <log>
+   dotnet build -c Debug <fast-build-task>\BoApi\BoApi\BoApi.csproj -p:CustomAfterMicrosoftCommonTargets=<ws>\ai-project\tools\fast-build-migrations.targets *> <log> ; "exit=$LASTEXITCODE" | Add-Content <log>
    ```
-   Tests the same way: `dotnet test <test-project> *> <log>` (no `--no-build`, so the changed code is compiled). Do not poll and do not sleep: keep working on other parts of the task, or end the turn if nothing else is left. The harness reports when the command ends; only then read the tail of the log (the `exit=` line, `error` lines, `Build succeeded`, test totals) instead of the whole file. Start the build and the test of one worktree one after the other, never at the same time (they share `obj/`).
-3. Log the exact command and the real result in the task log (`task-workflow` step 5), and say that it ran on the squashed baseline: it proves the code compiles and the tests pass without the old migrations, not that the old migrations are valid.
+   Tests the same way: `dotnet test <test-project> -p:CustomAfterMicrosoftCommonTargets=<same file> *> <log>` (no `--no-build`, so the changed code is compiled).
+   The extra property makes the build compile the migrations added after the baseline (see "Migrations in the build"). Keep it on every build of the worktree, including the cache refresh: switching it on and off makes `Entities` and everything after it rebuild. Do not poll and do not sleep: keep working on other parts of the task, or end the turn if nothing else is left. The harness reports when the command ends; only then read the tail of the log (the `exit=` line, `error` lines, `Build succeeded`, test totals) instead of the whole file. Start the build and the test of one worktree one after the other, never at the same time (they share `obj/`).
+3. Log the exact command and the real result in the task log (`task-workflow` step 5), and say that it ran on the squashed baseline: it proves the code compiles and the tests pass without the old migrations, not that the old migrations are valid. Migrations added after the baseline are compiled, but only their `Up`/`Down` file, not the `*.Designer.cs` file.
    The base branch has a commit "Do not generate the XML documentation file in fast build" that removes `<DocumentationFile>BoApi.xml</DocumentationFile>` from `BoApi/BoApi/BoApi.csproj`. Without it, a Debug build rewrites the tracked `BoApi/BoApi/BoApi.xml` in `Ticketing` and `Stock` and the worktree is never clean. With it, a clean worktree stays clean after a build; if a build still changes a tracked file, leave it and tell the user.
 4. Keep the worktree for the next build of the same task so the incremental build stays fast, until the task branch is pushed (next section). Do not remove it earlier just because a build finished.
 
