@@ -17,7 +17,7 @@ Task lớn nhiều workstream vẫn dùng `documentation/engineering-director/<s
 
 | Key | Tiêu đề | Status | Log |
 | --- | --- | --- | --- |
-| YT-2616 | BE - Update the store procedures to use the correct database | PR pending (#19348 -> dev-generic-ticket); fast-build 0 errors; worktrees cleaned | [log](jt-Ticketing/yt-2616/log.md) |
+| YT-2616 | BE - Update the store procedures to use the correct database | Moved MainSynonymSql to Entities/Extensions; fast-build 0 errors; awaiting commit/push | [log](jt-Ticketing/yt-2616/log.md) |
 | DEP-348 | Cadw Pre-live Deployment BO HF xx/xx/2026 | PR #19345 pending vào hotfix/cadw/DEP-348 (Ticketing) | [log](jt-Ticketing/dep-348/log.md) |
 | YS-12381 | BE - Support upgrade and downgrade plan changes | Đã sửa code, chờ kiểm chứng fast-build/test | [log](jt-Membership/ys-12381/log.md) |
 | YC-960 | Change DeleteMemberJob scope | PR #2285 pending vào hotfix/cadw/YC-960 | [log](jt-Membership/yc-960/log.md) |
