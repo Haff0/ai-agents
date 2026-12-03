@@ -30,7 +30,9 @@ param(
     [string]$RegistryPath,
     # Machine overlay (accounts such as codex-work). Default: ai/agents/registry.local.json when -RegistryPath is not set.
     [string]$LocalRegistryPath,
-    [string]$WorkDir
+    [string]$WorkDir,
+    [string]$Model,
+    [ValidateSet('', 'low', 'medium', 'high', 'xhigh', 'max')][string]$Effort
 )
 $ErrorActionPreference = 'Stop'
 
@@ -202,6 +204,8 @@ function Complete-Call {
         promptSha256 = $Audit.PromptSha256
         promptMasked = $Audit.PromptMasked
         ancestorCheck = $Audit.AncestorCheck
+        model      = $(if ($Model) { $Model } else { $null })
+        effort     = $(if ($Effort) { $Effort } else { $null })
     }
     Write-CallAudit -Record $record
     [Console]::Out.WriteLine(($envelope | ConvertTo-Json -Compress -Depth 4))
@@ -291,7 +295,19 @@ function Invoke-AskAi {
     $audit.PromptSha256 = ([BitConverter]::ToString($sha.ComputeHash($script:Utf8.GetBytes($prompt))) -replace '-', '').ToLowerInvariant()
 
     # 4. Build the command line.
-    $argList = @($base)
+    if ($Model -and $Model -notmatch '^[A-Za-z0-9][A-Za-z0-9._:/-]*$') {
+        & $fail 'invalid-model' "Model id '$Model' contains unsupported characters."
+    }
+    $extraFlags = @()
+    if ($Model) {
+        if ($baseName -eq 'codex') { $extraFlags += @('-m', $Model) }
+        elseif ($baseName -in 'claude', 'agy') { $extraFlags += @('--model', $Model) }
+    }
+    if ($Effort) {
+        if ($baseName -eq 'codex') { $extraFlags += @('-c', "model_reasoning_effort=`"$Effort`"") }
+        elseif ($baseName -in 'claude', 'agy') { $extraFlags += @('--effort', $Effort) }
+    }
+    $argList = @($base) + $extraFlags
     $tmpFile = $null
     foreach ($flag in $outputFlags) {
         $argList += $flag

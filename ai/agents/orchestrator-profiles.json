@@ -1,0 +1,73 @@
+{
+  "$schema": "./orchestrator-profiles.schema.json",
+  "description": "Built-in Planner + Fast Executor profiles for ai/tools/Invoke-AiOrchestrator.ps1. Each profile locks model and reasoning effort automatically (no manual effort flag). Override or add machine-specific profiles (such as custom account or model names) under orchestratorProfiles in ai/agents/registry.local.json.",
+  "version": 1,
+  "defaultProfile": "claude-codex",
+  "profiles": {
+    "claude-codex": {
+      "description": "Balanced cross-family pair: Claude Opus read-only Planner (high effort) + Codex Executor (low effort).",
+      "planner": { "target": "claude", "model": "opus", "effort": "high" },
+      "executor": { "target": "codex", "model": "gpt-6-luna", "effort": "low" },
+      "limits": {
+        "executorFailuresBeforeReplan": 2,
+        "maxReplanCycles": 2,
+        "maxAcceptanceRetries": 1,
+        "plannerTimeoutSec": 300,
+        "executorTimeoutSec": 1800,
+        "verifyTimeoutSec": 600
+      }
+    },
+    "claude-sonnet-codex": {
+      "description": "Quota-saving cross-family pair: Claude Sonnet read-only Planner (high effort) + Codex Executor (low effort).",
+      "planner": { "target": "claude", "model": "sonnet", "effort": "high" },
+      "executor": { "target": "codex", "model": "gpt-6-luna", "effort": "low" },
+      "limits": {
+        "executorFailuresBeforeReplan": 2,
+        "maxReplanCycles": 2,
+        "maxAcceptanceRetries": 1,
+        "plannerTimeoutSec": 300,
+        "executorTimeoutSec": 1800,
+        "verifyTimeoutSec": 600
+      }
+    },
+    "agy-codex": {
+      "description": "Antigravity read-only Planner (high effort) + Codex Executor (low effort).",
+      "planner": { "target": "agy", "model": null, "effort": "high" },
+      "executor": { "target": "codex", "model": "gpt-6-luna", "effort": "low" },
+      "limits": {
+        "executorFailuresBeforeReplan": 2,
+        "maxReplanCycles": 2,
+        "maxAcceptanceRetries": 1,
+        "plannerTimeoutSec": 600,
+        "executorTimeoutSec": 1800,
+        "verifyTimeoutSec": 600
+      }
+    },
+    "agy-self": {
+      "description": "Single-vendor Antigravity pair (pin specific Planner/Executor models such as Neon/Carbon + Hydrogen in registry.local.json).",
+      "planner": { "target": "agy", "model": null, "effort": "high" },
+      "executor": { "target": "agy", "model": null, "effort": "low" },
+      "limits": {
+        "executorFailuresBeforeReplan": 2,
+        "maxReplanCycles": 2,
+        "maxAcceptanceRetries": 1,
+        "plannerTimeoutSec": 600,
+        "executorTimeoutSec": 1800,
+        "verifyTimeoutSec": 600
+      }
+    },
+    "claude-self": {
+      "description": "Single-vendor Claude pair: Opus Planner (high effort) + Sonnet Executor (low effort).",
+      "planner": { "target": "claude", "model": "opus", "effort": "high" },
+      "executor": { "target": "claude", "model": "sonnet", "effort": "low" },
+      "limits": {
+        "executorFailuresBeforeReplan": 2,
+        "maxReplanCycles": 2,
+        "maxAcceptanceRetries": 1,
+        "plannerTimeoutSec": 300,
+        "executorTimeoutSec": 1800,
+        "verifyTimeoutSec": 600
+      }
+    }
+  }
+}

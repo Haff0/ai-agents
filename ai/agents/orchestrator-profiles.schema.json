@@ -1,0 +1,68 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Orchestrator profiles (Planner + Fast Executor)",
+  "description": "Defines fixed Planner/Executor pairs with locked reasoning effort for ai/tools/Invoke-AiOrchestrator.ps1. Effort is intentionally fixed per profile and cannot be overridden on the command line.",
+  "type": "object",
+  "required": ["version", "profiles"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "type": "string" },
+    "description": { "type": "string" },
+    "version": { "type": "integer", "const": 1 },
+    "defaultProfile": { "type": "string", "minLength": 1 },
+    "profiles": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": { "$ref": "#/definitions/profile" }
+    }
+  },
+  "definitions": {
+    "effort": {
+      "type": ["string", "null"],
+      "enum": ["low", "medium", "high", "xhigh", "max", null]
+    },
+    "roleSpec": {
+      "type": "object",
+      "required": ["target"],
+      "additionalProperties": false,
+      "properties": {
+        "target": {
+          "type": "string",
+          "pattern": "^[a-z0-9_-]+$",
+          "description": "CLI target name from registry.json or registry.local.json."
+        },
+        "model": {
+          "type": ["string", "null"],
+          "description": "Explicit model id, or null to inherit the target's default model."
+        },
+        "effort": {
+          "$ref": "#/definitions/effort",
+          "description": "Locked reasoning effort level passed to the CLI when supported."
+        }
+      }
+    },
+    "limits": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "executorFailuresBeforeReplan": { "type": "integer", "minimum": 1, "maximum": 5 },
+        "maxReplanCycles": { "type": "integer", "minimum": 0, "maximum": 5 },
+        "maxAcceptanceRetries": { "type": "integer", "minimum": 0, "maximum": 3 },
+        "plannerTimeoutSec": { "type": "integer", "minimum": 30, "maximum": 3600 },
+        "executorTimeoutSec": { "type": "integer", "minimum": 30, "maximum": 3600 },
+        "verifyTimeoutSec": { "type": "integer", "minimum": 10, "maximum": 1800 }
+      }
+    },
+    "profile": {
+      "type": "object",
+      "required": ["planner", "executor"],
+      "additionalProperties": false,
+      "properties": {
+        "description": { "type": "string" },
+        "planner": { "$ref": "#/definitions/roleSpec" },
+        "executor": { "$ref": "#/definitions/roleSpec" },
+        "limits": { "$ref": "#/definitions/limits" }
+      }
+    }
+  }
+}

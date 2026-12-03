@@ -20,6 +20,8 @@ param(
     # defaults to T2, a claude worker uses its account's default model unless -Tier is given. A null tier means the CLI default.
     [ValidateSet('T1', 'T2', 'T3', 'T4')][string]$Tier,
     [string]$Model,
+    [ValidateSet('', 'low', 'medium', 'high', 'xhigh', 'max')][string]$Effort,
+    [string]$LocalRegistryPath,
     [switch]$DryRun
 )
 $ErrorActionPreference = 'Stop'
@@ -45,7 +47,7 @@ function Write-WorkerAudit([bool]$Ok, $Exit, [long]$Ms, $Err, [string]$PromptTex
         Write-AuditRecord -Record ([ordered]@{
                 type = 'cross-ai-call'; ts = (Get-Date).ToString('o'); ai = $(if ($env:AI_CALLER) { $env:AI_CALLER } else { 'unknown' })
                 target = $Target; via = 'worker'; launched = $true; depth = [int]($env:AI_CALL_DEPTH); ok = $Ok; error = $Err; exitCode = $Exit
-                durationMs = $Ms; model = $model; promptChars = $PromptText.Length
+                durationMs = $Ms; model = $model; effort = $(if ($Effort) { $Effort } else { $null }); promptChars = $PromptText.Length
                 promptSha256 = ([BitConverter]::ToString([Security.Cryptography.SHA256]::HashData($bytes)) -replace '-', '').ToLowerInvariant()
             })
     }
@@ -65,16 +67,18 @@ if ($wt -eq $repoRoot) { Out-Result $false $null 0 $null $null 'refusing the mai
 
 # Env and launch facts from this machine's registry.
 $envMap = @{}
-$localPath = Join-Path $repoRoot 'ai\agents\registry.local.json'
+$localPath = if ($LocalRegistryPath) { $LocalRegistryPath } else { Join-Path $repoRoot 'ai\agents\registry.local.json' }
 $entry = $null
-if (Test-Path $localPath) {
-    $reg = Get-Content -Raw -Encoding UTF8 $localPath | ConvertFrom-Json
-    $entry = $reg.targets.$Target
+if (Test-Path -LiteralPath $localPath) {
+    $reg = Get-Content -Raw -Encoding UTF8 -LiteralPath $localPath | ConvertFrom-Json
+    $entry = if ($reg.targets) { $reg.targets.$Target } else { $null }
 }
 if ($entry -and $entry.env) { foreach ($p in $entry.env.PSObject.Properties) { $envMap[$p.Name] = [string]$p.Value } }
-$family = if ($Target -like 'codex*') { 'codex' } elseif ($Target -like 'claude*') { 'claude' } else { $null }
+$baseFamily = if ($entry -and $entry.extends) { [string]$entry.extends } else { $Target }
+$family = if ($baseFamily -like 'codex*') { 'codex' } elseif ($baseFamily -like 'claude*') { 'claude' } elseif ($baseFamily -like 'agy*') { 'agy' } else { $null }
 if (-not $family) { Out-Result $false $null 0 $null $null "unknown target family: $Target" }
-if ($Target -notin 'codex', 'claude' -and -not $entry) { Out-Result $false $null 0 $null $null "target '$Target' is not in registry.local.json" }
+if ($Target -notin 'codex', 'claude', 'agy' -and -not $entry) { Out-Result $false $null 0 $null $null "target '$Target' is not in registry.local.json" }
+if ($Model -and $Model -notmatch '^[A-Za-z0-9][A-Za-z0-9._:/-]*$') { Out-Result $false $null 0 $null $null "invalid model id: $Model" }
 
 # Model for this run (see the parameter comment above).
 $tierName = if ($Tier) { $Tier } elseif ($family -eq 'codex') { 'T2' } else { $null }
@@ -88,20 +92,27 @@ if (-not $model -and $tierName -and (Test-Path -LiteralPath $registryPath)) {
 # The task worktree lives under <repo>/<worktreesDir>/, so deny edits to every other top-level folder of the main checkout and to each file already in its root (new files in the root are not covered by a rule).
 $denyMain = @(Get-ChildItem -LiteralPath $repoRoot -Force | Where-Object { $_.Name -ne $wtTop } | ForEach-Object { if ($_.PSIsContainer) { "Edit(/$($_.Name)/**)" } else { "Edit(/$($_.Name))" } })
 $lastFile = Join-Path $wt ".ai-worker-$Target-last.md"
+$cmdOverride = if ($entry -and $entry.command -and [string]$entry.command -match '^[A-Za-z0-9_.-]+$') { [string]$entry.command } else { $null }
+$promptAsArg = $false
 if ($family -eq 'codex') {
-    $cmd = 'codex'
-    $argv = @('exec') + $(if ($model) { @('-m', $model) } else { @() }) + @('-s', 'workspace-write', '-C', $wt, '-o', $lastFile, '-')
+    $cmd = if ($cmdOverride) { $cmdOverride } else { 'codex' }
+    $argv = @('exec') + $(if ($model) { @('-m', $model) } else { @() }) + $(if ($Effort) { @('-c', "model_reasoning_effort=`"$Effort`"") } else { @() }) + @('-s', 'workspace-write', '-C', $wt, '-o', $lastFile, '-')
+}
+elseif ($family -eq 'agy') {
+    $cmd = if ($cmdOverride) { $cmdOverride } else { 'agy' }
+    $argv = @('--mode', 'accept-edits', '--add-dir', $wt) + $(if ($model) { @('--model', $model) } else { @() }) + $(if ($Effort) { @('--effort', $Effort) } else { @() }) + @('--output-format', 'json', '--print')
+    $promptAsArg = $true
 }
 else {
-    $cmd = 'claude'
+    $cmd = if ($cmdOverride) { $cmdOverride } else { 'claude' }
     # The session is saved (so /resume shows it) under the repo root, which is the cwd for claude; the task worktree is added as an allowed directory.
-    $argv = @('-p') + $(if ($model) { @('--model', $model) } else { @() }) + @('--permission-mode', 'acceptEdits', '--add-dir', $wt, '--allowedTools') + $extraTools +
+    $argv = @('-p') + $(if ($model) { @('--model', $model) } else { @() }) + $(if ($Effort) { @('--effort', $Effort) } else { @() }) + @('--permission-mode', 'acceptEdits', '--add-dir', $wt, '--allowedTools') + $extraTools +
         @("Bash($($gitCall):*)",
         '--disallowedTools', "Bash($gitCall push*)", "Bash($gitCall * push*)") + $denyMain
 }
 
 if ($DryRun) {
-    [Console]::Out.WriteLine(([ordered]@{ dryRun = $true; target = $Target; cwd = $wt; branch = $branch; model = $model; command = $cmd; args = $argv; env = @($envMap.Keys) } | ConvertTo-Json -Compress))
+    [Console]::Out.WriteLine(([ordered]@{ dryRun = $true; target = $Target; cwd = $wt; branch = $branch; model = $model; effort = $(if ($Effort) { $Effort } else { $null }); command = $cmd; args = $argv; env = @($envMap.Keys) } | ConvertTo-Json -Compress))
     exit 0
 }
 
@@ -112,16 +123,25 @@ if ($family -eq 'claude') {
     $runDir = $repoRoot
     $prompt = "Work ONLY inside this task worktree: $wt (branch $branch). Edit files there by absolute path and run the project's build or test commands from that directory. Never edit or commit in $repoRoot itself (edits there are denied). The worktree already exists: do not create or remove worktrees. Do not write task logs or documentation files; report what you did in your final reply and the orchestrator logs it.`n`n" + $prompt
 }
+elseif ($family -eq 'agy') {
+    $prompt = "Work ONLY inside this task worktree: $wt (branch $branch). Never edit outside $wt and never create or remove worktrees. Do not write task logs or documentation files; report what you did in your final reply.`n`n" + $prompt
+}
 $prompt = "Never start git directly. Every git command goes through the gateway: $gitCall -C `"$wt`" <git command> ... Do not push.`n`n" + $prompt
 $sw = [Diagnostics.Stopwatch]::StartNew()
-$job = Start-Job -ArgumentList $cmd, $argv, $runDir, $prompt, $envMap -ScriptBlock {
-    param($cmd, $argv, $runDir, $prompt, $envMap)
+$job = Start-Job -ArgumentList $cmd, $argv, $runDir, $prompt, $envMap, $promptAsArg -ScriptBlock {
+    param($cmd, $argv, $runDir, $prompt, $envMap, $promptAsArg)
     foreach ($k in $envMap.Keys) { Set-Item -Path "Env:$k" -Value $envMap[$k] }
     $env:AI_CALL_DEPTH = '1'
     [Console]::InputEncoding = [Text.UTF8Encoding]::new($false)
     [Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)   # without this Vietnamese text in the worker's reply is garbled
     Set-Location -LiteralPath $runDir
-    $out = $prompt | & $cmd @argv 2>&1 | Out-String
+    if ($promptAsArg) {
+        $fullArgs = @($argv) + @($(if ($prompt.StartsWith('-')) { ' ' + $prompt } else { $prompt }))
+        $out = & $cmd @fullArgs 2>&1 | Out-String
+    }
+    else {
+        $out = $prompt | & $cmd @argv 2>&1 | Out-String
+    }
     [pscustomobject]@{ exit = $LASTEXITCODE; out = $out }
 }
 if (-not (Wait-Job $job -Timeout $TimeoutSec)) {
@@ -131,6 +151,15 @@ if (-not (Wait-Job $job -Timeout $TimeoutSec)) {
 }
 $res = Receive-Job $job; Remove-Job $job -Force
 if ($family -eq 'claude') { Set-Content -LiteralPath $lastFile -Value $res.out -Encoding UTF8 }
+elseif ($family -eq 'agy') {
+    $reply = $res.out
+    try {
+        $parsed = $res.out | ConvertFrom-Json
+        if ($null -ne $parsed.response) { $reply = [string]$parsed.response }
+    }
+    catch { }
+    Set-Content -LiteralPath $lastFile -Value $reply -Encoding UTF8
+}
 $diff = $null
 try { $diff = (Invoke-GatedGit -Root $wt -GitArgs 'diff', '--stat', 'HEAD' 2>$null) -join "`n" } catch { $diff = "diff unavailable: $($_.Exception.Message)" }   # git can fail without a console when run in the background
 Write-WorkerAudit ($res.exit -eq 0) $res.exit $sw.ElapsedMilliseconds $(if ($res.exit -ne 0) { 'cli-exit-nonzero' } else { $null }) $brief

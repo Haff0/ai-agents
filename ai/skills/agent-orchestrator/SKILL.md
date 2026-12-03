@@ -35,6 +35,7 @@ Use the roles and routes in the registry, not your preference:
 | A question or a read (search, summary, review) | `ai/tools/ask-ai.ps1 -Target <name> -PromptFile <brief>` | the first working target of a route such as `review` or `read-large` (see below) |
 | Two to four independent code tasks at once | `ai/tools/Invoke-AiWorkerBatch.ps1 -JobsFile <jobs.json> [-Commit]` (format in the script header) | one worktree per job, at most 4, no shared files between jobs; `-Commit` stages and commits each successful job with its one-line `commitMessage`; read every `changed` list and diff before merging |
 | Writing code or files in a task worktree | `ai/tools/Invoke-AiWorker.ps1 -Target <name> -Worktree <path> -PromptFile <brief>` | a target whose `roles` include `implement-heavy` or `implement-light` |
+| Single-turn 4-step Planner + Fast Executor run in one task worktree | `ai/tools/Invoke-AiOrchestrator.ps1 -Profile <name> -Worktree <path> -TaskFile <task.md> [-VerifyCommand "..."] [-Commit -CommitMessage "..."]` | a locked profile from `ai/agents/orchestrator-profiles.json` (or `orchestratorProfiles` in `registry.local.json`) |
 | Several independent read-only questions or reviews at once | `ai/tools/agent-gateway/scripts/Invoke-Gateway.ps1 -Path /fanout` (policy: "Gateway" in `agent-usage.md`) | combos `codex-pool`, `review`; text only, put the code in the brief, `Internal` data only to codex, agy, claude-cli |
 | An independent check of what a writer produced | `ask-ai.ps1 -Target <name>` from the route `review-of-<writer family>` | a different AI family from the writer; the same family only as a stated fallback |
 
@@ -112,6 +113,17 @@ Every delegated call has a fixed cost before any real work: about 5 seconds, and
 - **Run long workers in the background** and do your own part meanwhile; do not poll.
 - **Pick the target for the constraint you have.** When time matters more than quota, a faster target is worth it (in one sample Claude reviewed in 21 s what Codex took 62 s for); when the paid quota matters more, use the free one and accept the wait. Say which you chose in the log.
 - **Do not re-ask.** If the same read-only question on unchanged files was already answered in this task, reuse the answer.
+
+### Paired Planner + Fast Executor mode (`Invoke-AiOrchestrator.ps1`)
+
+For multi-file T2-T4 tasks inside one task worktree, `Invoke-AiOrchestrator.ps1` runs a 4-step closed loop in one command using a fixed profile from `ai/agents/orchestrator-profiles.json` (extended by `orchestratorProfiles` in `registry.local.json`):
+
+1. **Plan (read-only):** Planner (`ask-ai.ps1`, high effort) inspects the worktree and writes a concrete plan without editing files.
+2. **Execute:** Fast Executor (`Invoke-AiWorker.ps1`, low effort) applies edits and runs the optional `-VerifyCommand` (must be permitted by `ai/rules/build-test.md`).
+3. **Troubleshoot / Re-plan:** After `executorFailuresBeforeReplan` consecutive failures (default 2) or when the Executor emits `ORCHESTRATOR_HANDOFF: <reason>`, control returns to Planner (read-only) to diagnose the root cause and emit `VERDICT: REPLAN` or `VERDICT: BLOCKED`.
+4. **Acceptance:** Planner inspects the diff and verification result and returns `VERDICT: ACCEPT` or `VERDICT: REVISE` (up to `maxAcceptanceRetries` passes).
+
+Reasoning effort is locked by the profile (no `-Effort` override). Skip this mode for tiny T1 single-file edits where CLI startup overhead outweighs the savings. Use `-DryRun` first to inspect the resolved profile and locked efforts.
 
 ## Stop and ask the user when
 

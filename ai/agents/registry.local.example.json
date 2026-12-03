@@ -42,5 +42,22 @@
     "deep": [
       "claude"
     ]
+  },
+  "orchestratorProfiles": {
+    "neon-hydrogen": {
+      "description": "Example custom profile: pin exact model names returned by `agy models` on this machine.",
+      "planner": { "target": "agy", "model": null, "effort": "high" },
+      "executor": { "target": "agy", "model": null, "effort": "low" },
+      "limits": {
+        "executorFailuresBeforeReplan": 2,
+        "maxReplanCycles": 2,
+        "maxAcceptanceRetries": 1
+      }
+    },
+    "claude-codex-agent": {
+      "description": "Example custom profile using a secondary Codex account as the fast executor.",
+      "planner": { "target": "claude", "model": "opus", "effort": "high" },
+      "executor": { "target": "codex-agent", "model": "gpt-6-luna", "effort": "low" }
+    }
   }
 }

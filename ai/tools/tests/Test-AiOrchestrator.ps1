@@ -1,0 +1,261 @@
+# Automated test of ai/tools/Invoke-AiOrchestrator.ps1 (4-step Planner <-> Executor loop) using deterministic stubs.
+# Calls no real AI CLI and makes no network requests. Writes only under the system temp directory.
+# Run with: pwsh -NoProfile -File ai/tools/tests/Test-AiOrchestrator.ps1
+$ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot '..\git\lib\GitGateway.ps1')
+
+$orchScript = (Resolve-Path (Join-Path $PSScriptRoot '..\Invoke-AiOrchestrator.ps1')).Path
+$workerScript = (Resolve-Path (Join-Path $PSScriptRoot '..\Invoke-AiWorker.ps1')).Path
+$repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..\..')).Path
+$tempRoot = Join-Path ([IO.Path]::GetTempPath()) ('orch-test-' + [guid]::NewGuid().ToString('N'))
+$wtParent = Join-Path $tempRoot 'wt-Repo'
+$wtPath = Join-Path $wtParent 'task-slug'
+$auditDir = Join-Path $tempRoot 'audit'
+$branch = 'tmp-orch-test-' + [guid]::NewGuid().ToString('N').Substring(0, 8)
+$wtCreated = $false
+$failures = 0
+
+$oldAuditDir = $env:AI_SHELL_AUDIT_DIR
+$oldDepth = $env:AI_CALL_DEPTH
+$oldCaller = $env:AI_CALLER
+
+New-Item -ItemType Directory -Force -Path $wtParent, $auditDir | Out-Null
+
+function Check([string]$Name, [bool]$Ok, $Detail = '') {
+    if ($Ok) { Write-Host "PASS  $Name" }
+    else { Write-Host "FAIL  $Name  $Detail"; $script:failures++ }
+}
+
+$stubAsk = Join-Path $tempRoot 'stub-ask.ps1'
+Set-Content -LiteralPath $stubAsk -Encoding UTF8 -Value @'
+param(
+    [string]$Target, [string]$PromptFile, [string]$WorkDir, [int]$TimeoutSec = 120,
+    [string]$Model, [string]$Effort, [string]$RegistryPath, [string]$LocalRegistryPath
+)
+$stateFile = $env:ORCH_STUB_STATE
+$state = Get-Content -Raw -LiteralPath $stateFile | ConvertFrom-Json
+$call = [int]$state.plannerCalls + 1
+$state.plannerCalls = $call
+$state.plannerArgs += "$Target|$Model|$Effort"
+$prompt = Get-Content -Raw -Encoding UTF8 -LiteralPath $PromptFile
+$mode = [string]$state.scenario
+$reply = ''
+if ($prompt -match 'Step 1 of 4') {
+    $reply = "1. Files to modify: demo.txt`n2. Step-by-step plan: write v1`n3. Done criteria: verify passes"
+}
+elseif ($prompt -match 'Step 3 of 4') {
+    if ($mode -eq 'handoff-blocked') { $reply = "VERDICT: BLOCKED`nNeed user decision on missing endpoint." }
+    else { $reply = "VERDICT: REPLAN`nRoot cause: marker missing.`nRevised plan: set marker to pass." }
+}
+elseif ($prompt -match 'Step 4 of 4') {
+    $acc = [int]$state.acceptCalls + 1
+    $state.acceptCalls = $acc
+    if ($mode -eq 'revise-then-accept' -and $acc -eq 1) {
+        $reply = "VERDICT: REVISE`nAdd missing edge-case check."
+    }
+    else {
+        $reply = "VERDICT: ACCEPT`nAll Done criteria verified."
+    }
+}
+$state | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $stateFile -Encoding UTF8
+[Console]::Out.WriteLine(([ordered]@{ ok = $true; target = $Target; durationMs = 10; summary = $reply; truncated = $false; error = $null; verified = $true } | ConvertTo-Json -Compress))
+exit 0
+'@
+
+$stubWorker = Join-Path $tempRoot 'stub-worker.ps1'
+Set-Content -LiteralPath $stubWorker -Encoding UTF8 -Value @'
+param(
+    [string]$Target, [string]$Worktree, [string]$PromptFile, [int]$TimeoutSec = 1800,
+    [string]$Tier, [string]$Model, [string]$Effort, [string]$LocalRegistryPath, [switch]$DryRun
+)
+$stateFile = $env:ORCH_STUB_STATE
+$state = Get-Content -Raw -LiteralPath $stateFile | ConvertFrom-Json
+$call = [int]$state.executorCalls + 1
+$state.executorCalls = $call
+$state.executorArgs += "$Target|$Model|$Effort"
+$prompt = Get-Content -Raw -Encoding UTF8 -LiteralPath $PromptFile
+$mode = [string]$state.scenario
+$lastFile = Join-Path $Worktree ".ai-worker-$Target-last.md"
+$markerFile = Join-Path $Worktree '.orch-verify-state'
+$reply = "Applied edits on attempt $call."
+
+if ($mode -eq 'happy' -or $mode -eq 'revise-then-accept') {
+    Set-Content -LiteralPath $markerFile -Value 'PASS' -Encoding UTF8
+}
+elseif ($mode -eq 'replan-recover') {
+    if ($prompt -match 'Revised plan: set marker to pass') {
+        Set-Content -LiteralPath $markerFile -Value 'PASS' -Encoding UTF8
+        $reply = 'Applied revised plan.'
+    }
+    else {
+        Set-Content -LiteralPath $markerFile -Value 'FAIL' -Encoding UTF8
+        $reply = 'First plan attempt.'
+    }
+}
+elseif ($mode -eq 'handoff-blocked') {
+    $reply = "Checked codebase.`nORCHESTRATOR_HANDOFF: Required API contract does not exist."
+}
+elseif ($mode -eq 'replan-exhausted') {
+    Set-Content -LiteralPath $markerFile -Value 'FAIL' -Encoding UTF8
+    $reply = 'Still failing.'
+}
+
+Set-Content -LiteralPath $lastFile -Value $reply -Encoding UTF8
+$state | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $stateFile -Encoding UTF8
+[Console]::Out.WriteLine(([ordered]@{ ok = $true; target = $Target; exitCode = 0; durationMs = 15; lastMessageFile = $lastFile; diffStat = '1 file changed'; error = $null } | ConvertTo-Json -Compress))
+exit 0
+'@
+
+function New-ScenarioState([string]$Scenario) {
+    $path = Join-Path $tempRoot "state-$Scenario-$([guid]::NewGuid().ToString('N').Substring(0,6)).json"
+    [ordered]@{ scenario = $Scenario; plannerCalls = 0; executorCalls = 0; acceptCalls = 0; plannerArgs = @(); executorArgs = @() } |
+        ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $path -Encoding UTF8
+    return $path
+}
+
+function Invoke-Orch([string[]]$ExtraArgs, [string]$StatePath = $null) {
+    $env:AI_SHELL_AUDIT_DIR = $auditDir
+    $env:AI_CALLER = 'test-orch'
+    Remove-Item Env:\AI_CALL_DEPTH -ErrorAction SilentlyContinue
+    if ($StatePath) { $env:ORCH_STUB_STATE = $StatePath } else { Remove-Item Env:\ORCH_STUB_STATE -ErrorAction SilentlyContinue }
+    $lines = @(& pwsh -NoProfile -File $orchScript @ExtraArgs 2>&1)
+    $exit = $LASTEXITCODE
+    $jsonLine = $lines | Where-Object { "$($_)".TrimStart().StartsWith('{') } | Select-Object -Last 1
+    $parsed = $null
+    if ($jsonLine) { try { $parsed = "$jsonLine" | ConvertFrom-Json } catch { } }
+    return [pscustomobject]@{ Exit = $exit; Json = $parsed; Raw = (($lines | ForEach-Object { "$_" }) -join "`n") }
+}
+
+try {
+    Invoke-GatedGit -Root $repoRoot -GitArgs 'worktree', 'add', $wtPath, '-b', $branch 2>&1 | Out-Null
+    if ($LASTEXITCODE -ne 0) { throw "Could not create temp worktree (exit $LASTEXITCODE)" }
+    $wtCreated = $true
+
+    $taskFile = Join-Path $tempRoot 'task.md'
+    Set-Content -LiteralPath $taskFile -Value "Implement feature X safely. Marker SECRET-ORCH-99999 must not enter audit." -Encoding UTF8
+    $verifyCmd = 'if ((Test-Path .orch-verify-state) -and ((Get-Content -Raw .orch-verify-state).Trim() -eq "PASS")) { "tests ok"; exit 0 } else { "test failed"; exit 1 }'
+
+    # 1. Verify no -Effort override parameter exists (thinking/effort locked by profile).
+    $cmdInfo = Get-Command $orchScript
+    Check 'Invoke-AiOrchestrator exposes no -Effort override parameter' (-not $cmdInfo.Parameters.ContainsKey('Effort'))
+
+    # 2. DryRun built-in profile.
+    $r = Invoke-Orch @('-Worktree', $wtPath, '-TaskFile', $taskFile, '-Profile', 'claude-codex', '-DryRun')
+    Check 'dry run resolves built-in profile with locked efforts' (
+        $r.Exit -eq 0 -and $r.Json.dryRun -eq $true -and $r.Json.effortLocked -eq $true -and
+        $r.Json.planner.target -eq 'claude' -and $r.Json.planner.effort -eq 'high' -and
+        $r.Json.executor.target -eq 'codex' -and $r.Json.executor.effort -eq 'low'
+    ) $r.Raw
+
+    # 3. Unknown profile rejected.
+    $r = Invoke-Orch @('-Worktree', $wtPath, '-TaskFile', $taskFile, '-Profile', 'does-not-exist', '-DryRun')
+    Check 'unknown profile rejected with invalid-profile status' ($r.Exit -eq 1 -and $r.Json.status -eq 'invalid-profile') $r.Raw
+
+    # 4. Custom overlay profile in registry.local.json + agy worker DryRun.
+    $localOverlay = Join-Path $tempRoot 'registry.local.json'
+    [ordered]@{
+        version = 1
+        targets = @{}
+        orchestratorProfiles = [ordered]@{
+            'custom-neon' = [ordered]@{
+                description = 'Custom machine profile'
+                planner     = [ordered]@{ target = 'agy'; model = 'gemini-4-neon'; effort = 'high' }
+                executor    = [ordered]@{ target = 'agy'; model = 'gemini-4-hydrogen'; effort = 'low' }
+                limits      = [ordered]@{ executorFailuresBeforeReplan = 2; maxReplanCycles = 1; maxAcceptanceRetries = 1 }
+            }
+        }
+    } | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $localOverlay -Encoding UTF8
+    $r = Invoke-Orch @('-Worktree', $wtPath, '-TaskFile', $taskFile, '-Profile', 'custom-neon', '-LocalRegistryPath', $localOverlay, '-DryRun')
+    Check 'local registry overlay adds custom orchestrator profile' (
+        $r.Exit -eq 0 -and $r.Json.profile -eq 'custom-neon' -and
+        $r.Json.planner.model -eq 'gemini-4-neon' -and $r.Json.executor.model -eq 'gemini-4-hydrogen' -and
+        $r.Json.limits.maxReplanCycles -eq 1
+    ) $r.Raw
+
+    $agyDry = & pwsh -NoProfile -File $workerScript -Target agy -Worktree $wtPath -PromptFile $taskFile -Model 'gemini-4-hydrogen' -Effort low -DryRun | ConvertFrom-Json
+    Check 'Invoke-AiWorker supports agy target with locked model and effort' (
+        $agyDry.dryRun -eq $true -and $agyDry.command -eq 'agy' -and $agyDry.effort -eq 'low' -and
+        ($agyDry.args -contains '--mode') -and ($agyDry.args -contains 'accept-edits') -and
+        ($agyDry.args -contains '--effort') -and ($agyDry.args -contains '--model')
+    ) ($agyDry | ConvertTo-Json -Compress)
+
+    # 5. Nesting guard.
+    $env:AI_CALL_DEPTH = '1'
+    $nestedRaw = @(& pwsh -NoProfile -File $orchScript -Worktree $wtPath -TaskFile $taskFile -DryRun 2>&1)
+    $nestedExit = $LASTEXITCODE
+    $nestedJson = ($nestedRaw | Where-Object { "$($_)".TrimStart().StartsWith('{') } | Select-Object -Last 1) | ConvertFrom-Json
+    Remove-Item Env:\AI_CALL_DEPTH -ErrorAction SilentlyContinue
+    Check 'nested call refused when AI_CALL_DEPTH=1' ($nestedExit -eq 1 -and $nestedJson.status -eq 'refused' -and $nestedJson.error -match 'nested') ($nestedRaw -join "`n")
+
+    # 6. Main checkout refused.
+    $r = Invoke-Orch @('-Worktree', $repoRoot, '-TaskFile', $taskFile, '-DryRun')
+    Check 'main checkout / main branch refused' ($r.Exit -eq 1 -and $r.Json.status -eq 'refused') $r.Raw
+
+    # 7. Happy path: Plan -> Execute -> Verify -> Accept.
+    $st = New-ScenarioState 'happy'
+    $r = Invoke-Orch @('-Worktree', $wtPath, '-TaskFile', $taskFile, '-Profile', 'claude-codex', '-VerifyCommand', $verifyCmd, '-AskScript', $stubAsk, '-WorkerScript', $stubWorker) $st
+    $stData = Get-Content -Raw -LiteralPath $st | ConvertFrom-Json
+    Check 'happy path completes all 4 steps and passes locked model/effort' (
+        $r.Exit -eq 0 -and $r.Json.ok -eq $true -and $r.Json.status -eq 'accepted' -and
+        $r.Json.replanCycles -eq 0 -and $r.Json.acceptanceCycles -eq 1 -and
+        $stData.plannerCalls -eq 2 -and $stData.executorCalls -eq 1 -and
+        $stData.plannerArgs[0] -eq 'claude|opus|high' -and $stData.executorArgs[0] -eq 'codex|gpt-6-luna|low'
+    ) $r.Raw
+
+    # 8. 2 consecutive verify failures -> Re-plan -> Recover -> Accept.
+    $st = New-ScenarioState 'replan-recover'
+    $r = Invoke-Orch @('-Worktree', $wtPath, '-TaskFile', $taskFile, '-Profile', 'claude-codex', '-VerifyCommand', $verifyCmd, '-AskScript', $stubAsk, '-WorkerScript', $stubWorker) $st
+    $stData = Get-Content -Raw -LiteralPath $st | ConvertFrom-Json
+    Check 'two consecutive verify failures trigger Planner re-plan then recover' (
+        $r.Exit -eq 0 -and $r.Json.ok -eq $true -and $r.Json.status -eq 'accepted' -and
+        $r.Json.replanCycles -eq 1 -and $stData.executorCalls -eq 3 -and $stData.plannerCalls -eq 3
+    ) $r.Raw
+
+    # 9. Immediate ORCHESTRATOR_HANDOFF -> Planner BLOCKED.
+    $st = New-ScenarioState 'handoff-blocked'
+    $r = Invoke-Orch @('-Worktree', $wtPath, '-TaskFile', $taskFile, '-Profile', 'claude-codex', '-VerifyCommand', $verifyCmd, '-AskScript', $stubAsk, '-WorkerScript', $stubWorker) $st
+    $stData = Get-Content -Raw -LiteralPath $st | ConvertFrom-Json
+    Check 'ORCHESTRATOR_HANDOFF escalates immediately to Planner and stops on BLOCKED' (
+        $r.Exit -eq 1 -and $r.Json.ok -eq $false -and $r.Json.status -eq 'blocked' -and
+        $r.Json.replanCycles -eq 1 -and $stData.executorCalls -eq 1 -and $stData.plannerCalls -eq 2
+    ) $r.Raw
+
+    # 10. Acceptance REVISE -> Executor fix -> Acceptance ACCEPT.
+    $st = New-ScenarioState 'revise-then-accept'
+    $r = Invoke-Orch @('-Worktree', $wtPath, '-TaskFile', $taskFile, '-Profile', 'claude-codex', '-VerifyCommand', $verifyCmd, '-AskScript', $stubAsk, '-WorkerScript', $stubWorker) $st
+    $stData = Get-Content -Raw -LiteralPath $st | ConvertFrom-Json
+    Check 'acceptance REVISE runs one targeted revision loop then accepts' (
+        $r.Exit -eq 0 -and $r.Json.ok -eq $true -and $r.Json.status -eq 'accepted' -and
+        $r.Json.acceptanceCycles -eq 2 -and $stData.executorCalls -eq 2
+    ) $r.Raw
+
+    # 11. Re-plan cap reached -> escalated.
+    $st = New-ScenarioState 'replan-exhausted'
+    $r = Invoke-Orch @('-Worktree', $wtPath, '-TaskFile', $taskFile, '-Profile', 'custom-neon', '-LocalRegistryPath', $localOverlay, '-VerifyCommand', $verifyCmd, '-AskScript', $stubAsk, '-WorkerScript', $stubWorker) $st
+    Check 'exceeding maxReplanCycles stops cleanly with status=escalated' (
+        $r.Exit -eq 1 -and $r.Json.ok -eq $false -and $r.Json.status -eq 'escalated' -and $r.Json.replanCycles -eq 1
+    ) $r.Raw
+
+    # 12. Audit record written and task text never leaked into audit log.
+    $auditFiles = @(Get-ChildItem -LiteralPath $auditDir -Filter '*.jsonl' -ErrorAction SilentlyContinue)
+    $auditRaw = ($auditFiles | ForEach-Object { Get-Content -Raw -LiteralPath $_.FullName }) -join "`n"
+    Check 'orchestrator-run audit records written without leaking task content' (
+        $auditFiles.Count -ge 1 -and $auditRaw -match '"type":"orchestrator-run"' -and $auditRaw -notmatch 'SECRET-ORCH-99999'
+    ) $auditRaw
+}
+finally {
+    Remove-Item Env:\ORCH_STUB_STATE -ErrorAction SilentlyContinue
+    if ($null -eq $oldAuditDir) { Remove-Item Env:\AI_SHELL_AUDIT_DIR -ErrorAction SilentlyContinue } else { $env:AI_SHELL_AUDIT_DIR = $oldAuditDir }
+    if ($null -eq $oldDepth) { Remove-Item Env:\AI_CALL_DEPTH -ErrorAction SilentlyContinue } else { $env:AI_CALL_DEPTH = $oldDepth }
+    if ($null -eq $oldCaller) { Remove-Item Env:\AI_CALLER -ErrorAction SilentlyContinue } else { $env:AI_CALLER = $oldCaller }
+    if ($wtCreated -and (Test-Path -LiteralPath $wtPath)) {
+        Get-ChildItem -LiteralPath $wtPath -Force -Filter '.ai-worker-*-last.md' -ErrorAction SilentlyContinue | Remove-Item -Force -ErrorAction SilentlyContinue
+        Remove-Item -LiteralPath (Join-Path $wtPath '.orch-verify-state') -Force -ErrorAction SilentlyContinue
+        Invoke-GatedGit -Root $repoRoot -GitArgs 'worktree', 'remove', $wtPath 2>&1 | Out-Null
+        Invoke-GatedGit -Root $repoRoot -GitArgs 'branch', '-d', $branch 2>&1 | Out-Null
+    }
+    Remove-Item -LiteralPath $tempRoot -Recurse -Force -ErrorAction SilentlyContinue
+}
+
+if ($failures -gt 0) { Write-Host "$failures check(s) FAILED"; exit 1 }
+Write-Host 'All checks passed'

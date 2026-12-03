@@ -18,6 +18,7 @@ Mọi skill và rule khác chỉ trỏ về đây, không tự nêu lại chính
 | Đọc file rất lớn | agent `agy-reader` | prompt phải bảo agy dùng công cụ xem file, không dùng shell |
 | Nhiều câu hỏi hoặc review chỉ-đọc độc lập cùng lúc | gateway `fanout` (`ai/tools/agent-gateway/scripts/Invoke-Gateway.ps1`) | xoay tài khoản codex, chỉ nhận chữ; mục "Gateway" dưới đây |
 | Giao một việc viết code cho AI khác | skill `agent-orchestrator` (`Invoke-AiWorker.ps1`) | mỗi worker một worktree |
+| Chạy 1 lượt khép kín Planner (chỉ-đọc) ↔ Executor (nhanh) ↔ Re-plan ↔ Nghiệm thu | `Invoke-AiOrchestrator.ps1 -Profile <tên>` | profile cố định trong `ai/agents/orchestrator-profiles.json` (và `orchestratorProfiles` ở `registry.local.json`), khóa mức effort tự động; dùng cho việc T2–T4 nhiều file, không dùng cho việc T1 nhỏ |
 | Giao 2 đến 4 việc viết code độc lập cùng lúc | `Invoke-AiWorkerBatch.ps1 -JobsFile jobs.json [-Commit]` | tối đa 4 việc, mỗi việc một worktree riêng; `-Commit` commit hộ vì codex không commit được trong sandbox; không push |
 | Phối hợp nhiều workstream qua file | skill `engineering-director` | không tạo agent |
 
