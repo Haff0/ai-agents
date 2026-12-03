@@ -108,6 +108,26 @@ function Get-HotfixFacts([string]$WtPath, [string]$BranchName, [string]$ProjectR
     }
 }
 
+# One line per failed test in a `dotnet test` console log: its name and the first lines of its error message.
+function Get-FailedTestSummary([string[]]$Lines) {
+    $namePattern = '^\s+Failed\s+(.+?)\s+\[(?:<\s*)?\d[^\]]*(?:ms|s|m|h)\]\s*$'
+    for ($i = 0; $i -lt $Lines.Count; $i++) {
+        if ($Lines[$i] -cnotmatch $namePattern) { continue }
+        $name = $Matches[1]
+        $message = @()
+        if ($i + 1 -lt $Lines.Count -and $Lines[$i + 1].Trim() -eq 'Error Message:') {
+            for ($j = $i + 2; $j -lt $Lines.Count -and $message.Count -lt 3; $j++) {
+                $text = $Lines[$j].Trim()
+                if ($text -match '^(Stack Trace|Standard \w+ Messages):$' -or $Lines[$j] -cmatch $namePattern) { break }
+                if ($text) { $message += $text } elseif ($message.Count -gt 0) { break }
+            }
+        }
+        $detail = $message -join ' | '
+        if ($detail.Length -gt 300) { $detail = $detail.Substring(0, 300) + '...' }
+        if ($detail) { "FAIL ${name}: $detail" } else { "FAIL $name" }
+    }
+}
+
 function Get-DotnetSummary([string]$LogPath) {
     if (-not (Test-Path -LiteralPath $LogPath)) { return @() }
     $lines = @(Get-Content -LiteralPath $LogPath)
@@ -117,11 +137,14 @@ function Get-DotnetSummary([string]$LogPath) {
     $errors = @($lines | Where-Object { $_ -match $errorPattern } |
             ForEach-Object { $_.Trim() -replace '^\d+(:\d+)?>\s*', '' } | Select-Object -Unique)
     $totals = @($lines | Where-Object { $_ -match $totalPattern -and $_ -notmatch $errorPattern } | Select-Object -Last 15)
-    if ($errors.Count -eq 0 -and $totals.Count -eq 0) { return @($lines | Select-Object -Last 15) }
+    $failed = @(Get-FailedTestSummary $lines)
+    if ($errors.Count -eq 0 -and $failed.Count -eq 0 -and $totals.Count -eq 0) { return @($lines | Select-Object -Last 15) }
     # The first errors are kept because later ones often follow from them; totals are never pushed out by errors.
     $shown = @($errors | Select-Object -First 10)
     if ($errors.Count -gt $shown.Count) { $shown += "... $($errors.Count - $shown.Count) more unique error(s) in the log file" }
-    return @($shown + $totals)
+    $shownFailed = @($failed | Select-Object -First 10)
+    if ($failed.Count -gt $shownFailed.Count) { $shownFailed += "... $($failed.Count - $shownFailed.Count) more failed test(s) in the log file" }
+    return @($shown + $shownFailed + $totals)
 }
 
 try {
