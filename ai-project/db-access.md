@@ -12,7 +12,8 @@
 | `cadwpre`, `lnerpre`, `ontcpre`, `tfwpre`, `cadwtmp` (không có trên `haff`) | đúng tên môi trường đó |
 | Stored procedure, index, constraint và metadata khác (synonym chỉ trỏ tới bảng và view) | đúng tên client |
 
-- `haff` chưa có trong danh sách connection, hoặc `haff` lỗi: báo người dùng và hỏi có đi thẳng tới client không; không tự đổi đường.
+- `haff` chưa có trong danh sách connection, `haff` lỗi, hoặc không có synonym của client ở database cần dùng: báo người dùng và hỏi có đi thẳng tới client không; không tự đổi đường.
+- Lỗi `no login-mapping exists`: linked server của client đó thiếu `User ID`; nhờ người dùng chạy lại bước 2 ở mục "Thiết lập" với `-Env <client> -Recreate`.
 - Người dùng chưa nói client nào thì hỏi. Chỉ truy vấn nhiều client khi người dùng yêu cầu.
 
 ## Cách gọi tên
