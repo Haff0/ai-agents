@@ -14,18 +14,18 @@ Quy tắc đầy đủ: `ai/rules/database-access.md`.
 
 | `-Env` | Login chỉ đọc | Ghi chú (client, loại môi trường) |
 |---|---|---|
-| `arm` | chưa |  |
-| `awc` | chưa |  |
-| `cadw` | chưa |  |
+| `arm` | chưa | UAT; truy vấn qua `haff` |
+| `awc` | chưa | UAT; truy vấn qua `haff` |
+| `cadw` | chưa | UAT; truy vấn qua `haff` |
 | `cadwpre` | chưa |  |
-| `cadwtmp` | chưa |  |
-| `gwr` | chưa |  |
-| `hcc` | chưa |  |
-| `lner` | chưa |  |
+| `cadwtmp` | chưa | Bản UAT cũ, dữ liệu đã làm mờ |
+| `gwr` | chưa | UAT; truy vấn qua `haff` |
+| `hcc` | chưa | UAT; truy vấn qua `haff` |
+| `lner` | chưa | UAT; truy vấn qua `haff` |
 | `lnerpre` | chưa |  |
-| `ontc` | chưa |  |
+| `ontc` | chưa | UAT; truy vấn qua `haff` |
 | `ontcpre` | chưa |  |
-| `sr` | chưa |  |
-| `tfw` | chưa |  |
+| `sr` | chưa | UAT; truy vấn qua `haff` |
+| `tfw` | chưa | UAT; truy vấn qua `haff` |
 | `tfwpre` | chưa |  |
-| `via` | chưa |  |
+| `via` | chưa | UAT; truy vấn qua `haff` |

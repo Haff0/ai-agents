@@ -15,6 +15,8 @@
 
 ## Quy trình
 
+Dự án có `ai-project/db-access.md` (đường truy vấn riêng) thì đọc file đó trước khi chọn `-Env`.
+
 1. Lưu query vào `<sql-scripts-dir>/<yyyy-MM-dd>/<task-key>-<mo-ta-ngan>.sql`. Dòng đầu là comment ghi mục đích. Không có `:connect`, `:setvar`, `:r`, `!!`; chuyển database bằng `USE [$(DbName)]` với biến có trong file connect.
 2. Kiểm tra trước (không kết nối):
    `pwsh ai/tools/db/Invoke-DbQuery.ps1 -Env <env> -File <script.sql> -ValidateOnly`
