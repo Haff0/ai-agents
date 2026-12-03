@@ -6,8 +6,8 @@
   remote, recent log, sparse-checkout flag, and optional Jira log existence check). Runs strictly
   through the git gateway and prints one compact JSON object.
 .EXAMPLE
-  pwsh -NoProfile -File ai/tools/Get-RepoSnapshot.ps1 -Path worktree/wt-Membership/ys-12381 -TaskKey YS-12381
-  pwsh -NoProfile -File ai/tools/Get-RepoSnapshot.ps1 -Path src/Ticketing -LogCount 3
+  pwsh -NoProfile -File ai/tools/Get-RepoSnapshot.ps1 -Path worktree/wt-<repo>/<slug> -TaskKey ABC-123
+  pwsh -NoProfile -File ai/tools/Get-RepoSnapshot.ps1 -Path src/<repo> -LogCount 3
 #>
 param(
     [string]$Path = (Get-Location).Path,
