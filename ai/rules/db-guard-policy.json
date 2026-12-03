@@ -36,6 +36,7 @@
   "protectedFiles": [
     "^ai/tools/db/",
     "^ai/hooks/db-guard-hook\\.ps1$",
+    "^ai/hooks/pre-tool-hook\\.ps1$",
     "^ai/rules/db-guard-policy\\.json$",
     "^ai/project\\.json$",
     "^\\.claude/settings(?:\\.local)?\\.json$"

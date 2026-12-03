@@ -159,7 +159,7 @@ function Test-ShellCall {
     $run = Test-ScriptRun $Command $Cwd $Config
     if ($run) { return $run }
 
-    $guard = '(?:ai/tools/db(?![\w-])|db-guard|database-access\.md|\.claude/settings)'
+    $guard = '(?:ai/tools/db(?![\w-])|db-guard|pre-tool-hook\.ps1|database-access\.md|\.claude/settings)'
     $writes = '\b(?:Set-Content|Add-Content|Clear-Content|Out-File|Remove-Item|Move-Item|Copy-Item|Rename-Item|New-Item|rm|mv|cp|tee|del)\b|\bsed\s+-i|WriteAll(?:Text|Lines|Bytes)'
     foreach ($segment in ($text -split '&&|\|\||[;\r\n]')) {
         if (($segment -match "(?i)$guard" -and $segment -match "(?i)$writes") -or $segment -match "(?i)(?<![0-9&=-])>{1,2}\s*['""]?[^\s'""|;&]*$guard") {

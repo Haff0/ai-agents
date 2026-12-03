@@ -43,6 +43,7 @@
       "PowerShell(dotnet ef database *)"
     ]
   },
+  "worktree": {"bgIsolation": "none"},
   "hooks": {
     "PreToolUse": [
       {
@@ -51,37 +52,7 @@
           {
             "type": "command",
             "shell": "powershell",
-            "command": "& \"$env:CLAUDE_PROJECT_DIR/ai/hooks/db-guard-hook.ps1\"; exit $LASTEXITCODE"
-          }
-        ]
-      },
-      {
-        "matcher": "PowerShell|Bash",
-        "hooks": [
-          {
-            "type": "command",
-            "shell": "powershell",
-            "command": "& \"$env:CLAUDE_PROJECT_DIR/ai/hooks/shell-audit-hook.ps1\""
-          }
-        ]
-      },
-      {
-        "matcher": "PowerShell|Bash|Monitor|mcp__terminal__run_in_terminal",
-        "hooks": [
-          {
-            "type": "command",
-            "shell": "powershell",
-            "command": "$d = $env:CLAUDE_PROJECT_DIR; if (-not $d) { $d = (Get-Location).Path }; & \"$d/ai/hooks/git-guard-hook.ps1\" -Client claude; exit $LASTEXITCODE"
-          }
-        ]
-      },
-      {
-        "matcher": "PowerShell|Bash|Monitor|mcp__terminal__run_in_terminal",
-        "hooks": [
-          {
-            "type": "command",
-            "shell": "powershell",
-            "command": "$d = $env:CLAUDE_PROJECT_DIR; if (-not $d) { $d = (Get-Location).Path }; & \"$d/ai/hooks/build-guard-hook.ps1\" -Client claude; exit $LASTEXITCODE"
+            "command": "$global:LASTEXITCODE = 2; $d = $env:CLAUDE_PROJECT_DIR; if (-not $d) { $d = (Get-Location).Path }; try { & \"$d/ai/hooks/pre-tool-hook.ps1\" } catch { [Console]::Error.WriteLine(\"pre-tool-hook failed, call blocked: $_\") }; exit $LASTEXITCODE"
           }
         ]
       }

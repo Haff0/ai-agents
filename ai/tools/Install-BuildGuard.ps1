@@ -50,7 +50,8 @@ function Get-Section {
 if ($Action -eq 'Status') {
     foreach ($rel in @('.claude/settings.json', '.agents/hooks.json', '.codex/hooks.json', '.cursor/hooks.json', '.github/hooks/build-guard.json', '.gemini/settings.json')) {
         $p = "$root/$rel"
-        $state = if (-not (Test-Path -LiteralPath $p)) { 'missing' } elseif ((Get-Content -Raw -LiteralPath $p) -match 'build-guard-hook\.ps1') { 'installed' } else { 'not configured' }
+        # Claude Code runs the build guard through pre-tool-hook.ps1.
+        $state = if (-not (Test-Path -LiteralPath $p)) { 'missing' } elseif ((Get-Content -Raw -LiteralPath $p) -match '(build-guard|pre-tool)-hook\.ps1') { 'installed' } else { 'not configured' }
         "$rel : $state"
     }
     return
