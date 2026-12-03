@@ -111,9 +111,17 @@ function Get-HotfixFacts([string]$WtPath, [string]$BranchName, [string]$ProjectR
 function Get-DotnetSummary([string]$LogPath) {
     if (-not (Test-Path -LiteralPath $LogPath)) { return @() }
     $lines = @(Get-Content -LiteralPath $LogPath)
-    $interesting = @($lines | Where-Object { $_ -match '(?i)(Build succeeded|Build FAILED|\berror\s+[A-Z]+\d+|Error\(s\)|Warning\(s\)|Time Elapsed|Passed!|Failed!|Total tests:|exit=)' })
-    if ($interesting.Count -gt 0) { return @($interesting | Select-Object -Last 15) }
-    return @($lines | Select-Object -Last 15)
+    $errorPattern = '(?i)\berror\s+[A-Z]+\d+'
+    $totalPattern = '(?i)(Build succeeded|Build FAILED|Error\(s\)|Warning\(s\)|Time Elapsed|Passed!|Failed!|Total tests:|exit=)'
+    # dotnet prints an error inline and again in the final summary, sometimes behind a "1>" node prefix.
+    $errors = @($lines | Where-Object { $_ -match $errorPattern } |
+            ForEach-Object { $_.Trim() -replace '^\d+(:\d+)?>\s*', '' } | Select-Object -Unique)
+    $totals = @($lines | Where-Object { $_ -match $totalPattern -and $_ -notmatch $errorPattern } | Select-Object -Last 15)
+    if ($errors.Count -eq 0 -and $totals.Count -eq 0) { return @($lines | Select-Object -Last 15) }
+    # The first errors are kept because later ones often follow from them; totals are never pushed out by errors.
+    $shown = @($errors | Select-Object -First 10)
+    if ($errors.Count -gt $shown.Count) { $shown += "... $($errors.Count - $shown.Count) more unique error(s) in the log file" }
+    return @($shown + $totals)
 }
 
 try {
