@@ -21,7 +21,7 @@ Task lớn nhiều workstream vẫn dùng `documentation/engineering-director/<s
 | YT-2617 | BE - API returns 500 on AvailableTickets when creating booking in Partner Portal | PR pending (#297 -> develop); worktree cleaned; unbuilt | [log](jt-Partner/yt-2617/log.md) |
 | YT-2616 | BE - Update the store procedures to use the correct database | PR pending (#19348 -> dev-generic-ticket); pushed MainSynonymSql move; worktrees cleaned | [log](jt-Ticketing/yt-2616/log.md) |
 | DEP-348 | Cadw Pre-live Deployment BO HF xx/xx/2026 | PR #19345 pending vào hotfix/cadw/DEP-348 (Ticketing) | [log](jt-Ticketing/dep-348/log.md) |
-| YS-12381 | BE - Support upgrade and downgrade plan changes | Đã khôi phục fallback PriceMatrixUpgradeMaps (chưa commit/push) | [log](jt-Membership/ys-12381/log.md) |
+| YS-12381 | BE - Support upgrade and downgrade plan changes | PR #2289 chờ review | [log](jt-Membership/ys-12381/log.md) |
 | YC-960 | Change DeleteMemberJob scope | PR #2285 pending vào hotfix/cadw/YC-960 | [log](jt-Membership/yc-960/log.md) |
 | YT-2615 | BE - API returns 500 on membership homepage | PR #2284 pending; dòng MainConnection chờ người dùng commit | [log](jt-Membership/yt-2615/log.md) |
 | YS-12529 | BE - Create new email trigger and template for DD update | Investigating UAT: confirmation email not received | [log](jt-Membership/ys-12529/log.md) |
