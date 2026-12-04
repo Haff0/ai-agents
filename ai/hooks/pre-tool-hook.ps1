@@ -1,5 +1,5 @@
 # The one PreToolUse hook registered for Claude Code (.claude/settings.json). It runs the database guard, the git guard,
-# the build guard and the shell audit in one PowerShell process instead of one process per hook.
+# the build guard, the search scope guard and the shell audit in one PowerShell process instead of one process per hook.
 # - Each hook is loaded into its own module: the scripts use the same variable names with different values.
 # - A guard that cannot load or run blocks the call. File edits stay possible so a broken guard can be repaired.
 # - A failed audit never blocks.
@@ -9,6 +9,7 @@
 
 $script:CommandTools = @('Bash', 'PowerShell', 'Monitor', 'mcp__terminal__run_in_terminal')
 $script:WriteTools = @('Edit', 'Write', 'NotebookEdit')
+$script:SearchTools = @('Glob', 'Grep') + $script:CommandTools
 
 # Tools = $null means every call; the database guard also checks file reads and edits.
 $script:Hooks = @(
@@ -18,6 +19,8 @@ $script:Hooks = @(
         Run = { param($raw) Invoke-GitGuard -RawJson $raw -Client claude } }
     @{ Name = 'build-guard'; File = 'build-guard-hook.ps1'; Tools = $script:CommandTools; Advisory = $false
         Run = { param($raw) Invoke-BuildGuard -RawJson $raw -Client claude } }
+    @{ Name = 'search-guard'; File = 'search-guard-hook.ps1'; Tools = $script:SearchTools; Advisory = $false
+        Run = { param($raw) Invoke-SearchGuard -RawJson $raw } }
     @{ Name = 'shell-audit'; File = 'shell-audit-hook.ps1'; Tools = @('Bash', 'PowerShell'); Advisory = $true
         Run = { param($raw) Invoke-ShellAudit -RawJson $raw } }
 )

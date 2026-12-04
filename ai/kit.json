@@ -55,6 +55,13 @@
       "command": "$d = $env:CLAUDE_PROJECT_DIR; if (-not $d) { $d = (Get-Location).Path }; & \"$d/ai/hooks/build-guard-hook.ps1\" -Client claude; exit $LASTEXITCODE"
     },
     {
+      "event": "PreToolUse",
+      "matcher": "Glob|Grep|PowerShell|Bash|Monitor|mcp__terminal__run_in_terminal",
+      "type": "command",
+      "shell": "powershell",
+      "command": "$d = $env:CLAUDE_PROJECT_DIR; if (-not $d) { $d = (Get-Location).Path }; & \"$d/ai/hooks/search-guard-hook.ps1\"; exit $LASTEXITCODE"
+    },
+    {
       "event": "PostToolUse",
       "matcher": "Edit|Write",
       "type": "command",

@@ -81,7 +81,7 @@ function Set-Broken {
 try {
     # --- registration ---
     Assert 'one PreToolUse entry' ($entries.Count -eq 1 -and @($entries[0].hooks).Count -eq 1)
-    foreach ($tool in 'PowerShell', 'Bash', 'Monitor', 'mcp__terminal__run_in_terminal', 'Read', 'Grep', 'Edit', 'Write', 'NotebookEdit') {
+    foreach ($tool in 'PowerShell', 'Bash', 'Monitor', 'mcp__terminal__run_in_terminal', 'Read', 'Grep', 'Glob', 'Edit', 'Write', 'NotebookEdit') {
         Assert "matcher covers $tool" (@($entries[0].matcher -split '\|') -contains $tool)
     }
 
@@ -92,6 +92,9 @@ try {
         Assert-Exit "git guard blocks ($tool)" (Invoke-Tool $tool @{ command = 'git status' }) 2 'git-guard'
     }
     Assert-Exit 'build guard blocks' (Invoke-Tool 'PowerShell' @{ command = "dotnet build `"$repoPath`"" }) 2 'build-guard'
+    Assert-Exit 'search guard blocks a search outside' (Invoke-Tool 'Glob' @{ pattern = '*'; path = "$root/.." }) 2 'search-guard'
+    Assert-Exit 'search guard blocks a listing outside' (Invoke-Tool 'PowerShell' @{ command = 'Get-ChildItem ..' }) 2 'search-guard'
+    Assert-Exit 'search guard allows the workspace' (Invoke-Tool 'Glob' @{ pattern = 'ai/*.json' }) 0
     Assert-Exit 'database guard blocks a read' (Invoke-Tool 'Read' @{ file_path = $secretRead }) 2 'db-guard'
     $r = Invoke-Tool 'PowerShell' @{ command = "git status; Get-Content '$secretRead'" }
     Assert 'every block reason is reported' ($r.Exit -eq 2 -and $r.Err -match 'db-guard' -and $r.Err -match 'git-guard') "(err=$($r.Err))"
