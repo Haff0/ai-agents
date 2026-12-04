@@ -21,6 +21,12 @@ description: Use when the user gives a Jira key/link (such as ABC-123) or asks t
 
 Fetch the issue with `twg` or Atlassian MCP (`getJiraIssue`; use JQL/changelog if `parent`/`issuelinks` are missing). Do not run legacy Jira REST scripts with hardcoded tokens (`COR-0027`). Read Description, Comments, Attachments and linked issues.
 
+Always name the fields you need; `view: evidence` and unfiltered results are mostly metadata:
+
+- Main issue: `getJiraIssue` with `fields: ["summary","description","status","issuetype","parent","issuelinks","assignee","priority","attachment"]`; add custom field IDs only when the requirement is missing from these. Comments come from `listJiraIssueComments`.
+- Parent: `getJiraIssue` with `fields: ["summary","description","status"]`; read its comments when the requirement is unclear or contradictory.
+- Siblings: one JQL search (`parent = <PARENT-KEY>`) with `fields: ["summary","status"]`. Open a sibling's description only when the task depends on it.
+
 Then create the log (and, for code changes, the worktree) in one call; run it in the background when creating a worktree. Omit `-Branch`/`-Type` for read-only tasks. You can pass `-Type` + `-BranchDescription` (plus optional `-ParentType`, `-ParentKey`, `-Target`, `-Related`) to let the project's `New-GitNames.ps1` build the branch and commit names automatically, or pass `-Branch` explicitly.
 
 ```

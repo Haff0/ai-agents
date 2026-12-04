@@ -28,6 +28,14 @@ Pick the size at intake (for `Small`/`Full`, write it in the first entry). Move 
 | Small | Read-only analysis or review, or a fix in a few files with a clear cause and no migration, backport or high risk | Two: `Step 1-3` (before any change) and `Step 4-6` (handover). Skip the second part that did not happen. |
 | Full | Everything else, and every plan phase | One per step, written before moving on; adjacent short steps may share one. |
 
+## Keep context small
+
+Everything a tool returns is re-read on every later turn, so fetch only what the next decision needs.
+
+- Git: filter branch lists by the full key of this task or of a named related task (`branch -a --list '*<KEY>*'`), never a shortened prefix that matches many tickets.
+- Logs of other tasks: read the "Trạng thái hiện tại" and "Thông tin task" blocks and the latest entries first (find headings, then `Read` with `offset`/`limit`); open older entries or `research/` files only when a decision you need is missing. This task's own `log.md` is still read in full.
+- Code: search first with a narrow pattern (file list or `head_limit`), then read only the methods you need with `offset`/`limit`; do not print whole files or several large ranges in one shell command.
+
 ## Steps
 
 | # | Step | What to do | What to log |
