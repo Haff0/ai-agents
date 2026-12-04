@@ -47,7 +47,7 @@
   "hooks": {
     "PreToolUse": [
       {
-        "matcher": "PowerShell|Bash|Monitor|mcp__terminal__run_in_terminal|Read|Grep|Glob|Edit|Write|NotebookEdit",
+        "matcher": "PowerShell|Bash|Monitor|mcp__terminal__run_in_terminal|Read|Grep|Glob|Edit|Write|NotebookEdit|Agent",
         "hooks": [
           {
             "type": "command",

@@ -23,6 +23,8 @@ $script:Hooks = @(
         Run = { param($raw) Invoke-SearchGuard -RawJson $raw } }
     @{ Name = 'shell-audit'; File = 'shell-audit-hook.ps1'; Tools = @('Bash', 'PowerShell'); Advisory = $true
         Run = { param($raw) Invoke-ShellAudit -RawJson $raw } }
+    @{ Name = 'tool-activity'; File = 'tool-activity-hook.ps1'; Tools = $null; Advisory = $true
+        Run = { param($raw) Invoke-ToolActivityLog -RawJson $raw } }
 )
 
 # Empty when the payload cannot be read; every guard then runs and rejects it itself.

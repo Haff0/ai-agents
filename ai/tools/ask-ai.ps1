@@ -32,7 +32,8 @@ param(
     [string]$LocalRegistryPath,
     [string]$WorkDir,
     [string]$Model,
-    [ValidateSet('', 'low', 'medium', 'high', 'xhigh', 'max')][string]$Effort
+    [ValidateSet('', 'low', 'medium', 'high', 'xhigh', 'max')][string]$Effort,
+    [string]$LiveLogFile
 )
 $ErrorActionPreference = 'Stop'
 
@@ -126,7 +127,7 @@ function Resolve-Launcher {
 }
 
 function Invoke-Agent {
-    param($Launcher, [string]$StdIn, [string]$Cwd, [int]$TimeoutSec, [int]$Depth, [hashtable]$ExtraEnv = @{})
+    param($Launcher, [string]$StdIn, [string]$Cwd, [int]$TimeoutSec, [int]$Depth, [hashtable]$ExtraEnv = @{}, [string]$LiveLog = '')
     $psi = New-Object Diagnostics.ProcessStartInfo
     $psi.FileName = $Launcher.File
     foreach ($a in $Launcher.Args) { [void]$psi.ArgumentList.Add([string]$a) }
@@ -141,10 +142,35 @@ function Invoke-Agent {
     foreach ($k in $ExtraEnv.Keys) { $psi.Environment[$k] = [string]$ExtraEnv[$k] }
     $psi.Environment['AI_CALL_DEPTH'] = [string]($Depth + 1)
 
+    if ($LiveLog) {
+        $lp = Split-Path -Parent $LiveLog
+        if ($lp -and -not (Test-Path -LiteralPath $lp)) { New-Item -ItemType Directory -Force -Path $lp | Out-Null }
+    }
+
     $sw = [Diagnostics.Stopwatch]::StartNew()
     $proc = [Diagnostics.Process]::Start($psi)
-    $outTask = $proc.StandardOutput.ReadToEndAsync()
-    $errTask = $proc.StandardError.ReadToEndAsync()
+    if ($LiveLog) {
+        $outTask = [Threading.Tasks.Task]::Run([Func[string]] {
+                $sb = New-Object Text.StringBuilder
+                while ($null -ne ($line = $proc.StandardOutput.ReadLine())) {
+                    [void]$sb.AppendLine($line)
+                    try { [IO.File]::AppendAllText($LiveLog, "[out] $line`n", [Text.UTF8Encoding]::new($false)) } catch { }
+                }
+                return $sb.ToString()
+            })
+        $errTask = [Threading.Tasks.Task]::Run([Func[string]] {
+                $sb = New-Object Text.StringBuilder
+                while ($null -ne ($line = $proc.StandardError.ReadLine())) {
+                    [void]$sb.AppendLine($line)
+                    try { [IO.File]::AppendAllText($LiveLog, "[err] $line`n", [Text.UTF8Encoding]::new($false)) } catch { }
+                }
+                return $sb.ToString()
+            })
+    }
+    else {
+        $outTask = $proc.StandardOutput.ReadToEndAsync()
+        $errTask = $proc.StandardError.ReadToEndAsync()
+    }
     $timedOut = $false
     try {
         if ($null -ne $StdIn) {
@@ -330,7 +356,7 @@ function Invoke-AskAi {
 
     # 5. Run, then collect and clean the answer.
     try {
-        $r = Invoke-Agent -Launcher $launcher -StdIn $stdin -Cwd $cwd -TimeoutSec $TimeoutSec -Depth $audit.Depth -ExtraEnv $extraEnv
+        $r = Invoke-Agent -Launcher $launcher -StdIn $stdin -Cwd $cwd -TimeoutSec $TimeoutSec -Depth $audit.Depth -ExtraEnv $extraEnv -LiveLog $LiveLogFile
         $audit.ExitCode = $r.ExitCode
         $body = $r.StdOut
         if ($tmpFile -and (Test-Path -LiteralPath $tmpFile)) { $body = [IO.File]::ReadAllText($tmpFile, $script:Utf8) }

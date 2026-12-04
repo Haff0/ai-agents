@@ -11,15 +11,17 @@ $tempRoot = Join-Path ([IO.Path]::GetTempPath()) ('jira-orch-test-' + [guid]::Ne
 $wtParent = Join-Path $tempRoot "wt-$testRepo"
 $wtPath = Join-Path $wtParent 'abc-123-demo'
 $auditDir = Join-Path $tempRoot 'audit'
+$runsDir = Join-Path $tempRoot 'runs'
 $branch = 'tmp-jira-orch-' + [guid]::NewGuid().ToString('N').Substring(0, 8)
 $wtCreated = $false
 $failures = 0
 
 $oldAuditDir = $env:AI_SHELL_AUDIT_DIR
+$oldRunsDir = $env:AI_RUNS_DIR
 $oldDepth = $env:AI_CALL_DEPTH
 $oldCaller = $env:AI_CALLER
 
-New-Item -ItemType Directory -Force -Path $wtParent, $auditDir | Out-Null
+New-Item -ItemType Directory -Force -Path $wtParent, $auditDir, $runsDir | Out-Null
 
 function Check([string]$Name, [bool]$Ok, $Detail = '') {
     if ($Ok) { Write-Host "PASS  $Name" }
@@ -30,7 +32,7 @@ $stubAsk = Join-Path $tempRoot 'stub-ask.ps1'
 Set-Content -LiteralPath $stubAsk -Encoding UTF8 -Value @'
 param(
     [string]$Target, [string]$PromptFile, [string]$WorkDir, [int]$TimeoutSec = 120,
-    [string]$Model, [string]$Effort, [string]$RegistryPath, [string]$LocalRegistryPath
+    [string]$Model, [string]$Effort, [string]$RegistryPath, [string]$LocalRegistryPath, [string]$LiveLogFile
 )
 $prompt = Get-Content -Raw -Encoding UTF8 -LiteralPath $PromptFile
 $reply = if ($prompt -match 'Step 1 of 4') {
@@ -46,7 +48,7 @@ $stubWorker = Join-Path $tempRoot 'stub-worker.ps1'
 Set-Content -LiteralPath $stubWorker -Encoding UTF8 -Value @'
 param(
     [string]$Target, [string]$Worktree, [string]$PromptFile, [int]$TimeoutSec = 1800,
-    [string]$Tier, [string]$Model, [string]$Effort, [string]$LocalRegistryPath, [switch]$DryRun
+    [string]$Tier, [string]$Model, [string]$Effort, [string]$LocalRegistryPath, [string]$LiveLogFile, [switch]$DryRun
 )
 $lastFile = Join-Path $Worktree ".ai-worker-$Target-last.md"
 Set-Content -LiteralPath $lastFile -Value 'Implemented plan cleanly.' -Encoding UTF8
@@ -56,6 +58,7 @@ exit 0
 
 function Invoke-JiraOrch([string[]]$ExtraArgs) {
     $env:AI_SHELL_AUDIT_DIR = $auditDir
+    $env:AI_RUNS_DIR = $runsDir
     $env:AI_CALLER = 'test-jira-orch'
     Remove-Item Env:\AI_CALL_DEPTH -ErrorAction SilentlyContinue
     $lines = @(& pwsh -NoProfile -File $jiraOrch @ExtraArgs 2>&1)
@@ -108,6 +111,7 @@ try {
 }
 finally {
     if ($null -eq $oldAuditDir) { Remove-Item Env:\AI_SHELL_AUDIT_DIR -ErrorAction SilentlyContinue } else { $env:AI_SHELL_AUDIT_DIR = $oldAuditDir }
+    if ($null -eq $oldRunsDir) { Remove-Item Env:\AI_RUNS_DIR -ErrorAction SilentlyContinue } else { $env:AI_RUNS_DIR = $oldRunsDir }
     if ($null -eq $oldDepth) { Remove-Item Env:\AI_CALL_DEPTH -ErrorAction SilentlyContinue } else { $env:AI_CALL_DEPTH = $oldDepth }
     if ($null -eq $oldCaller) { Remove-Item Env:\AI_CALLER -ErrorAction SilentlyContinue } else { $env:AI_CALLER = $oldCaller }
     if ($wtCreated -and (Test-Path -LiteralPath $wtPath)) {

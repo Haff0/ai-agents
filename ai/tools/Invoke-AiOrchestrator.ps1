@@ -24,6 +24,10 @@ param(
     [string]$LocalRegistryPath,
     [string]$AskScript,
     [string]$WorkerScript,
+    [string]$RunId,
+    [string]$JiraKey,
+    [string]$Repo,
+    [string]$LogFile,
     [switch]$DryRun
 )
 $ErrorActionPreference = 'Stop'
@@ -33,16 +37,41 @@ $script:Utf8 = [Text.UTF8Encoding]::new($false)
 . (Join-Path $PSScriptRoot '..\hooks\shell-audit-hook.ps1')   # Hide-Secret, Write-AuditRecord
 . (Join-Path $PSScriptRoot 'git\lib\GitGateway.ps1')          # Invoke-GatedGit
 . (Join-Path $PSScriptRoot 'lib\Orchestrator.ps1')
+. (Join-Path $PSScriptRoot 'lib\RunState.ps1')
 
 $script:Watch = [Diagnostics.Stopwatch]::StartNew()
 $script:Steps = [System.Collections.Generic.List[object]]::new()
 $script:ArtifactsDir = $null
 $script:CurrentPlanFile = $null
+$script:EffectiveRunId = $null
+$script:LiveDir = $null
 $script:ReplanCycles = 0
 $script:AcceptanceCycles = 0
 $script:ResolvedProfile = $null
 $script:Branch = $null
 $script:ResolvedWorktree = $null
+
+function Save-RunPlanCopy {
+    param([string]$PlanText)
+    if (-not $script:EffectiveRunId -or $DryRun) { return }
+    try {
+        $dir = Get-AiRunDir $script:EffectiveRunId
+        Write-Utf8Atomic -Path (Join-Path $dir 'plan.md') -Content $PlanText
+    }
+    catch { }
+}
+
+function Sync-RunState {
+    param([hashtable]$Patch)
+    if (-not $script:EffectiveRunId -or $DryRun) { return }
+    try { [void](Update-AiRunState -RunId $script:EffectiveRunId -Patch $Patch) } catch { }
+}
+
+function Log-RunEvent {
+    param([string]$Phase, [string]$Status, [string]$Message, [string]$Agent = $null, [string]$Model = $null, [Nullable[int]]$DurationMs = $null, [string]$LiveLog = $null)
+    if (-not $script:EffectiveRunId -or $DryRun) { return }
+    try { Add-AiRunEvent -RunId $script:EffectiveRunId -Phase $Phase -Status $Status -Message $Message -Agent $Agent -Model $Model -DurationMs $DurationMs -LiveLog $LiveLog } catch { }
+}
 
 function Write-OrchestratorAudit {
     param([bool]$Ok, [string]$Status, [string]$ErrorText)
@@ -72,9 +101,40 @@ function Write-OrchestratorAudit {
 function Complete-Orchestrator {
     param([bool]$Ok, [string]$Status, [string]$Summary, [string]$ErrorText, [string]$DiffStat = $null, [string[]]$Changed = @(), [string]$CommitSha = $null)
     Write-OrchestratorAudit -Ok $Ok -Status $Status -ErrorText $ErrorText
+    if ($script:EffectiveRunId -and -not $DryRun) {
+        $wfStep = switch ($Status) {
+            'plan-ready' { 3 }
+            'accepted'   { 5 }
+            default      { 4 }
+        }
+        $needsDec = [ordered]@{ required = $false; kind = $null; summary = $null; where = $null; actionCommand = $null }
+        if ($Status -eq 'plan-ready') {
+            $needsDec = [ordered]@{ required = $true; kind = 'proposal-approval'; summary = 'Plan ready for Step 3 Proposal review before execution.'; where = $script:CurrentPlanFile; actionCommand = $null }
+        }
+        elseif ($Status -in 'blocked', 'escalated', 'needs-review') {
+            $needsDec = [ordered]@{ required = $true; kind = $Status; summary = (Limit-PromptText -Text $Summary -MaxChars 400); where = $(if ($LogFile) { $LogFile } else { $script:CurrentPlanFile }); actionCommand = $null }
+        }
+        elseif ($Status -eq 'accepted') {
+            $needsDec = [ordered]@{ required = $true; kind = 'handover-review'; summary = 'Planner accepted changes; review diff and run Finish-Task / PR.'; where = $script:ResolvedWorktree; actionCommand = $null }
+        }
+        Sync-RunState @{
+            workflowStep     = $wfStep
+            step             = $Status
+            status           = $Status
+            activeAgents     = @()
+            replanCycles     = $script:ReplanCycles
+            acceptanceCycles = $script:AcceptanceCycles
+            planFile         = $script:CurrentPlanFile
+            needsDecision    = $needsDec
+            summary          = (Limit-PromptText -Text $Summary -MaxChars 1200)
+            error            = $ErrorText
+        }
+        Log-RunEvent -Phase 'complete' -Status $Status -Message $(if ($ErrorText) { $ErrorText } else { "Orchestrator finished ($Status)." }) -DurationMs ([int]$script:Watch.ElapsedMilliseconds)
+    }
     $payload = [ordered]@{
         ok               = $Ok
         status           = $Status
+        runId            = $script:EffectiveRunId
         profile          = $(if ($script:ResolvedProfile) { $script:ResolvedProfile.name } else { $Profile })
         planner          = $(if ($script:ResolvedProfile) { $script:ResolvedProfile.planner } else { $null })
         plannerHelpers   = $(if ($script:ResolvedProfile) { @($script:ResolvedProfile.plannerHelpers) } else { @() })
@@ -141,19 +201,27 @@ function Invoke-PlannerHelpersPhase {
     if ($helpers.Count -eq 0) { return '' }
 
     $jobs = @()
+    $activeList = @()
+    $startedIso = (Get-Date).ToUniversalTime().ToString('o')
     for ($i = 0; $i -lt $helpers.Count; $i++) {
         $h = $helpers[$i]
         $promptPath = Join-Path $script:ArtifactsDir "helper-$($i + 1)-$($h.target)-prompt.md"
         $replyPath = Join-Path $script:ArtifactsDir "helper-$($i + 1)-$($h.target)-reply.md"
+        $liveName = "01a-helper-$($i + 1)-$($h.target).log"
+        $livePath = if ($script:LiveDir) { Join-Path $script:LiveDir $liveName } else { '' }
         $promptText = New-HelperReadPrompt -TaskText $TaskText -HelperTarget $h.target -HelperIndex $i -HelperCount $helpers.Count
         [IO.File]::WriteAllText($promptPath, $promptText, $script:Utf8)
         $argsList = @('-Target', $h.target, '-PromptFile', $promptPath, '-WorkDir', $script:ResolvedWorktree, '-TimeoutSec', [string]$Prof.limits.helperTimeoutSec)
         if ($h.model) { $argsList += @('-Model', $h.model) }
         if ($h.effort) { $argsList += @('-Effort', $h.effort) }
+        if ($livePath) { $argsList += @('-LiveLogFile', $livePath) }
         if ($RegistryPath) { $argsList += @('-RegistryPath', $RegistryPath) }
         if ($LocalRegistryPath) { $argsList += @('-LocalRegistryPath', $LocalRegistryPath) }
-        $jobs += [pscustomobject]@{ Index = $i; Helper = $h; ReplyPath = $replyPath; ArgsList = $argsList }
+        $jobs += [pscustomobject]@{ Index = $i; Helper = $h; ReplyPath = $replyPath; LiveName = $liveName; ArgsList = $argsList }
+        $activeList += [ordered]@{ role = "helper-$($i + 1)"; target = $h.target; model = $h.model; effort = $h.effort; status = 'running'; startedAt = $startedIso; liveLog = $liveName }
     }
+    Sync-RunState @{ workflowStep = 2; step = 'helper-read'; status = 'running'; activeAgents = $activeList }
+    Log-RunEvent -Phase 'helper-read' -Status 'started' -Message "Started $($helpers.Count) parallel read-only helper(s)."
 
     $results = @($jobs | ForEach-Object -ThrottleLimit 4 -Parallel {
             $j = $_
@@ -166,6 +234,7 @@ function Invoke-PlannerHelpersPhase {
                 Index      = $j.Index
                 Helper     = $j.Helper
                 ReplyPath  = $j.ReplyPath
+                LiveName   = $j.LiveName
                 Json       = $parsed
                 Raw        = (($lines | ForEach-Object { "$_" }) -join "`n")
                 DurationMs = [int]$sw.ElapsedMilliseconds
@@ -188,10 +257,12 @@ function Invoke-PlannerHelpersPhase {
                 durationMs = $r.DurationMs
                 error      = $err
             })
+        Log-RunEvent -Phase 'helper-read' -Status $(if ($ok) { 'ok' } else { 'failed' }) -Message $(if ($ok) { "Helper $($r.Helper.target) finished." } else { "Helper $($r.Helper.target) failed: $err" }) -Agent $r.Helper.target -Model $r.Helper.model -DurationMs $r.DurationMs -LiveLog $r.LiveName
         if ($ok) {
             $sections.Add("[$($r.Helper.target)]`n" + (Limit-PromptText -Text $text -MaxChars 1000))
         }
     }
+    Sync-RunState @{ activeAgents = @() }
     return ($sections -join "`n`n")
 }
 
@@ -199,17 +270,31 @@ function Invoke-PlannerPhase {
     param([string]$PhaseName, [string]$PromptText, [string]$ArtifactName, $AskPath, $Prof)
     $promptPath = Join-Path $script:ArtifactsDir "$ArtifactName-prompt.md"
     [IO.File]::WriteAllText($promptPath, $PromptText, $script:Utf8)
+    $liveName = "$ArtifactName-$($Prof.planner.target).log"
+    $livePath = if ($script:LiveDir) { Join-Path $script:LiveDir $liveName } else { '' }
     $argsList = @('-Target', $Prof.planner.target, '-PromptFile', $promptPath, '-WorkDir', $script:ResolvedWorktree, '-TimeoutSec', [string]$Prof.limits.plannerTimeoutSec)
     if ($Prof.planner.model) { $argsList += @('-Model', $Prof.planner.model) }
     if ($Prof.planner.effort) { $argsList += @('-Effort', $Prof.planner.effort) }
+    if ($livePath) { $argsList += @('-LiveLogFile', $livePath) }
     if ($RegistryPath) { $argsList += @('-RegistryPath', $RegistryPath) }
     if ($LocalRegistryPath) { $argsList += @('-LocalRegistryPath', $LocalRegistryPath) }
+
+    $wfStep = switch ($PhaseName) { 'plan' { 2 } 'replan' { 4 } default { 5 } }
+    Sync-RunState @{
+        workflowStep = $wfStep
+        step         = $PhaseName
+        status       = 'running'
+        activeAgents = @([ordered]@{ role = "planner-$PhaseName"; target = $Prof.planner.target; model = $Prof.planner.model; effort = $Prof.planner.effort; status = 'running'; startedAt = (Get-Date).ToUniversalTime().ToString('o'); liveLog = $liveName })
+    }
+    Log-RunEvent -Phase $PhaseName -Status 'started' -Message "Planner ($($Prof.planner.target)) started $PhaseName." -Agent $Prof.planner.target -Model $Prof.planner.model -LiveLog $liveName
 
     $sw = [Diagnostics.Stopwatch]::StartNew()
     $res = Invoke-JsonScript -ScriptPath $AskPath -ScriptArgs $argsList
     $ok = ($res.json -and [bool]$res.json.ok)
     $text = if ($res.json -and $res.json.summary) { [string]$res.json.summary } else { Limit-PromptText -Text $res.raw -MaxChars 1000 }
     [IO.File]::WriteAllText((Join-Path $script:ArtifactsDir "$ArtifactName-reply.md"), $text, $script:Utf8)
+    $dur = [int]$sw.ElapsedMilliseconds
+    $err = if ($ok) { $null } elseif ($res.json -and $res.json.error) { [string]$res.json.error } else { 'planner-failed' }
     $script:Steps.Add([ordered]@{
             phase      = $PhaseName
             role       = 'planner'
@@ -217,20 +302,33 @@ function Invoke-PlannerPhase {
             model      = $Prof.planner.model
             effort     = $Prof.planner.effort
             ok         = $ok
-            durationMs = [int]$sw.ElapsedMilliseconds
-            error      = $(if ($ok) { $null } elseif ($res.json -and $res.json.error) { [string]$res.json.error } else { 'planner-failed' })
+            durationMs = $dur
+            error      = $err
         })
-    return [ordered]@{ ok = $ok; text = $text; error = $(if ($res.json -and $res.json.error) { [string]$res.json.error } else { 'planner-failed' }) }
+    Sync-RunState @{ activeAgents = @(); replanCycles = $script:ReplanCycles; acceptanceCycles = $script:AcceptanceCycles }
+    Log-RunEvent -Phase $PhaseName -Status $(if ($ok) { 'ok' } else { 'failed' }) -Message $(if ($ok) { "Planner finished $PhaseName." } else { "Planner $PhaseName failed: $err" }) -Agent $Prof.planner.target -Model $Prof.planner.model -DurationMs $dur -LiveLog $liveName
+    return [ordered]@{ ok = $ok; text = $text; error = $(if ($err) { $err } else { 'planner-failed' }) }
 }
 
 function Invoke-ExecutorPhase {
     param([string]$PromptText, [string]$ArtifactName, $WorkerPath, $Prof)
     $promptPath = Join-Path $script:ArtifactsDir "$ArtifactName-prompt.md"
     [IO.File]::WriteAllText($promptPath, $PromptText, $script:Utf8)
+    $liveName = "$ArtifactName-$($Prof.executor.target).log"
+    $livePath = if ($script:LiveDir) { Join-Path $script:LiveDir $liveName } else { '' }
     $argsList = @('-Target', $Prof.executor.target, '-Worktree', $script:ResolvedWorktree, '-PromptFile', $promptPath, '-TimeoutSec', [string]$Prof.limits.executorTimeoutSec)
     if ($Prof.executor.model) { $argsList += @('-Model', $Prof.executor.model) }
     if ($Prof.executor.effort) { $argsList += @('-Effort', $Prof.executor.effort) }
+    if ($livePath) { $argsList += @('-LiveLogFile', $livePath) }
     if ($LocalRegistryPath) { $argsList += @('-LocalRegistryPath', $LocalRegistryPath) }
+
+    Sync-RunState @{
+        workflowStep = 4
+        step         = 'execute'
+        status       = 'running'
+        activeAgents = @([ordered]@{ role = 'executor'; target = $Prof.executor.target; model = $Prof.executor.model; effort = $Prof.executor.effort; status = 'running'; startedAt = (Get-Date).ToUniversalTime().ToString('o'); liveLog = $liveName })
+    }
+    Log-RunEvent -Phase 'execute' -Status 'started' -Message "Executor ($($Prof.executor.target)) started $ArtifactName." -Agent $Prof.executor.target -Model $Prof.executor.model -LiveLog $liveName
 
     $sw = [Diagnostics.Stopwatch]::StartNew()
     $res = Invoke-JsonScript -ScriptPath $WorkerPath -ScriptArgs $argsList
@@ -243,6 +341,8 @@ function Invoke-ExecutorPhase {
     else { $reply = Limit-PromptText -Text $res.raw -MaxChars 1500 }
 
     [IO.File]::WriteAllText((Join-Path $script:ArtifactsDir "$ArtifactName-reply.md"), $reply, $script:Utf8)
+    $dur = [int]$sw.ElapsedMilliseconds
+    $err = if ($ok) { $null } elseif ($res.json -and $res.json.error) { [string]$res.json.error } else { 'executor-failed' }
     $script:Steps.Add([ordered]@{
             phase      = 'execute'
             role       = 'executor'
@@ -250,10 +350,12 @@ function Invoke-ExecutorPhase {
             model      = $Prof.executor.model
             effort     = $Prof.executor.effort
             ok         = $ok
-            durationMs = [int]$sw.ElapsedMilliseconds
-            error      = $(if ($ok) { $null } elseif ($res.json -and $res.json.error) { [string]$res.json.error } else { 'executor-failed' })
+            durationMs = $dur
+            error      = $err
         })
-    return [ordered]@{ ok = $ok; reply = $reply; error = $(if ($res.json -and $res.json.error) { [string]$res.json.error } else { 'executor-failed' }) }
+    Sync-RunState @{ activeAgents = @() }
+    Log-RunEvent -Phase 'execute' -Status $(if ($ok) { 'ok' } else { 'failed' }) -Message $(if ($ok) { "Executor finished $ArtifactName." } else { "Executor failed: $err" }) -Agent $Prof.executor.target -Model $Prof.executor.model -DurationMs $dur -LiveLog $liveName
+    return [ordered]@{ ok = $ok; reply = $reply; error = $(if ($err) { $err } else { 'executor-failed' }) }
 }
 
 function Invoke-ExecuteWithReplanLoop {
@@ -281,8 +383,19 @@ function Invoke-ExecuteWithReplanLoop {
             $failureReason = "Executor failed ($($exec.error)): $(Limit-PromptText -Text $exec.reply -MaxChars 800)"
         }
         elseif ($VerifyCommand) {
-            $ver = Invoke-VerifyCommand -CommandText $VerifyCommand -WorktreePath $script:ResolvedWorktree -TimeoutSec $Prof.limits.verifyTimeoutSec
+            $verLiveName = "02-verify-$($script:ReplanCycles)-$execIndex.log"
+            $verLivePath = if ($script:LiveDir) { Join-Path $script:LiveDir $verLiveName } else { '' }
+            Sync-RunState @{
+                workflowStep = 5
+                step         = 'verify'
+                status       = 'running'
+                activeAgents = @([ordered]@{ role = 'verify'; target = 'verify-cmd'; model = $null; effort = $null; status = 'running'; startedAt = (Get-Date).ToUniversalTime().ToString('o'); liveLog = $verLiveName })
+            }
+            Log-RunEvent -Phase 'verify' -Status 'started' -Message 'Running verification command.' -Agent 'system' -LiveLog $verLiveName
+            $ver = Invoke-VerifyCommand -CommandText $VerifyCommand -WorktreePath $script:ResolvedWorktree -TimeoutSec $Prof.limits.verifyTimeoutSec -LiveLogFile $verLivePath
+            Sync-RunState @{ activeAgents = @() }
             $script:Steps.Add([ordered]@{ phase = 'verify'; role = 'system'; ok = $ver.ok; exitCode = $ver.exitCode; durationMs = $ver.durationMs; error = $(if ($ver.ok) { $null } else { 'verify-failed' }) })
+            Log-RunEvent -Phase 'verify' -Status $(if ($ver.ok) { 'ok' } else { 'failed' }) -Message $(if ($ver.ok) { 'Verification passed.' } else { "Verification failed (exit $($ver.exitCode))." }) -Agent 'system' -DurationMs $ver.durationMs -LiveLog $verLiveName
             $lastVerify = "exit=$($ver.exitCode)`n$($ver.output)"
             if (-not $ver.ok) {
                 $verifyOk = $false
@@ -321,6 +434,7 @@ function Invoke-ExecuteWithReplanLoop {
         $PlanRef.Value = $replan.text
         $script:CurrentPlanFile = Join-Path $script:ArtifactsDir "plan-v$($script:ReplanCycles + 1).md"
         [IO.File]::WriteAllText($script:CurrentPlanFile, $PlanRef.Value, $script:Utf8)
+        Save-RunPlanCopy -PlanText $PlanRef.Value
         $consecutiveFailures = 0
         $feedback = "Planner diagnosed the failure and revised the plan above. Follow the revised plan."
     }
@@ -394,6 +508,31 @@ $taskText = Hide-Secret $taskRaw
 $script:ArtifactsDir = Join-Path ([IO.Path]::GetTempPath()) ('ai-orchestrator-' + [guid]::NewGuid().ToString('N').Substring(0, 12))
 New-Item -ItemType Directory -Force -Path $script:ArtifactsDir | Out-Null
 
+$script:EffectiveRunId = if ($RunId) { ConvertTo-SafeRunId $RunId } elseif ($JiraKey) { ConvertTo-SafeRunId $JiraKey } else { ConvertTo-SafeRunId ('orch-' + ($branch -split '/')[-1]) }
+$runDir = Get-AiRunDir $script:EffectiveRunId
+$script:LiveDir = Join-Path $runDir 'live'
+New-Item -ItemType Directory -Force -Path $script:LiveDir | Out-Null
+$env:AI_TASK_RUN_ID = $script:EffectiveRunId
+Sync-RunState @{
+    key            = $(if ($JiraKey) { $JiraKey.ToUpperInvariant() } else { $null })
+    repo           = $(if ($Repo) { $Repo } else { $null })
+    branch         = $branch
+    worktree       = $wt
+    profile        = $prof.name
+    planner        = $prof.planner
+    plannerHelpers = @($prof.plannerHelpers)
+    executor       = $prof.executor
+    logFile        = $(if ($LogFile) { $LogFile } else { $null })
+    workflowStep   = 2
+    step           = 'starting'
+    status         = 'running'
+    startedAt      = (Get-Date).ToUniversalTime().ToString('o')
+    activeAgents   = @()
+    needsDecision  = [ordered]@{ required = $false; kind = $null; summary = $null; where = $null; actionCommand = $null }
+    error          = $null
+}
+Log-RunEvent -Phase 'orchestrator' -Status 'started' -Message "Started profile '$($prof.name)' on branch '$branch'."
+
 # ---- Step 1: Plan (Read-only) or load approved PlanFile ----
 $script:CurrentPlanFile = Join-Path $script:ArtifactsDir 'plan-v1.md'
 if ($fullPlan) {
@@ -401,7 +540,9 @@ if ($fullPlan) {
     if ([string]::IsNullOrWhiteSpace($planRaw)) { Complete-Orchestrator $false 'invalid-args' 'Plan file is empty.' 'plan file is empty' }
     $currentPlan = Hide-Secret $planRaw
     [IO.File]::WriteAllText($script:CurrentPlanFile, $currentPlan, $script:Utf8)
+    Save-RunPlanCopy -PlanText $currentPlan
     $script:Steps.Add([ordered]@{ phase = 'plan'; role = 'approved-file'; target = $null; model = $null; effort = $null; ok = $true; durationMs = 0; error = $null })
+    Log-RunEvent -Phase 'plan' -Status 'ok' -Message "Loaded approved plan from $fullPlan."
 }
 else {
     $helperNotes = Invoke-PlannerHelpersPhase -TaskText $taskText -AskPath $askPath -Prof $prof
@@ -412,6 +553,7 @@ else {
     }
     $currentPlan = $planStep.text
     [IO.File]::WriteAllText($script:CurrentPlanFile, $currentPlan, $script:Utf8)
+    Save-RunPlanCopy -PlanText $currentPlan
     if ($StopAfterPlan) {
         Complete-Orchestrator $true 'plan-ready' $currentPlan $null
     }

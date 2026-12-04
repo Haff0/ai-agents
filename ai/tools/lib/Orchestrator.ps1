@@ -293,14 +293,24 @@ function Test-ExecutorHandoff {
 }
 
 function Invoke-VerifyCommand {
-    param([string]$CommandText, [string]$WorktreePath, [int]$TimeoutSec = 600)
+    param([string]$CommandText, [string]$WorktreePath, [int]$TimeoutSec = 600, [string]$LiveLogFile = '')
+    if ($LiveLogFile) {
+        $lp = Split-Path -Parent $LiveLogFile
+        if ($lp -and -not (Test-Path -LiteralPath $lp)) { New-Item -ItemType Directory -Force -Path $lp | Out-Null }
+    }
     $sw = [Diagnostics.Stopwatch]::StartNew()
-    $job = Start-Job -ArgumentList $CommandText, $WorktreePath -ScriptBlock {
-        param($cmdText, $wt)
-        [Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
+    $job = Start-Job -ArgumentList $CommandText, $WorktreePath, $LiveLogFile -ScriptBlock {
+        param($cmdText, $wt, $liveLog)
+        $utf8 = [Text.UTF8Encoding]::new($false)
+        [Console]::OutputEncoding = $utf8
         Set-Location -LiteralPath $wt
-        $out = & pwsh -NoProfile -Command $cmdText 2>&1 | Out-String
-        [pscustomobject]@{ exit = $LASTEXITCODE; out = $out }
+        $buf = New-Object Text.StringBuilder
+        & pwsh -NoProfile -Command $cmdText 2>&1 | ForEach-Object {
+            $line = "$_"
+            [void]$buf.AppendLine($line)
+            if ($liveLog) { try { [IO.File]::AppendAllText($liveLog, "$line`n", $utf8) } catch { } }
+        }
+        [pscustomobject]@{ exit = $LASTEXITCODE; out = $buf.ToString() }
     }
     if (-not (Wait-Job $job -Timeout $TimeoutSec)) {
         Stop-Job $job; Remove-Job $job -Force

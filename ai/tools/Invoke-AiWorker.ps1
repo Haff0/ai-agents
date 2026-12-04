@@ -22,6 +22,7 @@ param(
     [string]$Model,
     [ValidateSet('', 'low', 'medium', 'high', 'xhigh', 'max')][string]$Effort,
     [string]$LocalRegistryPath,
+    [string]$LiveLogFile,
     [switch]$DryRun
 )
 $ErrorActionPreference = 'Stop'
@@ -127,22 +128,38 @@ elseif ($family -eq 'agy') {
     $prompt = "Work ONLY inside this task worktree: $wt (branch $branch). Never edit outside $wt and never create or remove worktrees. Do not write task logs or documentation files; report what you did in your final reply.`n`n" + $prompt
 }
 $prompt = "Never start git directly. Every git command goes through the gateway: $gitCall -C `"$wt`" <git command> ... Do not push.`n`n" + $prompt
+$taskRunId = $env:AI_TASK_RUN_ID
+if ($LiveLogFile) {
+    $lp = Split-Path -Parent $LiveLogFile
+    if ($lp -and -not (Test-Path -LiteralPath $lp)) { New-Item -ItemType Directory -Force -Path $lp | Out-Null }
+}
 $sw = [Diagnostics.Stopwatch]::StartNew()
-$job = Start-Job -ArgumentList $cmd, $argv, $runDir, $prompt, $envMap, $promptAsArg -ScriptBlock {
-    param($cmd, $argv, $runDir, $prompt, $envMap, $promptAsArg)
+$job = Start-Job -ArgumentList $cmd, $argv, $runDir, $prompt, $envMap, $promptAsArg, $LiveLogFile, $taskRunId -ScriptBlock {
+    param($cmd, $argv, $runDir, $prompt, $envMap, $promptAsArg, $liveLog, $taskRunId)
     foreach ($k in $envMap.Keys) { Set-Item -Path "Env:$k" -Value $envMap[$k] }
     $env:AI_CALL_DEPTH = '1'
-    [Console]::InputEncoding = [Text.UTF8Encoding]::new($false)
-    [Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)   # without this Vietnamese text in the worker's reply is garbled
+    if ($taskRunId) { $env:AI_TASK_RUN_ID = $taskRunId }
+    $utf8 = [Text.UTF8Encoding]::new($false)
+    [Console]::InputEncoding = $utf8
+    [Console]::OutputEncoding = $utf8   # without this Vietnamese text in the worker's reply is garbled
     Set-Location -LiteralPath $runDir
+    $buf = New-Object Text.StringBuilder
     if ($promptAsArg) {
         $fullArgs = @($argv) + @($(if ($prompt.StartsWith('-')) { ' ' + $prompt } else { $prompt }))
-        $out = & $cmd @fullArgs 2>&1 | Out-String
+        & $cmd @fullArgs 2>&1 | ForEach-Object {
+            $line = "$_"
+            [void]$buf.AppendLine($line)
+            if ($liveLog) { try { [IO.File]::AppendAllText($liveLog, "$line`n", $utf8) } catch { } }
+        }
     }
     else {
-        $out = $prompt | & $cmd @argv 2>&1 | Out-String
+        $prompt | & $cmd @argv 2>&1 | ForEach-Object {
+            $line = "$_"
+            [void]$buf.AppendLine($line)
+            if ($liveLog) { try { [IO.File]::AppendAllText($liveLog, "$line`n", $utf8) } catch { } }
+        }
     }
-    [pscustomobject]@{ exit = $LASTEXITCODE; out = $out }
+    [pscustomobject]@{ exit = $LASTEXITCODE; out = $buf.ToString() }
 }
 if (-not (Wait-Job $job -Timeout $TimeoutSec)) {
     Stop-Job $job; Remove-Job $job -Force

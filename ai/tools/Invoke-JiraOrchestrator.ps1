@@ -43,6 +43,7 @@ $script:Utf8 = [Text.UTF8Encoding]::new($false)
 . (Join-Path $PSScriptRoot 'lib\Common.ps1')
 . (Join-Path $PSScriptRoot '..\hooks\shell-audit-hook.ps1')   # Hide-Secret
 . (Join-Path $PSScriptRoot 'git\lib\GitGateway.ps1')          # Invoke-GatedGit
+. (Join-Path $PSScriptRoot 'lib\RunState.ps1')
 
 function Stop-Wrapper {
     param([string]$Status, [string]$ErrorText)
@@ -184,8 +185,13 @@ $taskFile = Join-Path $briefDir 'task.md'
 $taskContent = Build-JiraTaskBrief -JiraKey $upperKey -RepoName $Repo -BranchName $branch -DocsDir ([string]$cfg.paths.docsDir) -BriefBody $briefBody -ScopeText $Scope -HasFastBuild $hasFastBuild -HasAddMigration $hasAddMigration
 [IO.File]::WriteAllText($taskFile, $taskContent, $script:Utf8)
 
+$runId = $upperKey.ToLowerInvariant()
+if (-not $DryRun) {
+    try { Set-ActiveAiRun -RunId $runId -Key $upperKey -Repo $Repo -Worktree $wt } catch { }
+}
+
 $orchPath = if ($OrchestratorScript) { $OrchestratorScript } else { Join-Path $PSScriptRoot 'Invoke-AiOrchestrator.ps1' }
-$orchArgs = @('-NoProfile', '-File', $orchPath, '-Worktree', $wt, '-TaskFile', $taskFile)
+$orchArgs = @('-NoProfile', '-File', $orchPath, '-Worktree', $wt, '-TaskFile', $taskFile, '-RunId', $runId, '-JiraKey', $upperKey, '-Repo', $Repo, '-LogFile', $loc.LogFile)
 if ($Profile) { $orchArgs += @('-Profile', $Profile) }
 if ($effectiveVerify) { $orchArgs += @('-VerifyCommand', $effectiveVerify) }
 if ($StopAfterPlan) { $orchArgs += '-StopAfterPlan' }
@@ -216,6 +222,18 @@ if (-not $DryRun -and $orch.PSObject.Properties['status'] -and $orch.status -eq 
         $cleanTests = @($TestProjects | Where-Object { -not [string]::IsNullOrWhiteSpace($_) })
         if ($cleanTests.Count -gt 0) { $resumeCmd += ' -TestProjects ' + (($cleanTests | ForEach-Object { Quote-PsSingle $_ }) -join ',') }
     }
+    try {
+        [void](Update-AiRunState -RunId $runId -Patch @{
+                needsDecision = [ordered]@{
+                    required      = $true
+                    kind          = 'proposal-approval'
+                    summary       = "Plan ready for $upperKey (Step 3 Proposal gate). Approve or edit plan.md, then run resumeCommand."
+                    where         = [string]$orch.planFile
+                    actionCommand = $resumeCmd
+                }
+            })
+    }
+    catch { }
 }
 
 $resolvedStatus = if ($orch.PSObject.Properties['status'] -and $orch.status) { [string]$orch.status } elseif ($DryRun -and $orch.ok) { 'dry-run' } else { 'failed' }

@@ -98,6 +98,8 @@ State and the usage log live under `%LOCALAPPDATA%\AgentGateway` (`state.json`, 
 | Endpoint | Purpose |
 |---|---|
 | `GET /health`, `GET /status` | liveness; open circuits and today's call counts |
+| `GET /runs` | lightweight local HTML dashboard for live Jira / Orchestrator runs (static shell; passes `#token=...` to `/api/runs*`) |
+| `GET /api/runs`, `/api/runs/{id}`, `/events`, `/activity`, `/plan`, `/live/{file}` | read-only JSON snapshots of `%LOCALAPPDATA%\AiKit\runs\` (bearer token required) |
 | `POST /run` | `{combo, prompt, system?, model?, maxTokens?, sensitivity?}`; 200 ok, 403 blocked by policy, 502 every step failed |
 | `POST /fanout` | same body as the jobs file; `promptFile` is refused over HTTP |
 

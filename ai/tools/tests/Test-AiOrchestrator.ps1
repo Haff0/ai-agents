@@ -11,15 +11,17 @@ $tempRoot = Join-Path ([IO.Path]::GetTempPath()) ('orch-test-' + [guid]::NewGuid
 $wtParent = Join-Path $tempRoot 'wt-Repo'
 $wtPath = Join-Path $wtParent 'task-slug'
 $auditDir = Join-Path $tempRoot 'audit'
+$runsDir = Join-Path $tempRoot 'runs'
 $branch = 'tmp-orch-test-' + [guid]::NewGuid().ToString('N').Substring(0, 8)
 $wtCreated = $false
 $failures = 0
 
 $oldAuditDir = $env:AI_SHELL_AUDIT_DIR
+$oldRunsDir = $env:AI_RUNS_DIR
 $oldDepth = $env:AI_CALL_DEPTH
 $oldCaller = $env:AI_CALLER
 
-New-Item -ItemType Directory -Force -Path $wtParent, $auditDir | Out-Null
+New-Item -ItemType Directory -Force -Path $wtParent, $auditDir, $runsDir | Out-Null
 
 function Check([string]$Name, [bool]$Ok, $Detail = '') {
     if ($Ok) { Write-Host "PASS  $Name" }
@@ -30,7 +32,7 @@ $stubAsk = Join-Path $tempRoot 'stub-ask.ps1'
 Set-Content -LiteralPath $stubAsk -Encoding UTF8 -Value @'
 param(
     [string]$Target, [string]$PromptFile, [string]$WorkDir, [int]$TimeoutSec = 120,
-    [string]$Model, [string]$Effort, [string]$RegistryPath, [string]$LocalRegistryPath
+    [string]$Model, [string]$Effort, [string]$RegistryPath, [string]$LocalRegistryPath, [string]$LiveLogFile
 )
 $stateFile = $env:ORCH_STUB_STATE
 $prompt = Get-Content -Raw -Encoding UTF8 -LiteralPath $PromptFile
@@ -83,7 +85,7 @@ $stubWorker = Join-Path $tempRoot 'stub-worker.ps1'
 Set-Content -LiteralPath $stubWorker -Encoding UTF8 -Value @'
 param(
     [string]$Target, [string]$Worktree, [string]$PromptFile, [int]$TimeoutSec = 1800,
-    [string]$Tier, [string]$Model, [string]$Effort, [string]$LocalRegistryPath, [switch]$DryRun
+    [string]$Tier, [string]$Model, [string]$Effort, [string]$LocalRegistryPath, [string]$LiveLogFile, [switch]$DryRun
 )
 $stateFile = $env:ORCH_STUB_STATE
 $state = Get-Content -Raw -LiteralPath $stateFile | ConvertFrom-Json
@@ -134,6 +136,7 @@ function New-ScenarioState([string]$Scenario) {
 
 function Invoke-Orch([string[]]$ExtraArgs, [string]$StatePath = $null) {
     $env:AI_SHELL_AUDIT_DIR = $auditDir
+    $env:AI_RUNS_DIR = $runsDir
     $env:AI_CALLER = 'test-orch'
     Remove-Item Env:\AI_CALL_DEPTH -ErrorAction SilentlyContinue
     if ($StatePath) { $env:ORCH_STUB_STATE = $StatePath } else { Remove-Item Env:\ORCH_STUB_STATE -ErrorAction SilentlyContinue }
@@ -332,6 +335,7 @@ try {
 finally {
     Remove-Item Env:\ORCH_STUB_STATE -ErrorAction SilentlyContinue
     if ($null -eq $oldAuditDir) { Remove-Item Env:\AI_SHELL_AUDIT_DIR -ErrorAction SilentlyContinue } else { $env:AI_SHELL_AUDIT_DIR = $oldAuditDir }
+    if ($null -eq $oldRunsDir) { Remove-Item Env:\AI_RUNS_DIR -ErrorAction SilentlyContinue } else { $env:AI_RUNS_DIR = $oldRunsDir }
     if ($null -eq $oldDepth) { Remove-Item Env:\AI_CALL_DEPTH -ErrorAction SilentlyContinue } else { $env:AI_CALL_DEPTH = $oldDepth }
     if ($null -eq $oldCaller) { Remove-Item Env:\AI_CALLER -ErrorAction SilentlyContinue } else { $env:AI_CALLER = $oldCaller }
     if ($wtCreated -and (Test-Path -LiteralPath $wtPath)) {

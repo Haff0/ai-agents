@@ -95,5 +95,25 @@ if ($Branch) {
 }
 
 $ok = (-not $Branch) -or [bool]$wt.ok
+if ($ok) {
+    try {
+        . (Join-Path $PSScriptRoot 'lib/RunState.ps1')
+        $wtFull = if ($wt -and $wt.path) { [string]$wt.path } else { '' }
+        Set-ActiveAiRun -RunId $id -Key $Key.ToUpperInvariant() -Repo $Repo -Worktree $wtFull
+        [void](Update-AiRunState -RunId $id -Patch @{
+                key          = $Key.ToUpperInvariant()
+                repo         = $Repo
+                branch       = $(if ($Branch) { $Branch } else { $null })
+                worktree     = $(if ($wtFull) { $wtFull } else { $null })
+                logFile      = $loc.LogFile
+                workflowStep = 1
+                step         = 'intake'
+                status       = 'running'
+                summary      = "$Title - $Request"
+            })
+        Add-AiRunEvent -RunId $id -Phase 'intake' -Status 'ok' -Message "Started Jira task $($Key.ToUpperInvariant()) ($Repo)."
+    }
+    catch { }
+}
 [pscustomobject]@{ ok = $ok; log = $loc.LogFile; logCreated = $log.created; gitNames = $gitNames; worktree = $wt } | ConvertTo-Json -Depth 4 -Compress
 if (-not $ok) { exit 1 }

@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
   Ends a working turn of a task in one call: status, link check, then commit and push of the task docs.
 .DESCRIPTION
@@ -51,6 +51,24 @@ try {
     $pub = $json | Select-Object -Last 1 | ConvertFrom-Json
     if (-not $pub.ok) { throw $pub.error }
     if ($pub.push.attempted -and -not $pub.push.ok) { throw "push failed: $($pub.push.detail)" }
+
+    if ($Source -eq 'jira') {
+        try {
+            . (Join-Path $PSScriptRoot 'lib/RunState.ps1')
+            $isDone = ($Status -match '(?i)done|merged|closed|complete|pr\b|handover')
+            [void](Update-AiRunState -RunId $loc.Id -Patch @{
+                    workflowStep  = $(if ($isDone) { 6 } else { 5 })
+                    step          = $(if ($Step) { $Step } else { 'handover' })
+                    status        = $(if ($isDone) { 'done' } else { 'running' })
+                    summary       = $Status
+                    activeAgents  = @()
+                    logFile       = $loc.LogFile
+                    needsDecision = [ordered]@{ required = ($Owner -match '(?i)user|human|người'); kind = $(if ($Owner -match '(?i)user|human|người') { 'user-action' } else { $null }); summary = $Next; where = $loc.LogFile; actionCommand = $null }
+                })
+            Add-AiRunEvent -RunId $loc.Id -Phase 'handover' -Status 'ok' -Message "Finish-Task: $Status (next: $Next, owner: $Owner)."
+        }
+        catch { }
+    }
 
     [pscustomobject]@{
         ok = $true; log = $loc.LogFile; readmeRowUpdated = $set.readmeRowUpdated; head = $pub.head
