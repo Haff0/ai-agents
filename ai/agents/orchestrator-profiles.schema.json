@@ -49,6 +49,7 @@
         "maxReplanCycles": { "type": "integer", "minimum": 0, "maximum": 5 },
         "maxAcceptanceRetries": { "type": "integer", "minimum": 0, "maximum": 3 },
         "plannerTimeoutSec": { "type": "integer", "minimum": 30, "maximum": 3600 },
+        "helperTimeoutSec": { "type": "integer", "minimum": 30, "maximum": 1800 },
         "executorTimeoutSec": { "type": "integer", "minimum": 30, "maximum": 3600 },
         "verifyTimeoutSec": { "type": "integer", "minimum": 10, "maximum": 1800 }
       }
@@ -60,6 +61,12 @@
       "properties": {
         "description": { "type": "string" },
         "planner": { "$ref": "#/definitions/roleSpec" },
+        "plannerHelpers": {
+          "type": "array",
+          "maxItems": 4,
+          "items": { "$ref": "#/definitions/roleSpec" },
+          "description": "Optional read-only helper targets run in parallel before Step 1 to scout codebase paths, symbols, tests, and risks for the Planner."
+        },
         "executor": { "$ref": "#/definitions/roleSpec" },
         "limits": { "$ref": "#/definitions/limits" }
       }

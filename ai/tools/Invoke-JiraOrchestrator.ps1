@@ -111,8 +111,12 @@ $($rules -join "`n")
 function Format-DelegatedLogBlock {
     param([string]$JiraKey, [string]$TaskPath, [string]$VerifyMode, $OrchResult)
     $profName = if ($OrchResult.profile) { [string]$OrchResult.profile } else { 'default' }
-    $pTarget = if ($OrchResult.planner) { "$($OrchResult.planner.target)($($OrchResult.planner.effort))" } else { 'planner' }
-    $eTarget = if ($OrchResult.executor) { "$($OrchResult.executor.target)($($OrchResult.executor.effort))" } else { 'executor' }
+    $pEffort = if ($OrchResult.planner -and $OrchResult.planner.effort) { $OrchResult.planner.effort } elseif ($OrchResult.planner -and $OrchResult.planner.model) { $OrchResult.planner.model } else { 'default' }
+    $eEffort = if ($OrchResult.executor -and $OrchResult.executor.effort) { $OrchResult.executor.effort } elseif ($OrchResult.executor -and $OrchResult.executor.model) { $OrchResult.executor.model } else { 'default' }
+    $pTarget = if ($OrchResult.planner) { "$($OrchResult.planner.target)($pEffort)" } else { 'planner' }
+    $eTarget = if ($OrchResult.executor) { "$($OrchResult.executor.target)($eEffort)" } else { 'executor' }
+    $helpers = if ($OrchResult.PSObject.Properties['plannerHelpers'] -and $OrchResult.plannerHelpers) { @($OrchResult.plannerHelpers | ForEach-Object { $_.target }) } else { @() }
+    $helperTag = if ($helpers.Count -gt 0) { " + [$($helpers -join ', ')]" } else { '' }
     $sec = if ($null -ne $OrchResult.durationMs) { [Math]::Round(([double]$OrchResult.durationMs) / 1000.0, 1) } else { 0 }
     $diffSummary = if ($OrchResult.diffStat) { ($OrchResult.diffStat -replace '\r?\n', '; ').Trim() } else { 'no diff' }
     $status = if ($OrchResult.status) { [string]$OrchResult.status } else { 'unknown' }
@@ -122,7 +126,7 @@ function Format-DelegatedLogBlock {
         default      { "stopped ($status)" }
     }
     return @"
-Delegated: orchestrator ($profName`: $pTarget -> $eTarget) -> $JiraKey
+Delegated: orchestrator ($profName`: $pTarget$helperTag -> $eTarget) -> $JiraKey
 Brief: $TaskPath   Worktree/branch: $($OrchResult.worktree) / $($OrchResult.branch)
 Result: $status, ${sec}s (replan=$($OrchResult.replanCycles), acceptance=$($OrchResult.acceptanceCycles)), $diffSummary
 Checked: verify=$VerifyMode; main AI diff check required before handover
@@ -227,6 +231,7 @@ $out = [ordered]@{
     verifyCommand     = $(if ($effectiveVerify) { $effectiveVerify } else { $null })
     profile           = $orch.profile
     planner           = $orch.planner
+    plannerHelpers    = $(if ($orch.PSObject.Properties['plannerHelpers']) { @($orch.plannerHelpers) } else { @() })
     executor          = $orch.executor
     worktree          = $orch.worktree
     branch            = $orch.branch

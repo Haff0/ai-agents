@@ -57,6 +57,10 @@
     "claude-codex-agent": {
       "description": "Example custom profile using a secondary Codex account as the fast executor.",
       "planner": { "target": "claude", "model": "opus", "effort": "high" },
+      "plannerHelpers": [
+        { "target": "codex", "model": "gpt-6-luna", "effort": "low" },
+        { "target": "codex-work", "model": "gpt-6-luna", "effort": "low" }
+      ],
       "executor": { "target": "codex-agent", "model": "gpt-6-luna", "effort": "low" }
     }
   }

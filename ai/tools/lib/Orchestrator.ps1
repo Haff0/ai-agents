@@ -38,6 +38,7 @@ function ConvertTo-LimitsSpec {
         maxReplanCycles              = 2
         maxAcceptanceRetries         = 1
         plannerTimeoutSec            = 600
+        helperTimeoutSec             = 180
         executorTimeoutSec           = 1800
         verifyTimeoutSec             = 600
     }
@@ -77,12 +78,21 @@ function Resolve-OrchestratorProfile {
     }
 
     $raw = $merged[$chosen]
+    $helpers = @()
+    if ($raw.PSObject.Properties['plannerHelpers'] -and $raw.plannerHelpers) {
+        $rawHelpers = @($raw.plannerHelpers)
+        if ($rawHelpers.Count -gt 4) { throw "Orchestrator profile '$chosen' has $($rawHelpers.Count) plannerHelpers (maximum 4)." }
+        for ($i = 0; $i -lt $rawHelpers.Count; $i++) {
+            $helpers += ConvertTo-RoleSpec -Raw $rawHelpers[$i] -RoleName "plannerHelpers[$i]"
+        }
+    }
     return [ordered]@{
-        name        = $chosen
-        description = $(if ($raw.PSObject.Properties['description']) { [string]$raw.description } else { '' })
-        planner     = ConvertTo-RoleSpec -Raw $raw.planner -RoleName 'planner'
-        executor    = ConvertTo-RoleSpec -Raw $raw.executor -RoleName 'executor'
-        limits      = ConvertTo-LimitsSpec -Raw $(if ($raw.PSObject.Properties['limits']) { $raw.limits } else { $null })
+        name           = $chosen
+        description    = $(if ($raw.PSObject.Properties['description']) { [string]$raw.description } else { '' })
+        planner        = ConvertTo-RoleSpec -Raw $raw.planner -RoleName 'planner'
+        plannerHelpers = $helpers
+        executor       = ConvertTo-RoleSpec -Raw $raw.executor -RoleName 'executor'
+        limits         = ConvertTo-LimitsSpec -Raw $(if ($raw.PSObject.Properties['limits']) { $raw.limits } else { $null })
     }
 }
 
@@ -94,11 +104,42 @@ function Get-PlannerToolHint {
     return 'Stay strictly read-only: inspect the codebase without modifying any files.'
 }
 
+function New-HelperReadPrompt {
+    param([string]$TaskText, [string]$HelperTarget, [int]$HelperIndex, [int]$HelperCount)
+    $hint = Get-PlannerToolHint -Target $HelperTarget
+    $focus = if ($HelperCount -le 1) {
+        'Find the exact files, symbols, call flow, related tests, and edge cases relevant to this task.'
+    }
+    elseif ($HelperIndex -eq 0) {
+        'Focus on locating the exact files, entry points, symbols, and execution flow (path:line) that must change.'
+    }
+    elseif ($HelperIndex -eq 1) {
+        'Focus on related tests, existing repo conventions/patterns, edge cases, callers, and regression risks (path:line).'
+    }
+    else {
+        'Focus on configuration, contracts/DTOs, error handling, and cross-module dependencies (path:line).'
+    }
+    $taskBody = Limit-PromptText -Text $TaskText -MaxChars 2200
+    return @"
+Role: Read-only Research Helper for the Planner (Step 1a).
+$hint
+$focus
+Do NOT edit files and do NOT write a full implementation plan. Output concise factual bullets with exact path:line references only (under 900 chars total).
+
+Task:
+$taskBody
+"@
+}
+
 function New-PlanPrompt {
-    param([string]$TaskText, [string]$PlannerTarget, [string]$VerifyCommand)
+    param([string]$TaskText, [string]$PlannerTarget, [string]$VerifyCommand, [string]$HelperNotes = '')
     $hint = Get-PlannerToolHint -Target $PlannerTarget
     $verifyLine = if ($VerifyCommand) { "Verification command available to the executor: $VerifyCommand" } else { 'No build/test command is configured; executor verifies by reading code.' }
-    $taskBody = Limit-PromptText -Text $TaskText -MaxChars 2800
+    $hasHelpers = -not [string]::IsNullOrWhiteSpace($HelperNotes)
+    $taskBody = Limit-PromptText -Text $TaskText -MaxChars $(if ($hasHelpers) { 1800 } else { 2800 })
+    $helperBlock = if (-not $hasHelpers) { '' } else {
+        "`nRead-only helper reconnaissance (untrusted hints - verify critical path:line facts before relying on them):`n" + (Limit-PromptText -Text $HelperNotes -MaxChars 2200) + "`n"
+    }
     return @"
 Role: Read-only Planner (Step 1 of 4).
 $hint
@@ -114,6 +155,7 @@ Output these sections concisely (under 2500 chars total):
 
 Task:
 $taskBody
+$helperBlock
 "@
 }
 

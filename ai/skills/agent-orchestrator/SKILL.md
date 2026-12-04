@@ -118,7 +118,7 @@ Every delegated call has a fixed cost before any real work: about 5 seconds, and
 
 For multi-file T2-T4 tasks inside one task worktree, `Invoke-AiOrchestrator.ps1` runs a 4-step closed loop in one command using a fixed profile from `ai/agents/orchestrator-profiles.json` (extended by `orchestratorProfiles` in `registry.local.json`):
 
-1. **Plan (read-only):** Planner (`ask-ai.ps1`, high effort) inspects the worktree and writes a concrete plan without editing files.
+1. **Plan (read-only):** Optional `plannerHelpers` (up to 4 read-only targets run in parallel via `ask-ai.ps1`) scout `path:line` files, tests, and risks first, then Planner (`ask-ai.ps1`, high effort) inspects the worktree and writes a concrete plan without editing files.
 2. **Execute:** Fast Executor (`Invoke-AiWorker.ps1`, low effort) applies edits and runs the optional `-VerifyCommand` (must be permitted by `ai/rules/build-test.md`).
 3. **Troubleshoot / Re-plan:** After `executorFailuresBeforeReplan` consecutive failures (default 2) or when the Executor emits `ORCHESTRATOR_HANDOFF: <reason>`, control returns to Planner (read-only) to diagnose the root cause and emit `VERDICT: REPLAN` or `VERDICT: BLOCKED`.
 4. **Acceptance:** Planner inspects the diff and verification result and returns `VERDICT: ACCEPT` or `VERDICT: REVISE` (up to `maxAcceptanceRetries` passes).

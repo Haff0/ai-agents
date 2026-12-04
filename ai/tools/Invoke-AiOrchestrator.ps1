@@ -55,6 +55,7 @@ function Write-OrchestratorAudit {
                 ai               = $(if ($env:AI_CALLER) { $env:AI_CALLER } else { 'unknown' })
                 profile          = $(if ($p) { $p.name } else { $Profile })
                 planner          = $(if ($p) { $p.planner } else { $null })
+                plannerHelpers   = $(if ($p) { @($p.plannerHelpers) } else { @() })
                 executor         = $(if ($p) { $p.executor } else { $null })
                 ok               = $Ok
                 status           = $Status
@@ -76,6 +77,7 @@ function Complete-Orchestrator {
         status           = $Status
         profile          = $(if ($script:ResolvedProfile) { $script:ResolvedProfile.name } else { $Profile })
         planner          = $(if ($script:ResolvedProfile) { $script:ResolvedProfile.planner } else { $null })
+        plannerHelpers   = $(if ($script:ResolvedProfile) { @($script:ResolvedProfile.plannerHelpers) } else { @() })
         executor         = $(if ($script:ResolvedProfile) { $script:ResolvedProfile.executor } else { $null })
         worktree         = $script:ResolvedWorktree
         branch           = $script:Branch
@@ -131,6 +133,66 @@ function Invoke-CommitChanges {
     Invoke-GatedGit -Root $WorktreePath -GitArgs 'commit', '-q', '-m', $Message 2>&1 | Out-Null
     if ($LASTEXITCODE -ne 0) { throw "git commit exited $LASTEXITCODE" }
     return ([string](Invoke-GatedGit -Root $WorktreePath -GitArgs 'rev-parse', '--short', 'HEAD')).Trim()
+}
+
+function Invoke-PlannerHelpersPhase {
+    param([string]$TaskText, $AskPath, $Prof)
+    $helpers = @($Prof.plannerHelpers)
+    if ($helpers.Count -eq 0) { return '' }
+
+    $jobs = @()
+    for ($i = 0; $i -lt $helpers.Count; $i++) {
+        $h = $helpers[$i]
+        $promptPath = Join-Path $script:ArtifactsDir "helper-$($i + 1)-$($h.target)-prompt.md"
+        $replyPath = Join-Path $script:ArtifactsDir "helper-$($i + 1)-$($h.target)-reply.md"
+        $promptText = New-HelperReadPrompt -TaskText $TaskText -HelperTarget $h.target -HelperIndex $i -HelperCount $helpers.Count
+        [IO.File]::WriteAllText($promptPath, $promptText, $script:Utf8)
+        $argsList = @('-Target', $h.target, '-PromptFile', $promptPath, '-WorkDir', $script:ResolvedWorktree, '-TimeoutSec', [string]$Prof.limits.helperTimeoutSec)
+        if ($h.model) { $argsList += @('-Model', $h.model) }
+        if ($h.effort) { $argsList += @('-Effort', $h.effort) }
+        if ($RegistryPath) { $argsList += @('-RegistryPath', $RegistryPath) }
+        if ($LocalRegistryPath) { $argsList += @('-LocalRegistryPath', $LocalRegistryPath) }
+        $jobs += [pscustomobject]@{ Index = $i; Helper = $h; ReplyPath = $replyPath; ArgsList = $argsList }
+    }
+
+    $results = @($jobs | ForEach-Object -ThrottleLimit 4 -Parallel {
+            $j = $_
+            $sw = [Diagnostics.Stopwatch]::StartNew()
+            $lines = @(& pwsh -NoProfile -File $using:AskPath @($j.ArgsList) 2>&1)
+            $jsonLine = $lines | Where-Object { "$($_)".TrimStart().StartsWith('{') } | Select-Object -Last 1
+            $parsed = $null
+            if ($jsonLine) { try { $parsed = "$jsonLine" | ConvertFrom-Json } catch { } }
+            [pscustomobject]@{
+                Index      = $j.Index
+                Helper     = $j.Helper
+                ReplyPath  = $j.ReplyPath
+                Json       = $parsed
+                Raw        = (($lines | ForEach-Object { "$_" }) -join "`n")
+                DurationMs = [int]$sw.ElapsedMilliseconds
+            }
+        } | Sort-Object Index)
+
+    $sections = [System.Collections.Generic.List[string]]::new()
+    foreach ($r in $results) {
+        $ok = ($r.Json -and [bool]$r.Json.ok)
+        $text = if ($r.Json -and $r.Json.summary) { [string]$r.Json.summary } else { Limit-PromptText -Text $r.Raw -MaxChars 600 }
+        $err = if ($ok) { $null } elseif ($r.Json -and $r.Json.error) { [string]$r.Json.error } else { 'helper-failed' }
+        [IO.File]::WriteAllText($r.ReplyPath, $text, $script:Utf8)
+        $script:Steps.Add([ordered]@{
+                phase      = 'helper-read'
+                role       = 'planner-helper'
+                target     = $r.Helper.target
+                model      = $r.Helper.model
+                effort     = $r.Helper.effort
+                ok         = $ok
+                durationMs = $r.DurationMs
+                error      = $err
+            })
+        if ($ok) {
+            $sections.Add("[$($r.Helper.target)]`n" + (Limit-PromptText -Text $text -MaxChars 1000))
+        }
+    }
+    return ($sections -join "`n`n")
 }
 
 function Invoke-PlannerPhase {
@@ -309,9 +371,10 @@ if ($DryRun) {
         ok            = $true
         profile       = $prof.name
         description   = $prof.description
-        effortLocked  = $true
-        planner       = $prof.planner
-        executor      = $prof.executor
+        effortLocked   = $true
+        planner        = $prof.planner
+        plannerHelpers = @($prof.plannerHelpers)
+        executor       = $prof.executor
         limits        = $prof.limits
         worktree      = $wt
         branch        = $branch
@@ -341,7 +404,8 @@ if ($fullPlan) {
     $script:Steps.Add([ordered]@{ phase = 'plan'; role = 'approved-file'; target = $null; model = $null; effort = $null; ok = $true; durationMs = 0; error = $null })
 }
 else {
-    $planPrompt = New-PlanPrompt -TaskText $taskText -PlannerTarget $prof.planner.target -VerifyCommand $VerifyCommand
+    $helperNotes = Invoke-PlannerHelpersPhase -TaskText $taskText -AskPath $askPath -Prof $prof
+    $planPrompt = New-PlanPrompt -TaskText $taskText -PlannerTarget $prof.planner.target -VerifyCommand $VerifyCommand -HelperNotes $helperNotes
     $planStep = Invoke-PlannerPhase -PhaseName 'plan' -PromptText $planPrompt -ArtifactName 'plan-v1' -AskPath $askPath -Prof $prof
     if (-not $planStep.ok) {
         Complete-Orchestrator $false 'failed' $planStep.text "planner step failed: $($planStep.error)"

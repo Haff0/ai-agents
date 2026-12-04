@@ -33,14 +33,31 @@ param(
     [string]$Model, [string]$Effort, [string]$RegistryPath, [string]$LocalRegistryPath
 )
 $stateFile = $env:ORCH_STUB_STATE
+$prompt = Get-Content -Raw -Encoding UTF8 -LiteralPath $PromptFile
+$isHelper = ($prompt -match 'Step 1a')
+
+# Record helper calls to per-call marker files so parallel helper runs never race on state.json.
+if ($isHelper) {
+    $markerDir = Split-Path -Parent $stateFile
+    $markerPath = Join-Path $markerDir ("helper-call-$Target-" + [guid]::NewGuid().ToString('N').Substring(0,6) + '.txt')
+    Set-Content -LiteralPath $markerPath -Value "$Target|$Model|$Effort" -Encoding UTF8
+    if ($env:ORCH_HELPER_FAIL_TARGET -and $Target -eq $env:ORCH_HELPER_FAIL_TARGET) {
+        [Console]::Out.WriteLine(([ordered]@{ ok = $false; target = $Target; durationMs = 5; summary = 'quota exhausted'; truncated = $false; error = 'exit-1'; verified = $true } | ConvertTo-Json -Compress))
+        exit 1
+    }
+    $hReply = "- Found target symbol in src/Demo.cs:42 (reported by $Target)"
+    [Console]::Out.WriteLine(([ordered]@{ ok = $true; target = $Target; durationMs = 8; summary = $hReply; truncated = $false; error = $null; verified = $true } | ConvertTo-Json -Compress))
+    exit 0
+}
+
 $state = Get-Content -Raw -LiteralPath $stateFile | ConvertFrom-Json
 $call = [int]$state.plannerCalls + 1
 $state.plannerCalls = $call
 $state.plannerArgs += "$Target|$Model|$Effort"
-$prompt = Get-Content -Raw -Encoding UTF8 -LiteralPath $PromptFile
 $mode = [string]$state.scenario
 $reply = ''
 if ($prompt -match 'Step 1 of 4') {
+    $state.sawHelpers = ($prompt -match 'src/Demo\.cs:42')
     $reply = "1. Files to modify: demo.txt`n2. Step-by-step plan: write v1`n3. Done criteria: verify passes"
 }
 elseif ($prompt -match 'Step 3 of 4') {
@@ -107,8 +124,10 @@ exit 0
 '@
 
 function New-ScenarioState([string]$Scenario) {
-    $path = Join-Path $tempRoot "state-$Scenario-$([guid]::NewGuid().ToString('N').Substring(0,6)).json"
-    [ordered]@{ scenario = $Scenario; plannerCalls = 0; executorCalls = 0; acceptCalls = 0; plannerArgs = @(); executorArgs = @() } |
+    $dir = Join-Path $tempRoot ("run-$Scenario-" + [guid]::NewGuid().ToString('N').Substring(0,6))
+    New-Item -ItemType Directory -Force -Path $dir | Out-Null
+    $path = Join-Path $dir 'state.json'
+    [ordered]@{ scenario = $Scenario; plannerCalls = 0; executorCalls = 0; acceptCalls = 0; sawHelpers = $false; plannerArgs = @(); executorArgs = @() } |
         ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $path -Encoding UTF8
     return $path
 }
@@ -265,6 +284,50 @@ try {
     # 15. Combining -StopAfterPlan and -PlanFile is rejected.
     $r = Invoke-Orch @('-Worktree', $wtPath, '-TaskFile', $taskFile, '-StopAfterPlan', '-PlanFile', $planOnly.Json.planFile, '-DryRun')
     Check 'combining -StopAfterPlan and -PlanFile is rejected' ($r.Exit -eq 1 -and $r.Json.status -eq 'invalid-args') $r.Raw
+
+    # 16. Profile with plannerHelpers runs parallel read-only helpers and feeds notes to Planner.
+    $helperOverlay = Join-Path $tempRoot 'registry.helpers.json'
+    [ordered]@{
+        version = 1
+        targets = @{}
+        orchestratorProfiles = [ordered]@{
+            'carbon-with-helpers' = [ordered]@{
+                description    = 'Carbon planner with two read-only codex helpers'
+                planner        = [ordered]@{ target = 'agy'; model = 'gemini-4-carbon-medium'; effort = $null }
+                plannerHelpers = @(
+                    [ordered]@{ target = 'codex'; model = 'gpt-6-luna'; effort = 'low' },
+                    [ordered]@{ target = 'codex-work'; model = 'gpt-6-luna'; effort = 'low' }
+                )
+                executor       = [ordered]@{ target = 'claude'; model = 'sonnet'; effort = 'low' }
+                limits         = [ordered]@{ executorFailuresBeforeReplan = 2; maxReplanCycles = 1; maxAcceptanceRetries = 1; helperTimeoutSec = 60 }
+            }
+        }
+    } | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $helperOverlay -Encoding UTF8
+
+    $st = New-ScenarioState 'happy'
+    $hr = Invoke-Orch @('-Worktree', $wtPath, '-TaskFile', $taskFile, '-Profile', 'carbon-with-helpers', '-LocalRegistryPath', $helperOverlay, '-VerifyCommand', $verifyCmd, '-AskScript', $stubAsk, '-WorkerScript', $stubWorker) $st
+    $stData = Get-Content -Raw -LiteralPath $st | ConvertFrom-Json
+    $helperSteps = @($hr.Json.steps | Where-Object { $_.phase -eq 'helper-read' })
+    Check 'plannerHelpers run in parallel before Step 1 and feed findings into Planner prompt' (
+        $hr.Exit -eq 0 -and $hr.Json.ok -eq $true -and $hr.Json.status -eq 'accepted' -and
+        $helperSteps.Count -eq 2 -and $helperSteps[0].target -eq 'codex' -and $helperSteps[1].target -eq 'codex-work' -and
+        $stData.sawHelpers -eq $true -and $stData.plannerArgs[0] -eq 'agy|gemini-4-carbon-medium|' -and
+        $stData.executorArgs[0] -eq 'claude|sonnet|low'
+    ) $hr.Raw
+
+    # 17. Single helper failure is non-fatal: Planner still receives surviving helper notes and succeeds.
+    $env:ORCH_HELPER_FAIL_TARGET = 'codex-work'
+    try {
+        $st = New-ScenarioState 'happy'
+        $hf = Invoke-Orch @('-Worktree', $wtPath, '-TaskFile', $taskFile, '-Profile', 'carbon-with-helpers', '-LocalRegistryPath', $helperOverlay, '-VerifyCommand', $verifyCmd, '-AskScript', $stubAsk, '-WorkerScript', $stubWorker) $st
+        $stData = Get-Content -Raw -LiteralPath $st | ConvertFrom-Json
+        $hSteps = @($hf.Json.steps | Where-Object { $_.phase -eq 'helper-read' })
+        Check 'single helper failure is non-fatal and Planner still receives surviving helper findings' (
+            $hf.Exit -eq 0 -and $hf.Json.ok -eq $true -and $hSteps.Count -eq 2 -and
+            $hSteps[0].ok -eq $true -and $hSteps[1].ok -eq $false -and $stData.sawHelpers -eq $true
+        ) $hf.Raw
+    }
+    finally { Remove-Item Env:\ORCH_HELPER_FAIL_TARGET -ErrorAction SilentlyContinue }
 }
 finally {
     Remove-Item Env:\ORCH_STUB_STATE -ErrorAction SilentlyContinue
