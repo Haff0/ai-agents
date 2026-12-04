@@ -8,13 +8,15 @@
 # Reasoning effort is locked automatically by the selected profile (ai/agents/orchestrator-profiles.json plus
 # optional orchestratorProfiles in registry.local.json) and cannot be overridden via a command-line flag.
 #
-#   pwsh -NoProfile -File ai/tools/Invoke-AiOrchestrator.ps1 -Profile claude-codex -Worktree worktree\wt-Repo\slug -TaskFile task.md [-VerifyCommand "..."] [-Commit -CommitMessage "..."] [-DryRun]
+#   pwsh -NoProfile -File ai/tools/Invoke-AiOrchestrator.ps1 -Profile claude-codex -Worktree worktree\wt-Repo\slug -TaskFile task.md [-VerifyCommand "..."] [-StopAfterPlan | -PlanFile plan.md] [-Commit -CommitMessage "..."] [-DryRun]
 [CmdletBinding()]
 param(
     [Parameter(Mandatory)][string]$Worktree,
     [Parameter(Mandatory)][string]$TaskFile,
     [string]$Profile,
     [string]$VerifyCommand,
+    [switch]$StopAfterPlan,
+    [string]$PlanFile,
     [switch]$Commit,
     [string]$CommitMessage,
     [string]$ProfilesPath,
@@ -35,6 +37,7 @@ $script:Utf8 = [Text.UTF8Encoding]::new($false)
 $script:Watch = [Diagnostics.Stopwatch]::StartNew()
 $script:Steps = [System.Collections.Generic.List[object]]::new()
 $script:ArtifactsDir = $null
+$script:CurrentPlanFile = $null
 $script:ReplanCycles = 0
 $script:AcceptanceCycles = 0
 $script:ResolvedProfile = $null
@@ -83,6 +86,7 @@ function Complete-Orchestrator {
         diffStat         = $DiffStat
         changed          = $Changed
         commit           = $CommitSha
+        planFile         = $script:CurrentPlanFile
         artifactsDir     = $script:ArtifactsDir
         summary          = $Summary
         error            = $ErrorText
@@ -253,7 +257,8 @@ function Invoke-ExecuteWithReplanLoop {
         }
 
         $PlanRef.Value = $replan.text
-        [IO.File]::WriteAllText((Join-Path $script:ArtifactsDir "plan-v$($script:ReplanCycles + 1).md"), $PlanRef.Value, $script:Utf8)
+        $script:CurrentPlanFile = Join-Path $script:ArtifactsDir "plan-v$($script:ReplanCycles + 1).md"
+        [IO.File]::WriteAllText($script:CurrentPlanFile, $PlanRef.Value, $script:Utf8)
         $consecutiveFailures = 0
         $feedback = "Planner diagnosed the failure and revised the plan above. Follow the revised plan."
     }
@@ -261,13 +266,20 @@ function Invoke-ExecuteWithReplanLoop {
 
 # ---- Pre-flight checks ----
 if ([int]($env:AI_CALL_DEPTH) -ge 1) { Complete-Orchestrator $false 'refused' 'Nested orchestration refused.' 'nested call refused (AI_CALL_DEPTH >= 1)' }
+if ($StopAfterPlan -and $PlanFile) { Complete-Orchestrator $false 'invalid-args' 'Cannot combine -StopAfterPlan and -PlanFile.' 'cannot combine -StopAfterPlan and -PlanFile' }
 if ($Commit -and [string]::IsNullOrWhiteSpace($CommitMessage)) { Complete-Orchestrator $false 'invalid-args' 'Commit requires CommitMessage.' '-Commit requires -CommitMessage' }
 if ($CommitMessage -and $CommitMessage -match '[\r\n]') { Complete-Orchestrator $false 'invalid-args' 'CommitMessage must be one line.' 'CommitMessage must be one line' }
 if (-not (Test-Path -LiteralPath $TaskFile -PathType Leaf)) { Complete-Orchestrator $false 'invalid-args' 'Task file not found.' "task file not found: $TaskFile" }
+if ($PlanFile -and -not (Test-Path -LiteralPath $PlanFile -PathType Leaf)) { Complete-Orchestrator $false 'invalid-args' 'Plan file not found.' "plan file not found: $PlanFile" }
 if (-not (Test-Path -LiteralPath $Worktree)) { Complete-Orchestrator $false 'invalid-args' 'Worktree not found.' "worktree not found: $Worktree" }
 
 $fullTask = [IO.Path]::GetFullPath($TaskFile, (Get-Location).Path)
 if (Test-BlockedTaskFile -FullPath $fullTask) { Complete-Orchestrator $false 'refused' 'Sensitive task file blocked.' 'sensitive-file' }
+$fullPlan = $null
+if ($PlanFile) {
+    $fullPlan = [IO.Path]::GetFullPath($PlanFile, (Get-Location).Path)
+    if (Test-BlockedTaskFile -FullPath $fullPlan) { Complete-Orchestrator $false 'refused' 'Sensitive plan file blocked.' 'sensitive-file' }
+}
 
 $wt = (Resolve-Path -LiteralPath $Worktree).Path
 $script:ResolvedWorktree = $wt
@@ -304,6 +316,8 @@ if ($DryRun) {
         worktree      = $wt
         branch        = $branch
         verifyCommand = $(if ($VerifyCommand) { $VerifyCommand } else { $null })
+        stopAfterPlan = [bool]$StopAfterPlan
+        planFile      = $fullPlan
         commit        = [bool]$Commit
     }
     [Console]::Out.WriteLine(($dryPayload | ConvertTo-Json -Compress -Depth 8))
@@ -317,14 +331,27 @@ $taskText = Hide-Secret $taskRaw
 $script:ArtifactsDir = Join-Path ([IO.Path]::GetTempPath()) ('ai-orchestrator-' + [guid]::NewGuid().ToString('N').Substring(0, 12))
 New-Item -ItemType Directory -Force -Path $script:ArtifactsDir | Out-Null
 
-# ---- Step 1: Plan (Read-only) ----
-$planPrompt = New-PlanPrompt -TaskText $taskText -PlannerTarget $prof.planner.target -VerifyCommand $VerifyCommand
-$planStep = Invoke-PlannerPhase -PhaseName 'plan' -PromptText $planPrompt -ArtifactName 'plan-v1' -AskPath $askPath -Prof $prof
-if (-not $planStep.ok) {
-    Complete-Orchestrator $false 'failed' $planStep.text "planner step failed: $($planStep.error)"
+# ---- Step 1: Plan (Read-only) or load approved PlanFile ----
+$script:CurrentPlanFile = Join-Path $script:ArtifactsDir 'plan-v1.md'
+if ($fullPlan) {
+    $planRaw = [IO.File]::ReadAllText($fullPlan, $script:Utf8)
+    if ([string]::IsNullOrWhiteSpace($planRaw)) { Complete-Orchestrator $false 'invalid-args' 'Plan file is empty.' 'plan file is empty' }
+    $currentPlan = Hide-Secret $planRaw
+    [IO.File]::WriteAllText($script:CurrentPlanFile, $currentPlan, $script:Utf8)
+    $script:Steps.Add([ordered]@{ phase = 'plan'; role = 'approved-file'; target = $null; model = $null; effort = $null; ok = $true; durationMs = 0; error = $null })
 }
-$currentPlan = $planStep.text
-[IO.File]::WriteAllText((Join-Path $script:ArtifactsDir 'plan-v1.md'), $currentPlan, $script:Utf8)
+else {
+    $planPrompt = New-PlanPrompt -TaskText $taskText -PlannerTarget $prof.planner.target -VerifyCommand $VerifyCommand
+    $planStep = Invoke-PlannerPhase -PhaseName 'plan' -PromptText $planPrompt -ArtifactName 'plan-v1' -AskPath $askPath -Prof $prof
+    if (-not $planStep.ok) {
+        Complete-Orchestrator $false 'failed' $planStep.text "planner step failed: $($planStep.error)"
+    }
+    $currentPlan = $planStep.text
+    [IO.File]::WriteAllText($script:CurrentPlanFile, $currentPlan, $script:Utf8)
+    if ($StopAfterPlan) {
+        Complete-Orchestrator $true 'plan-ready' $currentPlan $null
+    }
+}
 
 # ---- Steps 2, 3, and 4: Execute -> (Troubleshoot/Re-plan) -> Acceptance ----
 $revisionFeedback = ''

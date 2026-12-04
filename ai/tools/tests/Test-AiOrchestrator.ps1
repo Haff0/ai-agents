@@ -242,6 +242,29 @@ try {
     Check 'orchestrator-run audit records written without leaking task content' (
         $auditFiles.Count -ge 1 -and $auditRaw -match '"type":"orchestrator-run"' -and $auditRaw -notmatch 'SECRET-ORCH-99999'
     ) $auditRaw
+
+    # 13. -StopAfterPlan stops after Step 1 with plan-ready and zero executor calls.
+    $st = New-ScenarioState 'happy'
+    $planOnly = Invoke-Orch @('-Worktree', $wtPath, '-TaskFile', $taskFile, '-Profile', 'claude-codex', '-StopAfterPlan', '-AskScript', $stubAsk, '-WorkerScript', $stubWorker) $st
+    $stData = Get-Content -Raw -LiteralPath $st | ConvertFrom-Json
+    Check '-StopAfterPlan runs only Step 1 and returns planFile' (
+        $planOnly.Exit -eq 0 -and $planOnly.Json.ok -eq $true -and $planOnly.Json.status -eq 'plan-ready' -and
+        $planOnly.Json.planFile -and (Test-Path -LiteralPath $planOnly.Json.planFile -PathType Leaf) -and
+        $stData.plannerCalls -eq 1 -and $stData.executorCalls -eq 0
+    ) $planOnly.Raw
+
+    # 14. -PlanFile skips Step 1 and runs Steps 2-4 from the approved plan.
+    $st = New-ScenarioState 'happy'
+    $resumed = Invoke-Orch @('-Worktree', $wtPath, '-TaskFile', $taskFile, '-Profile', 'claude-codex', '-PlanFile', $planOnly.Json.planFile, '-VerifyCommand', $verifyCmd, '-AskScript', $stubAsk, '-WorkerScript', $stubWorker) $st
+    $stData = Get-Content -Raw -LiteralPath $st | ConvertFrom-Json
+    Check '-PlanFile skips Step 1 and completes Steps 2-4 with acceptance' (
+        $resumed.Exit -eq 0 -and $resumed.Json.ok -eq $true -and $resumed.Json.status -eq 'accepted' -and
+        $stData.plannerCalls -eq 1 -and $stData.executorCalls -eq 1
+    ) $resumed.Raw
+
+    # 15. Combining -StopAfterPlan and -PlanFile is rejected.
+    $r = Invoke-Orch @('-Worktree', $wtPath, '-TaskFile', $taskFile, '-StopAfterPlan', '-PlanFile', $planOnly.Json.planFile, '-DryRun')
+    Check 'combining -StopAfterPlan and -PlanFile is rejected' ($r.Exit -eq 1 -and $r.Json.status -eq 'invalid-args') $r.Raw
 }
 finally {
     Remove-Item Env:\ORCH_STUB_STATE -ErrorAction SilentlyContinue

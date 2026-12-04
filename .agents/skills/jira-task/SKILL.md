@@ -40,6 +40,18 @@ Log (3-5 lines, do not paste the ticket): requirement in one sentence, expected 
 - Step 5 (Verification): prefer reproducing the failure as described in the ticket (red) then green.
 - Step 6 (Handover): one entry; state what is unverified (UAT, DB...) and the owner of the next action.
 
+## Optional: Paired Orchestrator mode (`Invoke-JiraOrchestrator.ps1`)
+
+Use **only when the user explicitly requests** running the Jira task with the paired Planner + Fast Executor orchestrator (`ai/rules/agent-usage.md`). Skip it for `Quick` / `Small` (T1) tasks where CLI startup overhead costs more than doing the edit directly.
+
+1. Complete **Step 1 (Intake)** yourself first (`twg`/MCP + `Start-JiraTask.ps1`, filter out PII/secrets).
+2. Run `Invoke-JiraOrchestrator.ps1` against the task worktree. Add `-UseFastBuild` (with optional `-TestProjects`) when the project has the `fast-build` skill so verification runs via `Deliver-JiraTask.ps1 -NoPush` instead of building inside the task worktree:
+   ```
+   pwsh -NoProfile -File ai/tools/Invoke-JiraOrchestrator.ps1 -Key <KEY> -Repo <repo> -Worktree <wt> -Summary "<clean requirement>" -Profile <profile> [-UseFastBuild] [-StopAfterPlan | -PlanFile <plan.md>]
+   ```
+3. For ambiguous or high-risk tasks (Step 3 Proposal gate), pass `-StopAfterPlan`, review `planFile` with the user, then resume Steps 2-4 using the returned `resumeCommand` (`-PlanFile`).
+4. Never trust the reply blindly: inspect the real `git diff` in `<wt>`, paste the returned `delegatedLogBlock` into `<task-dir>/log.md` alongside your own Step 4-6 findings, and finish with `Finish-Task.ps1`.
+
 ## End of milestone
 
 Follow "End of a working milestone" in `task-workflow` (`Finish-Task.ps1 -Source jira -Id <KEY> -Repo <repo> ...`). The `Log:` link is `<jira-tasks-dir>/jt-<repo>/<key>/log.md`.

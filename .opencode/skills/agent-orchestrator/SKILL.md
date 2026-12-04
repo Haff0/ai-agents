@@ -126,6 +126,9 @@ For multi-file T2-T4 tasks inside one task worktree, `Invoke-AiOrchestrator.ps1`
 
 Reasoning effort is locked by the profile (no `-Effort` override). Skip this mode for tiny T1 single-file edits where CLI startup overhead outweighs the savings. Use `-DryRun` first to inspect the resolved profile and locked efforts.
 
+- **Two-phase Proposal gate:** Pass `-StopAfterPlan` to stop after Step 1 (`status: "plan-ready"`, returns `planFile`) for user review, then run Steps 2-4 with `-PlanFile <path>`.
+- **Jira task wrapper:** For Jira tasks, use `ai/tools/Invoke-JiraOrchestrator.ps1` to generate a guardrail-complete task brief, wire `-UseFastBuild` verification (when the project has `fast-build`), and return a ready-to-paste `delegatedLogBlock` for the task log.
+
 ## Stop and ask the user when
 
 - the same piece failed twice, a worker changed files outside its scope, or a result contradicts the plan;
