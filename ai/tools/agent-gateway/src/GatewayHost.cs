@@ -70,6 +70,7 @@ public sealed class GatewayHost : IDisposable
     private static void AddGatewayAdapters(IServiceCollection services, GatewayOptions options)
     {
         services.AddSingleton<IAiCliAdapter, AgyCliAdapter>();
+        services.AddSingleton<IAiCliAdapter, VibeCliAdapter>();
         foreach (var (name, alias) in options.CliAliases)
             services.AddSingleton(CliAliasFactory.Create(name, alias));
     }

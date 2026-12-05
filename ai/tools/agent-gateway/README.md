@@ -57,6 +57,10 @@ The policy runs before any provider is called and is configured in `Gateway:Poli
 
 State and the usage log live under `%LOCALAPPDATA%\AgentGateway` (`state.json`, `usage.jsonl`). The usage log holds routing and token numbers only, never prompts or answers.
 
+## Mistral Vibe
+
+The `vibe` connection runs the Vibe CLI headless (combo `only-vibe`). Every tool is disabled on each run and `--max-price 0` stops a run once a call has cost money. It is `Public` only. The CLI needs `MISTRAL_API_KEY` (listed in its `EnvWhitelist`) or a key saved by `vibe --setup`. The tool lock was checked against Vibe 3.2.1; re-check it after upgrading Vibe.
+
 ## Known limits
 
 - OpenRouter is out of the `free-pool` combo for now (decision 2026-11-27). The `openrouter-auto` combo and the `openrouter-free` connection stay in the example config for retesting. OpenRouter chat calls returned HTTP 400 "Request path cannot be relayed" for every free model on the test account while `/models` worked; the cause is not known.

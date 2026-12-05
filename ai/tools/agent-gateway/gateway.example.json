@@ -1,5 +1,10 @@
 {
   "AiConnections": {
+    "vibe": {
+      "Kind": "Cli",
+      "Cli": "vibe",
+      "Model": "zai-glm-5-3-flash-vibe-free"
+    },
     "claude-cli": {
       "Kind": "Cli",
       "Cli": "claude",
@@ -62,6 +67,10 @@
   },
   "AiCli": {
     "Providers": {
+      "vibe": {
+        "Executable": "vibe",
+        "EnvWhitelist": ["MISTRAL_API_KEY"]
+      },
       "claude": {
         "Executable": "claude"
       },
@@ -110,6 +119,11 @@
       }
     },
     "Combos": {
+      "only-vibe": {
+        "Strategy": "Priority",
+        "StepTimeoutSeconds": 120,
+        "Steps": [{ "Connection": "vibe", "Tier": "Free" }]
+      },
       "codex-pool": {
         "Strategy": "RoundRobin",
         "StepTimeoutSeconds": 180,
@@ -202,6 +216,11 @@
         "nvidia/nemotron"
       ],
       "Connections": {
+        "vibe": {
+          "MaxSensitivity": "Public",
+          "DailyCalls": 50,
+          "PerMinuteCalls": 5
+        },
         "claude-cli": {
           "MaxSensitivity": "Internal"
         },
