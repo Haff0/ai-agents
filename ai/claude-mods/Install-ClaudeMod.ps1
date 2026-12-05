@@ -5,8 +5,9 @@ Registers a Claude mod from this folder in the user's Claude settings.
 
 .DESCRIPTION
 Adds the mod folder to env.CLAUDE_CODE_PLUGIN_DIRS in ~/.claude/settings.json, so every
-session loads it. Other settings and other mod folders are kept. An older entry for a mod
-folder with the same name is replaced. The previous file is saved as settings.json.bak.
+session loads it. The mods here are alternative looks, so installing one replaces any entry
+for another of them, matched by folder name. Other settings and mod folders are kept. The
+previous file is saved as settings.json.bak.
 
 .EXAMPLE
 pwsh -NoProfile -File ai/claude-mods/Install-ClaudeMod.ps1
@@ -45,9 +46,11 @@ if (-not $settings.Contains('env')) {
 }
 
 $separator = [IO.Path]::PathSeparator
+# Only one look can show at a time. Uninstall removes just the named mod.
+$replaced = $Uninstall ? @($Name) : @((Get-ChildItem $PSScriptRoot -Directory).Name)
 $folders = @(
     "$($settings['env']['CLAUDE_CODE_PLUGIN_DIRS'])" -split $separator |
-        Where-Object { $_ -and (Split-Path $_ -Leaf) -ne $Name }
+        Where-Object { $_ -and (Split-Path $_ -Leaf) -notin $replaced }
 )
 if (-not $Uninstall) {
     $folders += $modPath
