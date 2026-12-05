@@ -51,6 +51,7 @@ Giá trị riêng của workspace (tên dự án, các repo, thư mục tài li�
 - `project.json`: tên dự án, danh sách repo, các thư mục tài liệu, `docsLayout` (`../ai-project/docs-layout.md`), `projectSkillsDir` (`../ai-project/skills`) và `worktreePolicy` (`rules/worktree.md`).
 - `kit.json`, `.kit-install.json`: manifest và trạng thái cài của quy trình kit. `.kit-install.json` đã lỗi thời so với các file hiện có và không có script cài trong repo; đừng dựa vào nó.
 - `notes/`: ghi chú tham khảo, không bắt buộc đọc.
+- `claude-mods/`: mod tùy chọn đổi giao diện app Claude (`navy-theme`). Cài trên từng máy bằng `claude-mods/Install-ClaudeMod.ps1`, xem `claude-mods/README.md`.
 
 ### Phạm vi kiểm soát lệnh shell của AI (plan 047)
 
