@@ -36,13 +36,6 @@
       "BaseUrl": "https://text.pollinations.ai/openai",
       "Model": "openai"
     },
-    "mistral": {
-      "Kind": "Http",
-      "Provider": "openai-compatible",
-      "BaseUrl": "https://api.mistral.ai/v1",
-      "Model": "ministral-3b-latest",
-      "ApiKeyEnv": "MISTRAL_API_KEY"
-    },
     "groq": {
       "Kind": "Http",
       "Provider": "openai-compatible",
@@ -177,10 +170,6 @@
         "StepTimeoutSeconds": 60,
         "Steps": [
           {
-            "Connection": "mistral",
-            "Tier": "Free"
-          },
-          {
             "Connection": "groq",
             "Tier": "Free"
           },
@@ -235,10 +224,6 @@
         },
         "agy": {
           "MaxSensitivity": "Internal"
-        },
-        "mistral": {
-          "MaxSensitivity": "Public",
-          "PerMinuteCalls": 2
         },
         "groq": {
           "MaxSensitivity": "Public",

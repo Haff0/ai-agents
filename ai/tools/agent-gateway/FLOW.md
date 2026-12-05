@@ -25,7 +25,7 @@ flowchart LR
 
     AA --> X1["codex / codex-work / codex-agent / agy / claude"]
     AW --> X1
-    S --> X2["Codex x3, agy, Pollinations, Groq,<br/>Mistral, OpenRouter, NVIDIA"]
+    S --> X2["Codex x3, agy, Pollinations, Groq,<br/>Mistral Vibe, OpenRouter, NVIDIA"]
 
     classDef main fill:#1f6feb,stroke:#58a6ff,color:#fff
     classDef new fill:#238636,stroke:#3fb950,color:#fff
