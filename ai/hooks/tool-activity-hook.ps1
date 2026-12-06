@@ -28,6 +28,15 @@ function Limit-ActivityText {
     return $masked.Substring(0, $Max - 3) + '...'
 }
 
+function Test-PathInsideDir {
+    param([string]$Path, [string]$Dir)
+    if ([string]::IsNullOrWhiteSpace($Path) -or [string]::IsNullOrWhiteSpace($Dir)) { return $false }
+    $p = ($Path.Trim() -replace '/', '\').TrimEnd('\').ToLowerInvariant()
+    $d = ($Dir.Trim() -replace '/', '\').TrimEnd('\').ToLowerInvariant()
+    if (-not $d) { return $false }
+    return ($p -eq $d) -or $p.StartsWith($d + '\')
+}
+
 function Resolve-ActivityRunId {
     param([string]$HintPath, [string]$Cwd)
     if ($env:AI_TASK_RUN_ID) { return (ConvertTo-SafeRunId $env:AI_TASK_RUN_ID) }
@@ -37,8 +46,13 @@ function Resolve-ActivityRunId {
         $m = [regex]::Match($candidate, '(?i)(?:wt-[^\\/]+[\\/]|jt-[^\\/]+[\\/])([a-z]{2,10}-\d{2,6})(?:$|[\\/._-])')
         if ($m.Success) { return $m.Groups[1].Value.ToLowerInvariant() }
     }
+    # The active run only owns calls made inside its own worktree; anything else is an unrelated session.
     $active = Get-ActiveAiRun
-    if ($active -and $active.runId) { return [string]$active.runId }
+    if ($active -and $active.runId -and $active.PSObject.Properties['worktree'] -and -not [string]::IsNullOrWhiteSpace([string]$active.worktree)) {
+        foreach ($candidate in @($Cwd, $HintPath)) {
+            if (Test-PathInsideDir -Path $candidate -Dir ([string]$active.worktree)) { return [string]$active.runId }
+        }
+    }
     return '_session'
 }
 
@@ -122,7 +136,9 @@ function Invoke-ToolActivityLog {
         $sessionId = if ($payload.PSObject.Properties['session_id']) { [string]$payload.session_id } else { $null }
         $runId = Resolve-ActivityRunId -HintPath $entry.hintPath -Cwd $cwd
         $aiName = if ($env:AI_CALLER) { $env:AI_CALLER } else { 'claude' }
-        Add-AiToolActivity -RunId $runId -Ai $aiName -Category $entry.category -Tool $entry.tool -Target $entry.target -Detail $entry.detail -SessionId $sessionId
+        $agentRole = if ($env:AI_AGENT_ROLE) { $env:AI_AGENT_ROLE } else { $null }
+        $model = if ($env:AI_MODEL) { $env:AI_MODEL } else { $null }
+        Add-AiToolActivity -RunId $runId -Ai $aiName -Category $entry.category -Tool $entry.tool -Target $entry.target -Detail $entry.detail -SessionId $sessionId -AgentRole $agentRole -Model $model
         return @{ ExitCode = 0; StdOut = ''; StdErr = '' }
     }
     catch {

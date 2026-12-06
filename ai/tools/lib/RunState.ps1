@@ -65,7 +65,7 @@ function Append-JsonlLine {
         New-Item -ItemType Directory -Force -Path $parent | Out-Null
     }
     $line = ($Record | ConvertTo-Json -Compress -Depth 8) + "`n"
-    for ($attempt = 0; $attempt -lt 3; $attempt++) {
+    for ($attempt = 0; $attempt -lt 6; $attempt++) {
         try {
             [IO.File]::AppendAllText($Path, $line, $script:RunStateUtf8)
             return
@@ -74,6 +74,29 @@ function Append-JsonlLine {
             Start-Sleep -Milliseconds 15
         }
     }
+}
+
+# Per-run lock for read-modify-write of state.json. Named mutex, works on Windows PowerShell 5.1 and PowerShell 7.
+# Waits at most $TimeoutMs; when the lock cannot be obtained the caller still writes (fail open, never blocks a hook).
+# Returns a token for Exit-AiRunLock (never throws).
+function Enter-AiRunLock {
+    param([string]$RunId, [int]$TimeoutMs = 2000)
+    $mutex = $null
+    $held = $false
+    try {
+        $mutex = New-Object System.Threading.Mutex($false, ('Local\AiKitRunState-' + (ConvertTo-SafeRunId $RunId)))
+        try { $held = $mutex.WaitOne($TimeoutMs) }
+        catch [System.Threading.AbandonedMutexException] { $held = $true }
+    }
+    catch { }
+    return @{ Mutex = $mutex; Held = $held }
+}
+
+function Exit-AiRunLock {
+    param($Lock)
+    if (-not $Lock -or -not $Lock.Mutex) { return }
+    try { if ($Lock.Held) { $Lock.Mutex.ReleaseMutex() } } catch { }
+    try { $Lock.Mutex.Dispose() } catch { }
 }
 
 function Set-ActiveAiRun {
@@ -117,6 +140,7 @@ function Get-RunStateObject {
             if ($obj) {
                 $map = [ordered]@{}
                 foreach ($p in $obj.PSObject.Properties) { $map[$p.Name] = $p.Value }
+                if (-not $map.Contains('schemaVersion') -or $null -eq $map['schemaVersion']) { $map['schemaVersion'] = 1 }
                 return $map
             }
         }
@@ -124,6 +148,7 @@ function Get-RunStateObject {
     }
     $now = (Get-Date).ToUniversalTime().ToString('o')
     return [ordered]@{
+        schemaVersion    = 1
         runId            = ConvertTo-SafeRunId $RunId
         key              = $null
         repo             = $null
@@ -154,11 +179,15 @@ function Get-RunStateObject {
 function Update-AiRunState {
     param([string]$RunId, [hashtable]$Patch)
     $dir = Get-AiRunDir $RunId
-    $state = Get-RunStateObject -RunId $RunId
-    foreach ($k in $Patch.Keys) { $state[$k] = $Patch[$k] }
-    $state['runId'] = ConvertTo-SafeRunId $RunId
-    $state['updatedAt'] = (Get-Date).ToUniversalTime().ToString('o')
-    Write-Utf8Atomic -Path (Join-Path $dir 'state.json') -Content ($state | ConvertTo-Json -Depth 10)
+    $lock = Enter-AiRunLock -RunId $RunId
+    try {
+        $state = Get-RunStateObject -RunId $RunId
+        foreach ($k in $Patch.Keys) { $state[$k] = $Patch[$k] }
+        $state['runId'] = ConvertTo-SafeRunId $RunId
+        $state['updatedAt'] = (Get-Date).ToUniversalTime().ToString('o')
+        Write-Utf8Atomic -Path (Join-Path $dir 'state.json') -Content ($state | ConvertTo-Json -Depth 10)
+    }
+    finally { Exit-AiRunLock $lock }
     return $state
 }
 
@@ -171,7 +200,8 @@ function Add-AiRunEvent {
         [string]$Agent = $null,
         [string]$Model = $null,
         [Nullable[int]]$DurationMs = $null,
-        [string]$LiveLog = $null
+        [string]$LiveLog = $null,
+        [string]$AgentRole = $null
     )
     $dir = Get-AiRunDir $RunId
     $rec = [ordered]@{
@@ -179,6 +209,7 @@ function Add-AiRunEvent {
         phase      = $Phase
         status     = $Status
         agent      = $Agent
+        agentRole  = $(if ([string]::IsNullOrEmpty($AgentRole)) { $null } else { $AgentRole })
         model      = $Model
         durationMs = $DurationMs
         liveLog    = $LiveLog
@@ -195,25 +226,34 @@ function Add-AiToolActivity {
         [string]$Tool,
         [string]$Target,
         [string]$Detail = '',
-        [string]$SessionId = $null
+        [string]$SessionId = $null,
+        [string]$AgentRole = $null,
+        [string]$Model = $null
     )
     $dir = Get-AiRunDir $RunId
     $now = (Get-Date).ToUniversalTime().ToString('o')
     $rec = [ordered]@{
         ts        = $now
         ai        = $(if ($Ai) { $Ai } else { 'unknown' })
+        agentRole = $(if ([string]::IsNullOrEmpty($AgentRole)) { $null } else { $AgentRole })
+        model     = $(if ([string]::IsNullOrEmpty($Model)) { $null } else { $Model })
         category  = $Category
         tool      = $Tool
         target    = $Target
         detail    = $Detail
         sessionId = $SessionId
     }
-    Append-JsonlLine -Path (Join-Path $dir 'activity.jsonl') -Record $rec
+    # The activity line and the counter share one lock so the counter always matches the number of lines written.
+    $lock = Enter-AiRunLock -RunId $RunId
+    try {
+        Append-JsonlLine -Path (Join-Path $dir 'activity.jsonl') -Record $rec
 
-    $state = Get-RunStateObject -RunId $RunId
-    $count = if ($state.Contains('activityCount') -and $null -ne $state['activityCount']) { [int]$state['activityCount'] } else { 0 }
-    $state['activityCount'] = $count + 1
-    $state['lastActivity'] = [ordered]@{ ts = $now; ai = $rec.ai; category = $Category; tool = $Tool; target = $Target }
-    $state['updatedAt'] = $now
-    Write-Utf8Atomic -Path (Join-Path $dir 'state.json') -Content ($state | ConvertTo-Json -Depth 10)
+        $state = Get-RunStateObject -RunId $RunId
+        $count = if ($state.Contains('activityCount') -and $null -ne $state['activityCount']) { [int]$state['activityCount'] } else { 0 }
+        $state['activityCount'] = $count + 1
+        $state['lastActivity'] = [ordered]@{ ts = $now; ai = $rec.ai; category = $Category; tool = $Tool; target = $Target }
+        $state['updatedAt'] = $now
+        Write-Utf8Atomic -Path (Join-Path $dir 'state.json') -Content ($state | ConvertTo-Json -Depth 10)
+    }
+    finally { Exit-AiRunLock $lock }
 }
