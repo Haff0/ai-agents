@@ -35,7 +35,12 @@ function ConvertTo-RoleSpec {
     if ($model -and $model -notmatch '^[A-Za-z0-9][A-Za-z0-9._:/-]*$') { throw "Invalid $RoleName.model '$model'." }
     $effort = if ($Raw.PSObject.Properties['effort'] -and $null -ne $Raw.effort -and -not [string]::IsNullOrWhiteSpace([string]$Raw.effort)) { [string]$Raw.effort } else { $null }
     if ($effort -and $effort -notin $script:ValidEfforts) { throw "Invalid $RoleName.effort '$effort'." }
-    return [ordered]@{ target = $target; model = $model; effort = $effort }
+    $mode = if ($Raw.PSObject.Properties['mode'] -and $Raw.mode) { [string]$Raw.mode } else { 'worker' }
+    if ($mode -notin 'worker', 'script-patch') { throw "Invalid $RoleName.mode '$mode'." }
+    if ($mode -ne 'worker' -and $RoleName -ne 'executor') { throw "$RoleName.mode is only valid for the executor." }
+    $combo = if ($Raw.PSObject.Properties['combo'] -and $Raw.combo) { [string]$Raw.combo } else { $null }
+    if ($combo -and $combo -notmatch '^[a-z0-9_-]+$') { throw "Invalid $RoleName.combo '$combo'." }
+    return [ordered]@{ target = $target; model = $model; effort = $effort; mode = $mode; combo = $combo }
 }
 
 function ConvertTo-LimitsSpec {

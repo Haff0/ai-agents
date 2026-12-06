@@ -78,6 +78,51 @@
         "executorTimeoutSec": 1800,
         "verifyTimeoutSec": 600
       }
+    },
+    "codex-vibe": {
+      "description": "No Claude quota (plan 082): Codex read-only Planner + vibe Executor (free model, --max-price 0).",
+      "planner": { "target": "codex", "model": "gpt-6-luna", "effort": "high" },
+      "effortByPhase": { "plan": "high", "replan": "medium", "acceptance": "low" },
+      "executor": { "target": "vibe", "model": null },
+      "acceptance": "auto",
+      "limits": {
+        "executorFailuresBeforeReplan": 2,
+        "maxReplanCycles": 2,
+        "maxAcceptanceRetries": 1,
+        "plannerTimeoutSec": 600,
+        "executorTimeoutSec": 1200,
+        "verifyTimeoutSec": 600
+      }
+    },
+    "codex-patch": {
+      "description": "No Claude quota (plan 082): Codex read-only Planner + a text-only AI on the gateway combo codex-pool writing a validated patch script (Invoke-ScriptPatch.ps1). Best for small edits in a few named files.",
+      "planner": { "target": "codex", "model": "gpt-6-luna", "effort": "high" },
+      "effortByPhase": { "plan": "high", "replan": "medium", "acceptance": "low" },
+      "executor": { "target": "codex", "mode": "script-patch", "combo": "codex-pool" },
+      "acceptance": "auto",
+      "limits": {
+        "executorFailuresBeforeReplan": 2,
+        "maxReplanCycles": 2,
+        "maxAcceptanceRetries": 1,
+        "plannerTimeoutSec": 600,
+        "executorTimeoutSec": 900,
+        "verifyTimeoutSec": 600
+      }
+    },
+    "claude-vibe": {
+      "description": "Claude Sonnet read-only Planner + vibe Executor (free model): Claude spends tokens on planning and acceptance only.",
+      "planner": { "target": "claude", "model": "sonnet", "effort": "high" },
+      "effortByPhase": { "plan": "high", "replan": "medium", "acceptance": "low" },
+      "executor": { "target": "vibe", "model": null },
+      "acceptance": "auto",
+      "limits": {
+        "executorFailuresBeforeReplan": 2,
+        "maxReplanCycles": 2,
+        "maxAcceptanceRetries": 1,
+        "plannerTimeoutSec": 300,
+        "executorTimeoutSec": 1200,
+        "verifyTimeoutSec": 600
+      }
     }
   }
 }

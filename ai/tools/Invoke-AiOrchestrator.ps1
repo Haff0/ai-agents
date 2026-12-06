@@ -31,6 +31,7 @@ param(
     [string]$LocalRegistryPath,
     [string]$AskScript,
     [string]$WorkerScript,
+    [string]$ScriptPatchScript,
     [string]$RunId,
     [string]$JiraKey,
     [string]$Repo,
@@ -386,11 +387,25 @@ function Invoke-ExecutorPhase {
     [IO.File]::WriteAllText($promptPath, $PromptText, $script:Utf8)
     $liveName = "$ArtifactName-$($Prof.executor.target).log"
     $livePath = if ($script:LiveDir) { Join-Path $script:LiveDir $liveName } else { '' }
-    $argsList = @('-Target', $Prof.executor.target, '-Worktree', $script:ResolvedWorktree, '-PromptFile', $promptPath, '-TimeoutSec', [string]$Prof.limits.executorTimeoutSec)
-    if ($Prof.executor.model) { $argsList += @('-Model', $Prof.executor.model) }
-    if ($Prof.executor.effort) { $argsList += @('-Effort', $Prof.executor.effort) }
-    if ($livePath) { $argsList += @('-LiveLogFile', $livePath) }
-    if ($LocalRegistryPath) { $argsList += @('-LocalRegistryPath', $LocalRegistryPath) }
+    $isPatch = ($Prof.executor.mode -eq 'script-patch')
+    if ($isPatch) {
+        # Plan 082 phase 11: a text-only AI (gateway combo or ask-ai target) answers with a patch script that
+        # Invoke-ScriptPatch.ps1 validates and runs in the worktree. Context files are the existing worktree files the
+        # executor prompt (task + plan) names.
+        $WorkerPath = if ($ScriptPatchScript) { $ScriptPatchScript } else { Join-Path $PSScriptRoot 'Invoke-ScriptPatch.ps1' }
+        $files = @([regex]::Matches($PromptText, '[A-Za-z0-9_.\-]+(?:[\\/][A-Za-z0-9_.\-]+)*\.[A-Za-z0-9]{1,8}') | ForEach-Object { $_.Value -replace '\\', '/' } |
+                Select-Object -Unique | Where-Object { Test-Path -LiteralPath (Join-Path $script:ResolvedWorktree $_) -PathType Leaf } | Select-Object -First 8)
+        $argsList = @('-Worktree', $script:ResolvedWorktree, '-TaskFile', $promptPath, '-ArtifactsDir', $script:ArtifactsDir, '-TimeoutSec', [string][Math]::Min(3600, [int]$Prof.limits.executorTimeoutSec))
+        if ($Prof.executor.combo) { $argsList += @('-Combo', $Prof.executor.combo) } else { $argsList += @('-Target', $Prof.executor.target) }
+        if ($files.Count -gt 0) { $argsList += @('-Files', ($files -join ',')) }
+    }
+    else {
+        $argsList = @('-Target', $Prof.executor.target, '-Worktree', $script:ResolvedWorktree, '-PromptFile', $promptPath, '-TimeoutSec', [string]$Prof.limits.executorTimeoutSec)
+        if ($Prof.executor.model) { $argsList += @('-Model', $Prof.executor.model) }
+        if ($Prof.executor.effort) { $argsList += @('-Effort', $Prof.executor.effort) }
+        if ($livePath) { $argsList += @('-LiveLogFile', $livePath) }
+        if ($LocalRegistryPath) { $argsList += @('-LocalRegistryPath', $LocalRegistryPath) }
+    }
 
     Sync-RunState @{
         workflowStep = 4
@@ -404,7 +419,11 @@ function Invoke-ExecutorPhase {
     $res = Invoke-JsonScript -ScriptPath $WorkerPath -ScriptArgs $argsList -Role 'executor' -Model ([string]$Prof.executor.model)
     $ok = ($res.json -and [bool]$res.json.ok)
     $reply = ''
-    if ($res.json -and $res.json.lastMessageFile -and (Test-Path -LiteralPath ([string]$res.json.lastMessageFile) -PathType Leaf)) {
+    if ($isPatch -and $res.json) {
+        # Invoke-ScriptPatch prints ok, connection, patchFile, edits, diffStat, error, rounds.
+        $reply = "Script patch via $($res.json.connection): $($res.json.edits) edit(s) in $($res.json.rounds) round(s); patch file $($res.json.patchFile); diff $($res.json.diffStat)" + $(if ($res.json.error) { "; error: $($res.json.error)" } else { '' })
+    }
+    elseif ($res.json -and $res.json.lastMessageFile -and (Test-Path -LiteralPath ([string]$res.json.lastMessageFile) -PathType Leaf)) {
         $reply = [IO.File]::ReadAllText([string]$res.json.lastMessageFile, $script:Utf8)
     }
     elseif ($res.json -and $res.json.error) { $reply = [string]$res.json.error }

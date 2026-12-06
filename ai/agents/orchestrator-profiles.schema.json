@@ -38,6 +38,16 @@
         "effort": {
           "$ref": "#/definitions/effort",
           "description": "Locked reasoning effort level passed to the CLI when supported."
+        },
+        "mode": {
+          "type": "string",
+          "enum": ["worker", "script-patch"],
+          "description": "Executor only. worker (default): Invoke-AiWorker.ps1 edits the worktree. script-patch: a text-only AI answers with a patch script run by Invoke-ScriptPatch.ps1 (plan 082 phase 11)."
+        },
+        "combo": {
+          "type": "string",
+          "pattern": "^[a-z0-9_-]+$",
+          "description": "script-patch only: AI gateway combo to ask (for example codex-pool). Without it, target is asked through ask-ai.ps1."
         }
       }
     },

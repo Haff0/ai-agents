@@ -53,8 +53,9 @@ Use **only when the user explicitly requests** running the Jira task with the pa
 1. Complete **Step 1 (Intake)** yourself first (`twg`/MCP + `Start-JiraTask.ps1`, filter out PII/secrets).
 2. Run `Invoke-JiraOrchestrator.ps1` against the task worktree. Add `-UseFastBuild` (with optional `-TestProjects`) when the project has the `fast-build` skill so verification runs via `Deliver-JiraTask.ps1 -NoPush` instead of building inside the task worktree:
    ```
-   pwsh -NoProfile -File ai/tools/Invoke-JiraOrchestrator.ps1 -Key <KEY> -Repo <repo> -Worktree <wt> -Summary "<clean requirement>" -Profile <profile> [-UseFastBuild] [-StopAfterPlan | -PlanFile <plan.md>]
+   pwsh -NoProfile -File ai/tools/Invoke-JiraOrchestrator.ps1 -Key <KEY> -Repo <repo> -Worktree <wt> -Summary "<clean requirement>" -Profile <profile> [-UseFastBuild] [-StopAfterPlan | -PlanFile <plan.md>] [-Acceptance auto|always] [-Helpers auto|always]
    ```
+   To spend no Claude tokens (plan 082), pick `codex-vibe` (Codex planner, free vibe executor) or `codex-patch` (Codex planner, a text-only AI on the gateway writes a validated patch script, best for small edits in named files); `claude-vibe` keeps Claude for planning only. The default output is compact; `-Detail full` prints everything (also saved as `result.json`).
 3. For ambiguous or high-risk tasks (Step 3 Proposal gate), pass `-StopAfterPlan`, review `planFile` with the user, then resume Steps 2-4 using the returned `resumeCommand` (`-PlanFile`).
 4. Never trust the reply blindly: inspect the real `git diff` in `<wt>`, paste the returned `delegatedLogBlock` into `<task-dir>/log.md` alongside your own Step 4-6 findings, and finish with `Finish-Task.ps1`.
 5. Live visibility: open the local runs dashboard (`pwsh -NoProfile -File ai/tools/runs-dashboard/scripts/Start-RunsDashboard.ps1`, served at `http://127.0.0.1:8766/`; it builds on first use, `-Stop` ends it) to inspect the 6-step Jira progress, parallel agents, `needsDecision` banners, live agent logs, and real-time Read/Search/Write/Invoke activity (`%LOCALAPPDATA%\AiKit\runs\<key>\`).

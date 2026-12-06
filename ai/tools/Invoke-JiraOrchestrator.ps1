@@ -21,6 +21,10 @@ param(
     [string]$Summary,
     [string]$Scope,
     [string]$Profile,
+    # Plan 082: passed to Invoke-AiOrchestrator.ps1; 'auto' (profile default) skips helpers for a small brief and the
+    # planner acceptance for a small verified change, 'always' keeps both.
+    [ValidateSet('auto', 'always')][string]$Acceptance,
+    [ValidateSet('auto', 'always')][string]$Helpers,
     [switch]$StopAfterPlan,
     [string]$PlanFile,
     [switch]$UseFastBuild,
@@ -194,6 +198,8 @@ if (-not $DryRun) {
 $orchPath = if ($OrchestratorScript) { $OrchestratorScript } else { Join-Path $PSScriptRoot 'Invoke-AiOrchestrator.ps1' }
 $orchArgs = @('-NoProfile', '-File', $orchPath, '-Worktree', $wt, '-TaskFile', $taskFile, '-RunId', $runId, '-JiraKey', $upperKey, '-Repo', $Repo, '-LogFile', $loc.LogFile)
 if ($Profile) { $orchArgs += @('-Profile', $Profile) }
+if ($Acceptance) { $orchArgs += @('-Acceptance', $Acceptance) }
+if ($Helpers) { $orchArgs += @('-Helpers', $Helpers) }
 if ($effectiveVerify) { $orchArgs += @('-VerifyCommand', $effectiveVerify) }
 if ($StopAfterPlan) { $orchArgs += '-StopAfterPlan' }
 if ($PlanFile) { $orchArgs += @('-PlanFile', $PlanFile) }

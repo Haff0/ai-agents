@@ -177,6 +177,16 @@ try {
     ) $r.Raw
 
     # 3. Unknown profile rejected.
+    # Plan 082: profiles without Claude (vibe worker, script-patch executor on the gateway).
+    $r = Invoke-Orch @('-Worktree', $wtPath, '-TaskFile', $taskFile, '-Profile', 'codex-patch', '-DryRun')
+    Check 'dry run resolves the script-patch executor of codex-patch' (
+        $r.Exit -eq 0 -and $r.Json.executor.mode -eq 'script-patch' -and $r.Json.executor.combo -eq 'codex-pool'
+    ) $r.Raw
+    $r = Invoke-Orch @('-Worktree', $wtPath, '-TaskFile', $taskFile, '-Profile', 'codex-vibe', '-DryRun')
+    Check 'dry run resolves the vibe worker executor of codex-vibe' (
+        $r.Exit -eq 0 -and $r.Json.executor.target -eq 'vibe' -and $r.Json.executor.mode -eq 'worker'
+    ) $r.Raw
+
     $r = Invoke-Orch @('-Worktree', $wtPath, '-TaskFile', $taskFile, '-Profile', 'does-not-exist', '-DryRun')
     Check 'unknown profile rejected with invalid-profile status' ($r.Exit -eq 1 -and $r.Json.status -eq 'invalid-profile') $r.Raw
 

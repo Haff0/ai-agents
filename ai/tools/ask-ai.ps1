@@ -152,22 +152,28 @@ function Invoke-Agent {
     $sw = [Diagnostics.Stopwatch]::StartNew()
     $proc = [Diagnostics.Process]::Start($psi)
     if ($LiveLog) {
-        $outTask = [Threading.Tasks.Task]::Run([Func[string]] {
-                $sb = New-Object Text.StringBuilder
-                while ($null -ne ($line = $proc.StandardOutput.ReadLine())) {
-                    [void]$sb.AppendLine($line)
-                    try { [IO.File]::AppendAllText($LiveLog, "[out] $line`n", [Text.UTF8Encoding]::new($false)) } catch { }
-                }
-                return $sb.ToString()
-            })
-        $errTask = [Threading.Tasks.Task]::Run([Func[string]] {
-                $sb = New-Object Text.StringBuilder
-                while ($null -ne ($line = $proc.StandardError.ReadLine())) {
-                    [void]$sb.AppendLine($line)
-                    try { [IO.File]::AppendAllText($LiveLog, "[err] $line`n", [Text.UTF8Encoding]::new($false)) } catch { }
-                }
-                return $sb.ToString()
-            })
+        # Pump both pipes on thread-pool threads in compiled code: a PowerShell script block has no runspace there,
+        # the task faulted at once, nobody drained stdout and a chatty child (codex --json) blocked until the timeout.
+        if (-not ('AskAiPipe' -as [type])) {
+            Add-Type -TypeDefinition @'
+public static class AskAiPipe {
+    public static System.Threading.Tasks.Task<string> Pump(System.IO.StreamReader reader, string path, string tag) {
+        return System.Threading.Tasks.Task.Run(() => {
+            var sb = new System.Text.StringBuilder();
+            var utf8 = new System.Text.UTF8Encoding(false);
+            string line;
+            while ((line = reader.ReadLine()) != null) {
+                sb.AppendLine(line);
+                try { System.IO.File.AppendAllText(path, "[" + tag + "] " + line + "\n", utf8); } catch { }
+            }
+            return sb.ToString();
+        });
+    }
+}
+'@
+        }
+        $outTask = [AskAiPipe]::Pump($proc.StandardOutput, $LiveLog, 'out')
+        $errTask = [AskAiPipe]::Pump($proc.StandardError, $LiveLog, 'err')
     }
     else {
         $outTask = $proc.StandardOutput.ReadToEndAsync()
@@ -359,6 +365,14 @@ function Invoke-AskAi {
     $launcher = Resolve-Launcher -Command ([string]$agent.command) -ArgList $argList
     if (-not $launcher) { & $fail 'not-installed' "'$($agent.command)' was not found on PATH." }
     $cwd = if ($WorkDir) { $WorkDir } else { $script:RepoRoot }
+    if ($baseName -like 'codex*' -and $IsWindows -and $env:USERPROFILE) {
+        # Same fix as Invoke-AiWorker.ps1: the codex Windows sandbox cannot start a per-user pwsh.exe (under the user
+        # profile), so its shell commands fail with "access denied". Hide those PATH entries from codex only.
+        $userRoot = $env:USERPROFILE.TrimEnd('\') + '\'
+        $all = @($env:PATH -split ';' | Where-Object { $_ })
+        $kept = @($all | Where-Object { -not ($_.StartsWith($userRoot, [StringComparison]::OrdinalIgnoreCase) -and (Test-Path -LiteralPath (Join-Path $_ 'pwsh.exe'))) })
+        if ($kept.Count -lt $all.Count) { $extraEnv['PATH'] = $kept -join ';' }
+    }
 
     # 5. Run, then collect and clean the answer.
     try {
