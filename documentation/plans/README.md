@@ -91,6 +91,7 @@ Quy tắc:
 | 053 | [DEP-308: backend cherry-pick 17 ticket](053-dep-308-backend-cherry-pick.md) | in-progress — dừng ở YS-12311 chờ quyết định | — |
 | 054 | [Dọn database customer AWC trên UAT](054-awc-uat-customer-database-cleanup.md) | draft | repo AWC; inventory từ Data |
 | 079 | [Cải thiện deploy UAT cho tag all-mem-uat, all-ticketing-uat và all-mobile-uat](not-done/079-bitbucket-deploy-pipeline-improvement/079-bitbucket-deploy-pipeline-improvement.md) | in-progress — đã sửa script và yml ở local (chưa commit, chưa chạy trên server); chờ người dùng triển khai và thử UAT | — (liên quan: repo Membership, Ticketing, Stock) |
+| 081 | [Dashboard theo dõi AI Orchestrator (sơ đồ node, log song song, PowerShell thật)](not-done/081-orchestrator-runs-dashboard/081-orchestrator-runs-dashboard.md) | draft — đã chốt hướng giao diện, chưa có code | 067, 080 (liên quan: 047) |
 
 ## Quy ước đóng plan theo quyết định người dùng (2026-10-14)
 
