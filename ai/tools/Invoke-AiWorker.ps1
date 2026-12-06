@@ -98,6 +98,16 @@ $promptAsArg = $false
 if ($family -eq 'codex') {
     $cmd = if ($cmdOverride) { $cmdOverride } else { 'codex' }
     $argv = @('exec') + $(if ($model) { @('-m', $model) } else { @() }) + $(if ($Effort) { @('-c', "model_reasoning_effort=`"$Effort`"") } else { @() }) + @('-s', 'workspace-write', '-C', $wt, '-o', $lastFile, '-')
+    # The Windows sandbox of codex runs commands under a restricted token that cannot open a per-user install under the
+    # user profile (a per-user pwsh.exe fails with "Access is denied"). Drop such PATH entries for the codex process so it
+    # falls back to a shell the sandbox can start (Windows PowerShell); a machine-wide pwsh stays on PATH.
+    if ($IsWindows -and -not $envMap.ContainsKey('PATH') -and $env:USERPROFILE) {
+        $userRoot = $env:USERPROFILE.TrimEnd('\') + '\'
+        $kept = @($env:PATH -split ';' | Where-Object {
+                $_ -and -not ($_.StartsWith($userRoot, [StringComparison]::OrdinalIgnoreCase) -and (Test-Path -LiteralPath (Join-Path $_ 'pwsh.exe')))
+            })
+        if ($kept.Count -lt @($env:PATH -split ';' | Where-Object { $_ }).Count) { $envMap['PATH'] = $kept -join ';' }
+    }
 }
 elseif ($family -eq 'agy') {
     $cmd = if ($cmdOverride) { $cmdOverride } else { 'agy' }
