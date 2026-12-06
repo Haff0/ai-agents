@@ -229,5 +229,8 @@ Bổ sung khi khảo sát gateway (2026-12-06): `agent-gateway.ps1 run` với co
 
 > [!warning] Chưa kiểm chứng
 > - Baseline Phase 0 (phiên plan 081, còn đang chạy khi đo): phiên chính 255 lượt, output 210.752, cache-read 73.488.689, cache-write 999.003; 17 subagent cache-read 25.096.703 (root-git-pusher 8 lượt 595.554). Kết quả lớn nhất trong lịch sử là `browser_batch` (ảnh chụp).
-> - Chưa đo được mức giảm của cờ gọn `claude -p`: CLI `claude` trên máy hết phiên đăng nhập (`claude auth login`). Phase 9 cần một lượt tương đương sau khi đăng nhập lại.
+> - Chưa đo được mức giảm của cờ gọn `claude -p`: CLI `claude` trên máy hết phiên đăng nhập (`claude auth status`: `loggedIn: false`; cần `claude auth login`). Phase 9 cần một lượt tương đương sau khi đăng nhập lại.
+> - Đã đo Codex (2026-12-06, `codex exec --json -m gpt-6-luna`, prompt "Reply with exactly: OK"): không cờ 19.900 input (8.064 cached); với `--ephemeral -c project_doc_max_bytes=0` 18.264 input (7.168 cached), tức giảm ~8%. Phần còn lại là system prompt và định nghĩa tool của chính Codex, không cắt được bằng cờ đã xác nhận.
+
+Việc dọn sau khi đóng (2026-12-06): `Get-ConnectAI.ps1` chuyển sang `Invoke-GatedGit`, `Test-GitGuard.ps1` đạt 374/374; worktree thử `082-p6-jira` đã gỡ, nhánh local `082-p6-jira` giữ lại (gateway chỉ cho `-D` nhánh local-only).
 > - Tên plugin `engineering@knowledge-work-plugins` chưa xác minh; `neon-postgres@neon` đã đối chiếu với `installed_plugins.json`.
