@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "ai-kit/runs-dashboard/activity.schema.json",
+  "title": "Run activity record",
+  "description": "One line of <runs-root>/<runId>/activity.jsonl: one tool call made by an AI (read, search, write, shell, invoke). Never holds file contents or secrets; target and detail are already masked and shortened by the writer.",
+  "type": "object",
+  "required": ["ts", "ai", "category", "tool", "target"],
+  "properties": {
+    "ts": { "type": "string", "format": "date-time", "description": "UTC time of the call (ISO 8601 round-trip format)." },
+    "ai": { "type": "string", "description": "Which AI made the call: claude, codex, or the AI_CALLER value." },
+    "agentRole": {
+      "type": ["string", "null"],
+      "description": "Orchestrator role when known: planner, planner-<phase>, helper, executor, verify. Null for an interactive session."
+    },
+    "model": { "type": ["string", "null"], "description": "Model id or alias when the writer knows it." },
+    "category": { "enum": ["read", "search", "write", "shell", "invoke", "tool"] },
+    "tool": { "type": "string", "description": "Tool name as the AI reported it (Read, Grep, Edit, PowerShell, command_execution, ...)." },
+    "target": { "type": "string", "maxLength": 200, "description": "File path, search path, command head or agent name; masked, one line." },
+    "detail": { "type": ["string", "null"], "maxLength": 160 },
+    "sessionId": { "type": ["string", "null"] }
+  },
+  "additionalProperties": true
+}

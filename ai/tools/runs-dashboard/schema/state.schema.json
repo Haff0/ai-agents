@@ -1,0 +1,75 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "ai-kit/runs-dashboard/state.schema.json",
+  "title": "Run state snapshot",
+  "description": "<runs-root>/<runId>/state.json: the latest snapshot of one run, rewritten atomically (and under a per-run lock) by ai/tools/lib/RunState.ps1. <runs-root> is AI_RUNS_DIR, or %LOCALAPPDATA%\\AiKit\\runs when it is not set.",
+  "type": "object",
+  "required": ["runId", "status", "updatedAt"],
+  "$defs": {
+    "agent": {
+      "type": "object",
+      "required": ["role", "target", "status"],
+      "properties": {
+        "role": { "type": "string", "description": "planner, planner-<phase>, helper, executor, verify." },
+        "target": { "type": "string" },
+        "model": { "type": ["string", "null"] },
+        "effort": { "type": ["string", "null"] },
+        "status": { "type": "string" },
+        "startedAt": { "type": ["string", "null"], "format": "date-time" },
+        "liveLog": { "type": ["string", "null"] }
+      },
+      "additionalProperties": true
+    },
+    "lastActivity": {
+      "type": ["object", "null"],
+      "properties": {
+        "ts": { "type": "string", "format": "date-time" },
+        "ai": { "type": "string" },
+        "category": { "type": "string" },
+        "tool": { "type": "string" },
+        "target": { "type": "string" }
+      },
+      "additionalProperties": true
+    },
+    "needsDecision": {
+      "type": "object",
+      "required": ["required"],
+      "properties": {
+        "required": { "type": "boolean" },
+        "kind": { "type": ["string", "null"], "description": "proposal-approval, acceptance, blocked, ..." },
+        "summary": { "type": ["string", "null"] },
+        "where": { "type": ["string", "null"], "description": "File the user should look at (plan file, log)." },
+        "actionCommand": { "type": ["string", "null"], "description": "Command the user runs to continue; the dashboard only offers to copy it." }
+      },
+      "additionalProperties": true
+    }
+  },
+  "properties": {
+    "schemaVersion": { "type": "integer", "minimum": 1, "description": "1 for this schema. Missing means a snapshot written before plan 081." },
+    "runId": { "type": "string", "pattern": "^[a-z0-9._-]{1,80}$" },
+    "key": { "type": ["string", "null"], "description": "Jira key or plan id, when the run belongs to one." },
+    "repo": { "type": ["string", "null"] },
+    "branch": { "type": ["string", "null"] },
+    "worktree": { "type": ["string", "null"], "description": "Absolute path of the run's worktree; the dashboard shell opens here." },
+    "profile": { "type": ["string", "null"] },
+    "workflowStep": { "type": ["integer", "null"] },
+    "step": { "type": ["string", "null"] },
+    "status": { "type": "string", "description": "running, plan-ready, accepted, failed, done, ..." },
+    "startedAt": { "type": ["string", "null"], "format": "date-time" },
+    "updatedAt": { "type": "string", "format": "date-time" },
+    "replanCycles": { "type": ["integer", "null"] },
+    "acceptanceCycles": { "type": ["integer", "null"] },
+    "activityCount": { "type": ["integer", "null"], "minimum": 0 },
+    "lastActivity": { "$ref": "#/$defs/lastActivity" },
+    "planner": { "type": ["object", "null"] },
+    "plannerHelpers": { "type": ["array", "null"] },
+    "executor": { "type": ["object", "null"] },
+    "activeAgents": { "type": ["array", "null"], "items": { "$ref": "#/$defs/agent" } },
+    "needsDecision": { "$ref": "#/$defs/needsDecision" },
+    "planFile": { "type": ["string", "null"] },
+    "logFile": { "type": ["string", "null"] },
+    "summary": { "type": ["string", "null"] },
+    "error": { "type": ["string", "null"] }
+  },
+  "additionalProperties": true
+}

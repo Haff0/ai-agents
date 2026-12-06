@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "ai-kit/runs-dashboard/event.schema.json",
+  "title": "Run event record",
+  "description": "One line of <runs-root>/<runId>/events.jsonl: a phase milestone of a Jira task or orchestrator run (written by Add-AiRunEvent in ai/tools/lib/RunState.ps1). The dashboard draws model nodes from these records.",
+  "type": "object",
+  "required": ["ts", "phase", "status"],
+  "properties": {
+    "ts": { "type": "string", "format": "date-time" },
+    "phase": { "type": "string", "description": "Workflow phase, for example intake, plan, helper-read, execute, verify, replan, acceptance, finish." },
+    "status": { "type": "string", "description": "started, ok, failed, skipped, waiting, ..." },
+    "agent": { "type": ["string", "null"], "description": "Target that ran the phase (claude, codex, agy, verify-cmd, ...)." },
+    "agentRole": { "type": ["string", "null"], "description": "planner, helper, executor, verify, ... when the phase belongs to an orchestrator role." },
+    "model": { "type": ["string", "null"] },
+    "durationMs": { "type": ["integer", "null"], "minimum": 0 },
+    "liveLog": { "type": ["string", "null"], "description": "File name under live/ that holds this phase's output." },
+    "message": { "type": ["string", "null"] }
+  },
+  "additionalProperties": true
+}
