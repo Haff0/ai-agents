@@ -6,10 +6,15 @@ var security = new RequestSecurity(options);
 var store = new RunsStore(options);
 var diffs = new DiffReader(options, store);
 var changes = new ChangeStream();
+var ptySessions = new PtyRegistry(new PtySessionFactory(options, store, new ShellAuditWriter()));
+var pty = new PtyEndpoint(security, store, ptySessions);
 var builder = WebApplication.CreateBuilder(args);
 builder.WebHost.ConfigureKestrel(server => server.Listen(IPAddress.Loopback, options.Port));
 var app = builder.Build();
 app.Use(security.InvokeAsync);
+app.UseWebSockets(new WebSocketOptions { KeepAliveInterval = TimeSpan.FromSeconds(30) });
+app.Lifetime.ApplicationStopping.Register(ptySessions.Dispose);
+pty.Map(app);
 app.MapPost("/api/session", (HttpContext context) =>
 {
     var id = security.CreateSession();
