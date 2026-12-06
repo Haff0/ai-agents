@@ -164,10 +164,29 @@ function Test-BlockedTaskFile {
     return $false
 }
 
+# Role and model of the call being made, read by the hooks and workers that write run activity (AI_AGENT_ROLE, AI_MODEL).
+function Set-AgentEnv {
+    param([string]$Role, [string]$Model)
+    $saved = @{ Role = $env:AI_AGENT_ROLE; Model = $env:AI_MODEL }
+    if ($Role) { $env:AI_AGENT_ROLE = $Role } else { Remove-Item Env:AI_AGENT_ROLE -ErrorAction SilentlyContinue }
+    if ($Model) { $env:AI_MODEL = $Model } else { Remove-Item Env:AI_MODEL -ErrorAction SilentlyContinue }
+    return $saved
+}
+
+function Restore-AgentEnv {
+    param($Saved)
+    if ($null -eq $Saved.Role) { Remove-Item Env:AI_AGENT_ROLE -ErrorAction SilentlyContinue } else { $env:AI_AGENT_ROLE = $Saved.Role }
+    if ($null -eq $Saved.Model) { Remove-Item Env:AI_MODEL -ErrorAction SilentlyContinue } else { $env:AI_MODEL = $Saved.Model }
+}
+
 function Invoke-JsonScript {
-    param([string]$ScriptPath, [string[]]$ScriptArgs)
-    $lines = @(& pwsh -NoProfile -File $ScriptPath @ScriptArgs 2>&1)
-    $exit = $LASTEXITCODE
+    param([string]$ScriptPath, [string[]]$ScriptArgs, [string]$Role = '', [string]$Model = '')
+    $savedEnv = Set-AgentEnv -Role $Role -Model $Model
+    try {
+        $lines = @(& pwsh -NoProfile -File $ScriptPath @ScriptArgs 2>&1)
+        $exit = $LASTEXITCODE
+    }
+    finally { Restore-AgentEnv $savedEnv }
     $jsonLine = $lines | Where-Object { "$($_)".TrimStart().StartsWith('{') } | Select-Object -Last 1
     $parsed = $null
     if ($jsonLine) { try { $parsed = "$jsonLine" | ConvertFrom-Json } catch { } }
@@ -217,16 +236,34 @@ function Invoke-PlannerHelpersPhase {
         if ($livePath) { $argsList += @('-LiveLogFile', $livePath) }
         if ($RegistryPath) { $argsList += @('-RegistryPath', $RegistryPath) }
         if ($LocalRegistryPath) { $argsList += @('-LocalRegistryPath', $LocalRegistryPath) }
-        $jobs += [pscustomobject]@{ Index = $i; Helper = $h; ReplyPath = $replyPath; LiveName = $liveName; ArgsList = $argsList }
+        $jobs += [pscustomobject]@{ Index = $i; Helper = $h; ReplyPath = $replyPath; LiveName = $liveName; ArgsList = $argsList; Role = "helper-$($i + 1)"; Model = [string]$h.model }
         $activeList += [ordered]@{ role = "helper-$($i + 1)"; target = $h.target; model = $h.model; effort = $h.effort; status = 'running'; startedAt = $startedIso; liveLog = $liveName }
     }
     Sync-RunState @{ workflowStep = 2; step = 'helper-read'; status = 'running'; activeAgents = $activeList }
     Log-RunEvent -Phase 'helper-read' -Status 'started' -Message "Started $($helpers.Count) parallel read-only helper(s)."
 
+    $PwshPath = [Diagnostics.Process]::GetCurrentProcess().MainModule.FileName
+    $HelperCwd = (Get-Location).ProviderPath
     $results = @($jobs | ForEach-Object -ThrottleLimit 4 -Parallel {
             $j = $_
             $sw = [Diagnostics.Stopwatch]::StartNew()
-            $lines = @(& pwsh -NoProfile -File $using:AskPath @($j.ArgsList) 2>&1)
+            # Helpers run in parallel and share this process, so the role and model go to each child through its own
+            # environment block instead of $env: (which would race between helpers).
+            $psi = [Diagnostics.ProcessStartInfo]::new($using:PwshPath)
+            foreach ($a in (@('-NoProfile', '-File', $using:AskPath) + @($j.ArgsList))) { [void]$psi.ArgumentList.Add([string]$a) }
+            $psi.WorkingDirectory = $using:HelperCwd
+            $psi.UseShellExecute = $false
+            $psi.RedirectStandardOutput = $true
+            $psi.RedirectStandardError = $true
+            $psi.StandardOutputEncoding = [Text.UTF8Encoding]::new($false)
+            $psi.StandardErrorEncoding = [Text.UTF8Encoding]::new($false)
+            $psi.Environment['AI_AGENT_ROLE'] = $j.Role
+            if ($j.Model) { $psi.Environment['AI_MODEL'] = $j.Model } else { [void]$psi.Environment.Remove('AI_MODEL') }
+            $proc = [Diagnostics.Process]::Start($psi)
+            $errTask = $proc.StandardError.ReadToEndAsync()
+            $outText = $proc.StandardOutput.ReadToEnd()
+            $proc.WaitForExit()
+            $lines = @((($errTask.Result + "`n" + $outText) -split "\r?\n") | Where-Object { $_ -ne '' })
             $jsonLine = $lines | Where-Object { "$($_)".TrimStart().StartsWith('{') } | Select-Object -Last 1
             $parsed = $null
             if ($jsonLine) { try { $parsed = "$jsonLine" | ConvertFrom-Json } catch { } }
@@ -289,7 +326,7 @@ function Invoke-PlannerPhase {
     Log-RunEvent -Phase $PhaseName -Status 'started' -Message "Planner ($($Prof.planner.target)) started $PhaseName." -Agent $Prof.planner.target -Model $Prof.planner.model -LiveLog $liveName
 
     $sw = [Diagnostics.Stopwatch]::StartNew()
-    $res = Invoke-JsonScript -ScriptPath $AskPath -ScriptArgs $argsList
+    $res = Invoke-JsonScript -ScriptPath $AskPath -ScriptArgs $argsList -Role "planner-$PhaseName" -Model ([string]$Prof.planner.model)
     $ok = ($res.json -and [bool]$res.json.ok)
     $text = if ($res.json -and $res.json.summary) { [string]$res.json.summary } else { Limit-PromptText -Text $res.raw -MaxChars 1000 }
     [IO.File]::WriteAllText((Join-Path $script:ArtifactsDir "$ArtifactName-reply.md"), $text, $script:Utf8)
@@ -331,7 +368,7 @@ function Invoke-ExecutorPhase {
     Log-RunEvent -Phase 'execute' -Status 'started' -Message "Executor ($($Prof.executor.target)) started $ArtifactName." -Agent $Prof.executor.target -Model $Prof.executor.model -LiveLog $liveName
 
     $sw = [Diagnostics.Stopwatch]::StartNew()
-    $res = Invoke-JsonScript -ScriptPath $WorkerPath -ScriptArgs $argsList
+    $res = Invoke-JsonScript -ScriptPath $WorkerPath -ScriptArgs $argsList -Role 'executor' -Model ([string]$Prof.executor.model)
     $ok = ($res.json -and [bool]$res.json.ok)
     $reply = ''
     if ($res.json -and $res.json.lastMessageFile -and (Test-Path -LiteralPath ([string]$res.json.lastMessageFile) -PathType Leaf)) {
@@ -392,7 +429,9 @@ function Invoke-ExecuteWithReplanLoop {
                 activeAgents = @([ordered]@{ role = 'verify'; target = 'verify-cmd'; model = $null; effort = $null; status = 'running'; startedAt = (Get-Date).ToUniversalTime().ToString('o'); liveLog = $verLiveName })
             }
             Log-RunEvent -Phase 'verify' -Status 'started' -Message 'Running verification command.' -Agent 'system' -LiveLog $verLiveName
-            $ver = Invoke-VerifyCommand -CommandText $VerifyCommand -WorktreePath $script:ResolvedWorktree -TimeoutSec $Prof.limits.verifyTimeoutSec -LiveLogFile $verLivePath
+            $savedEnv = Set-AgentEnv -Role 'verify' -Model ''
+            try { $ver = Invoke-VerifyCommand -CommandText $VerifyCommand -WorktreePath $script:ResolvedWorktree -TimeoutSec $Prof.limits.verifyTimeoutSec -LiveLogFile $verLivePath }
+            finally { Restore-AgentEnv $savedEnv }
             Sync-RunState @{ activeAgents = @() }
             $script:Steps.Add([ordered]@{ phase = 'verify'; role = 'system'; ok = $ver.ok; exitCode = $ver.exitCode; durationMs = $ver.durationMs; error = $(if ($ver.ok) { $null } else { 'verify-failed' }) })
             Log-RunEvent -Phase 'verify' -Status $(if ($ver.ok) { 'ok' } else { 'failed' }) -Message $(if ($ver.ok) { 'Verification passed.' } else { "Verification failed (exit $($ver.exitCode))." }) -Agent 'system' -DurationMs $ver.durationMs -LiveLog $verLiveName
