@@ -97,7 +97,7 @@ $cmdOverride = if ($entry -and $entry.command -and [string]$entry.command -match
 $promptAsArg = $false
 if ($family -eq 'codex') {
     $cmd = if ($cmdOverride) { $cmdOverride } else { 'codex' }
-    $argv = @('exec') + $(if ($model) { @('-m', $model) } else { @() }) + $(if ($Effort) { @('-c', "model_reasoning_effort=`"$Effort`"") } else { @() }) + @('-s', 'workspace-write', '-C', $wt, '-o', $lastFile, '-')
+    $argv = @('exec') + $(if ($model) { @('-m', $model) } else { @() }) + $(if ($Effort) { @('-c', "model_reasoning_effort=`"$Effort`"") } else { @() }) + @('-s', 'workspace-write', '--json', '-C', $wt, '-o', $lastFile, '-')   # --json: JSONL events on stdout (ai/tools/lib/CodexEvents.ps1 turns them into live-log text and run activity)
     # The Windows sandbox of codex runs commands under a restricted token that cannot open a per-user install under the
     # user profile (a per-user pwsh.exe fails with "Access is denied"). Drop such PATH entries for the codex process so it
     # falls back to a shell the sandbox can start (Windows PowerShell); a machine-wide pwsh stays on PATH.
@@ -139,13 +139,17 @@ elseif ($family -eq 'agy') {
 }
 $prompt = "Never start git directly. Every git command goes through the gateway: $gitCall -C `"$wt`" <git command> ... Do not push.`n`n" + $prompt
 $taskRunId = $env:AI_TASK_RUN_ID
+$isCodex = ($family -eq 'codex')
+$libDir = Join-Path $PSScriptRoot 'lib'
+$agentRole = $env:AI_AGENT_ROLE
+if ($taskRunId) { try { . (Join-Path $libDir 'RunState.ps1') } catch { $taskRunId = $null } }   # needed here for the diff fallback below
 if ($LiveLogFile) {
     $lp = Split-Path -Parent $LiveLogFile
     if ($lp -and -not (Test-Path -LiteralPath $lp)) { New-Item -ItemType Directory -Force -Path $lp | Out-Null }
 }
 $sw = [Diagnostics.Stopwatch]::StartNew()
-$job = Start-Job -ArgumentList $cmd, $argv, $runDir, $prompt, $envMap, $promptAsArg, $LiveLogFile, $taskRunId -ScriptBlock {
-    param($cmd, $argv, $runDir, $prompt, $envMap, $promptAsArg, $liveLog, $taskRunId)
+$job = Start-Job -ArgumentList $cmd, $argv, $runDir, $prompt, $envMap, $promptAsArg, $LiveLogFile, $taskRunId, $isCodex, $libDir, $agentRole, $model -ScriptBlock {
+    param($cmd, $argv, $runDir, $prompt, $envMap, $promptAsArg, $liveLog, $taskRunId, $isCodex, $libDir, $agentRole, $model)
     foreach ($k in $envMap.Keys) { Set-Item -Path "Env:$k" -Value $envMap[$k] }
     $env:AI_CALL_DEPTH = '1'
     if ($taskRunId) { $env:AI_TASK_RUN_ID = $taskRunId }
@@ -154,6 +158,47 @@ $job = Start-Job -ArgumentList $cmd, $argv, $runDir, $prompt, $envMap, $promptAs
     [Console]::OutputEncoding = $utf8   # without this Vietnamese text in the worker's reply is garbled
     Set-Location -LiteralPath $runDir
     $buf = New-Object Text.StringBuilder
+    # Codex prints JSONL events (--json). Turn each into a readable live-log line and, for a run, an activity record.
+    # None of this may fail the worker: on any problem the raw line is written as before.
+    $codexOk = $false
+    $recordOk = $false
+    $codexState = $null
+    $stat = @{ activities = 0 }
+    if ($isCodex) {
+        try {
+            . (Join-Path $libDir 'CodexEvents.ps1')
+            $codexState = New-CodexEventState
+            $codexOk = $true
+        }
+        catch { $codexOk = $false }
+        if ($codexOk -and $taskRunId) {
+            try { . (Join-Path $libDir 'RunState.ps1'); $recordOk = $true } catch { $recordOk = $false }
+        }
+    }
+    $addActivity = {
+        param($act)
+        try {
+            Add-AiToolActivity -RunId $taskRunId -Ai 'codex' -Category $act.Category -Tool $act.Tool -Target $act.Target -Detail $act.Detail -AgentRole $agentRole -Model $model
+            $stat.activities++
+        }
+        catch { }
+    }
+    $liveText = {
+        param([string]$line)
+        $text = $line
+        if ($codexOk) {
+            try {
+                $ev = ConvertFrom-CodexEventLine -Line $line -State $codexState
+                if ($ev) {
+                    $text = $ev.Text
+                    if ($recordOk) { foreach ($act in $ev.Activities) { & $addActivity $act } }
+                }
+                elseif ($line.TrimStart().StartsWith('{')) { $text = $null }   # event noise (turn.started, unknown types)
+            }
+            catch { $text = $line }
+        }
+        return $text
+    }
     if ($promptAsArg) {
         $fullArgs = @($argv) + @($(if ($prompt.StartsWith('-')) { ' ' + $prompt } else { $prompt }))
         & $cmd @fullArgs 2>&1 | ForEach-Object {
@@ -165,11 +210,17 @@ $job = Start-Job -ArgumentList $cmd, $argv, $runDir, $prompt, $envMap, $promptAs
     else {
         $prompt | & $cmd @argv 2>&1 | ForEach-Object {
             $line = "$_"
-            [void]$buf.AppendLine($line)
-            if ($liveLog) { try { [IO.File]::AppendAllText($liveLog, "$line`n", $utf8) } catch { } }
+            [void]$buf.AppendLine($line)   # the raw line stays in the result buffer
+            $shown = if ($codexOk) { & $liveText $line } else { $line }
+            if ($liveLog -and $null -ne $shown -and ($shown -ne '' -or -not $codexOk)) { try { [IO.File]::AppendAllText($liveLog, "$shown`n", $utf8) } catch { } }
         }
     }
-    [pscustomobject]@{ exit = $LASTEXITCODE; out = $buf.ToString() }
+    $exitCode = $LASTEXITCODE
+    if ($codexOk -and $recordOk) {
+        # Items that started but never reported completion still count as activity.
+        try { foreach ($act in @(Get-CodexPendingActivities -State $codexState)) { & $addActivity $act } } catch { }
+    }
+    [pscustomobject]@{ exit = $exitCode; out = $buf.ToString(); codexActivities = $stat.activities }
 }
 if (-not (Wait-Job $job -Timeout $TimeoutSec)) {
     Stop-Job $job; Remove-Job $job -Force
@@ -177,6 +228,22 @@ if (-not (Wait-Job $job -Timeout $TimeoutSec)) {
     Out-Result $false $null $sw.ElapsedMilliseconds $null $null "timeout after ${TimeoutSec}s"
 }
 $res = Receive-Job $job; Remove-Job $job -Force
+if ($isCodex -and $taskRunId -and [int]$res.codexActivities -eq 0) {
+    # No usable event reached the run (old CLI, other event shape): record the files the worktree shows as changed.
+    try {
+        foreach ($entry in @(Invoke-GatedGit -Root $wt -GitArgs '-c', 'core.quotepath=false', 'status', '--porcelain=v1', '-uall' 2>$null)) {
+            $s = "$entry"
+            if ($s.Length -lt 4) { continue }
+            $path = $s.Substring(3)
+            if ($path -match ' -> ') { $path = ($path -split ' -> ')[-1] }
+            $path = $path.Trim().Trim('"')
+            if (-not $path -or $path -like '.ai-worker-*-last.md') { continue }
+            if ($path.Length -gt 200) { $path = $path.Substring(0, 197) + '...' }
+            try { Add-AiToolActivity -RunId $taskRunId -Ai 'codex' -Category 'write' -Tool 'file_change' -Target $path -Detail 'inferred from diff' -AgentRole $agentRole -Model $model } catch { }
+        }
+    }
+    catch { }
+}
 if ($family -eq 'claude') { Set-Content -LiteralPath $lastFile -Value $res.out -Encoding UTF8 }
 elseif ($family -eq 'agy') {
     $reply = $res.out
