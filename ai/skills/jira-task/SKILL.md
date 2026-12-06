@@ -56,7 +56,7 @@ Use **only when the user explicitly requests** running the Jira task with the pa
    ```
 3. For ambiguous or high-risk tasks (Step 3 Proposal gate), pass `-StopAfterPlan`, review `planFile` with the user, then resume Steps 2-4 using the returned `resumeCommand` (`-PlanFile`).
 4. Never trust the reply blindly: inspect the real `git diff` in `<wt>`, paste the returned `delegatedLogBlock` into `<task-dir>/log.md` alongside your own Step 4-6 findings, and finish with `Finish-Task.ps1`.
-5. Live visibility: open the local dashboard (`pwsh -NoProfile -File ai/tools/Open-RunsDashboard.ps1`, served at `http://127.0.0.1:8765/runs`) to inspect the 6-step Jira progress, parallel agents, `needsDecision` banners, live agent logs, and real-time Read/Search/Write/Invoke activity (`%LOCALAPPDATA%\AiKit\runs\<key>\`).
+5. Live visibility: open the local runs dashboard (`pwsh -NoProfile -File ai/tools/runs-dashboard/scripts/Start-RunsDashboard.ps1`, served at `http://127.0.0.1:8766/`; it builds on first use, `-Stop` ends it) to inspect the 6-step Jira progress, parallel agents, `needsDecision` banners, live agent logs, and real-time Read/Search/Write/Invoke activity (`%LOCALAPPDATA%\AiKit\runs\<key>\`).
 
 ## End of milestone
 

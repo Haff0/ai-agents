@@ -5,6 +5,8 @@
 #   - activity.jsonl  : append-only real-time tool calls (read, search, write, invoke, shell)
 #   - plan.md         : copy of the latest plan for direct viewing in the dashboard
 #   - live\*.log      : live stdout/stderr streams of child AI CLIs and verify commands
+# The runs dashboard (ai/tools/runs-dashboard, start it with scripts/Start-RunsDashboard.ps1) reads this folder; the
+# formats are defined by its schema/ folder. The AgentGateway no longer serves these files.
 # Keep compatible with both Windows PowerShell 5.1 (PreToolUse hook) and PowerShell 7+.
 
 $script:RunStateUtf8 = New-Object System.Text.UTF8Encoding($false)
