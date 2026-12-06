@@ -46,6 +46,8 @@ $new = 0; $known = 0
 foreach ($file in Get-ChildItem -LiteralPath $aiDir -Recurse -File) {
     if ($textExt -notcontains $file.Extension.ToLowerInvariant()) { continue }
     $rel = $file.FullName.Substring($root.Length + 1) -replace '\\', '/'
+    # Build output and installed packages are not kit source (for example the runs dashboard's web/node_modules).
+    if ($rel -match '/(node_modules|bin|obj|dist)/') { continue }
     if ($skipFiles -contains $rel) { continue }
     if ($skipPrefixes | Where-Object { $rel -eq $_ -or $rel.StartsWith($_ + '/') }) { continue }
     $isKnown = $baseline.ContainsKey($rel)

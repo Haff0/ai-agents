@@ -1,6 +1,6 @@
 # Plan 081: Dashboard theo dõi AI Orchestrator (sơ đồ node, log song song, PowerShell thật)
 
-- **Trạng thái:** draft — chốt hướng giao diện với người dùng ngày 2026-12-06, chưa bắt đầu code
+- **Trạng thái:** done — Phase 0–7 đã gộp vào `main` ngày 2026-12-06 và có test tự động; còn chưa nghiệm thu với một lượt orchestrator thật (xem mục 6)
 - **Chỗ lưu:** `documentation/ai-plans/`, nơi chứa plan của chính workspace AI (cùng [plan 080](080-agent-throughput.md)); git theo dõi đầy đủ thư mục này. Là công cụ nội bộ nên không có overview cho khách hàng.
 - **Phụ thuộc:** 067 (gọi AI chéo, `ask-ai.ps1`), 080 (gateway, orchestrator, worker). Liên quan: 047 (nhật ký shell, WezTerm).
 - **Dự án chạm tới:** chỉ bộ công cụ chung trong `ai/` của workspace: `ai/tools/lib/RunState.ps1`, `ai/hooks/tool-activity-hook.ps1`, `ai/tools/Invoke-AiOrchestrator.ps1`, `ai/tools/Invoke-AiWorker.ps1`, `ai/tools/agent-gateway/` (bỏ trang `/runs`), `ai/tools/Open-RunsDashboard.ps1`, và thư mục mới `ai/tools/runs-dashboard/`. Không chạm repo trong `src/`.
@@ -131,15 +131,20 @@ ai/tools/runs-dashboard/
 
 ## 6. Tiêu chí hoàn thành
 
-- [ ] Schema là nguồn duy nhất; PowerShell, C# và TypeScript cùng đọc theo nó.
-- [ ] 20 tool call song song không làm mất số đếm `activityCount`.
-- [ ] Hoạt động của phiên không liên quan không còn lọt vào run Jira.
+- [x] Schema là nguồn duy nhất; PowerShell, C# và TypeScript cùng đọc theo nó (`ai/tools/runs-dashboard/schema/`, kiểu TS sinh bằng `npm run gen:types`).
+- [x] 20 tool call song song không làm mất số đếm `activityCount` (`ai/tools/tests/Test-RunState.ps1`, PowerShell 7 và 5.1).
+- [x] Hoạt động của phiên không liên quan không còn lọt vào run Jira (cùng test, nhóm d).
 - [ ] Làn executor Codex có node read/write/shell (hoặc ít nhất node write suy từ diff, nếu Codex không có luồng sự kiện).
-- [ ] Sơ đồ, log và plan cập nhật trong vòng 2 giây sau khi file đổi, không cần tải lại.
-- [ ] PowerShell dưới cùng chạy trong worktree của run, mỗi run một shell, mọi dòng lệnh được ghi audit.
-- [ ] Thiếu token, sai `Origin` hoặc sai `Host` đều bị từ chối, kể cả với WebSocket.
-- [ ] AgentGateway không còn phục vụ dashboard; tài liệu trỏ sang lệnh mới.
+- [x] Sơ đồ, log và plan cập nhật trong vòng 2 giây sau khi file đổi, không cần tải lại (SSE kiểm trong `Test-RunsReader.ps1`; sơ đồ tự cập nhật đã thấy trên trình duyệt).
+- [x] PowerShell dưới cùng chạy trong worktree của run, mỗi run một shell, mọi dòng lệnh được ghi audit (`Test-RunsReaderPty.ps1`, 17/17).
+- [x] Thiếu token, sai `Origin` hoặc sai `Host` đều bị từ chối, kể cả với WebSocket (`Test-RunsReader.ps1`, `Test-RunsReaderPty.ps1`).
+- [x] AgentGateway không còn phục vụ dashboard; tài liệu trỏ sang lệnh mới (gateway build 0 cảnh báo, `Test-GatewayCallGuard.ps1` đạt).
 - [ ] Chạy được khi khởi động từ terminal của người dùng lẫn từ phiên Claude (cùng `AI_RUNS_DIR`).
+
+> [!warning] Chưa kiểm chứng
+> - **Đã kiểm:** build reader và web, 17 test Vitest, `Test-RunState.ps1`, `Test-CodexEvents.ps1`, `Test-AiOrchestrator.ps1`, `Test-AiWorkerAudit.ps1`, `Test-RunsReader.ps1` (10/10), `Test-RunsReaderPty.ps1` (17/17), `Test-GatewayCallGuard.ps1`, `Test-KitPortability.ps1` (0 phát hiện mới); mở trang trên trình duyệt với run `_session`: sơ đồ 650+ thao tác, tab Detail, PowerShell chạy lệnh thật.
+> - **Chưa kiểm:** một lượt `Invoke-AiOrchestrator.ps1` thật (làn planner/executor/verify, cột log song song, banner `needsDecision`, tab Diff có worktree) và node của Codex từ `codex exec --json` thật — parser mới kiểm với mẫu sự kiện, định dạng thật của Codex 0.169 chưa đối chiếu.
+> - **Chưa kiểm:** khởi động từ terminal của người dùng sau khi khởi động lại Claude desktop để `AI_RUNS_DIR` có hiệu lực cho cả hai phía.
 
 ## 7. Rủi ro
 
@@ -162,3 +167,5 @@ Chưa vẽ (vẽ sau theo yêu cầu).
 - 2026-12-06: tạo plan (draft) từ các lựa chọn giao diện người dùng đã chốt trong phiên.
 - 2026-12-06: chuyển từ `documentation/plans/not-done/081-...` sang `ai-project/docs/` để git theo dõi được; bỏ overview khách hàng theo cách của plan 080.
 - 2026-12-06: chuyển sang `documentation/ai-plans/` (thư mục plan của workspace AI, được mở trong `.gitignore`) theo quyết định người dùng.
+- 2026-12-06: triển khai bằng điều phối (Claude điều phối; Sonnet làm Phase 0, 1, 3, 7; Codex làm Phase 2, 4, 5, 6), làm thẳng trên `main` theo quyết định người dùng. Câu hỏi mở Phase 1 đã có lời giải: Codex 0.169 có `codex exec --json`. Câu hỏi ConPTY: tự P/Invoke kernel32, không dùng package.
+- 2026-12-06: sửa thêm ngoài phase: sandbox Windows của Codex không mở được `pwsh` cài theo user nên `Invoke-AiWorker.ps1` bỏ các mục PATH đó cho tiến trình codex; bộ lọc HTML của tab Plan chuyển sang danh sách URL an toàn; `Start-RunsDashboard.ps1` không chuyển hướng output của reader (tránh treo người gọi); reader gửi `Cache-Control: no-cache` cho trang; `Test-KitPortability.ps1` bỏ qua `node_modules`, `bin`, `obj`, `dist`.

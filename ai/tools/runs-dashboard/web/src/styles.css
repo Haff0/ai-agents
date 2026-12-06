@@ -265,24 +265,28 @@ body {
     min-height: 0;
     position: relative;
 }
+/* Lane legend: small chips in the top-left corner, so it never covers nodes. */
 .graph-lane-labels {
     position: absolute;
     z-index: 2;
-    inset: 20px auto 0 0;
-    width: 112px;
+    top: 6px;
+    left: 6px;
     display: flex;
-    flex-direction: column;
+    flex-wrap: wrap;
+    gap: 4px;
+    max-width: 60%;
     pointer-events: none;
 }
 .graph-lane-labels span {
-    height: 100px;
-    padding: 22px 8px;
+    padding: 2px 8px;
+    border-radius: 10px;
+    font-size: 12px;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
     color: #9ba6b6;
     background: #171b23dd;
-    border-bottom: 1px solid #252a34;
+    border: 1px solid #252a34;
 }
 .graph-node {
     width: 150px;

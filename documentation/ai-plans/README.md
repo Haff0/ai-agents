@@ -8,4 +8,4 @@ Plan phát triển bộ công cụ AI của workspace này (kit `ai/`, hook, gat
 | # | Plan | Trạng thái |
 |---|------|-----------|
 | 080 | [Làm việc với nhiều agent hiệu quả hơn](080-agent-throughput.md) | done (2026-11-27) |
-| 081 | [Dashboard theo dõi AI Orchestrator](081-orchestrator-runs-dashboard.md) | draft |
+| 081 | [Dashboard theo dõi AI Orchestrator](081-orchestrator-runs-dashboard.md) | done (2026-12-06), chưa nghiệm thu với lượt orchestrator thật |

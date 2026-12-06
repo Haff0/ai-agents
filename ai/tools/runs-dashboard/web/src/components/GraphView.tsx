@@ -5,6 +5,7 @@ import {
     Handle,
     Position,
     ReactFlow,
+    ReactFlowProvider,
     useReactFlow,
     type Node,
     type NodeProps,
@@ -48,6 +49,9 @@ function ActivityNode({ data }: NodeProps<Node<GraphNode>>) {
     );
 }
 
+// Defined once at module level: React Flow re-mounts every node when nodeTypes changes identity.
+const nodeTypes = { activity: ActivityNode };
+
 function GraphCanvas({
     nodes,
     edges,
@@ -82,14 +86,18 @@ function GraphCanvas({
             <ReactFlow<Node<GraphNode>>
                 nodes={nodes}
                 edges={edges}
-                nodeTypes={{ activity: ActivityNode }}
+                nodeTypes={nodeTypes}
                 fitView
                 onMoveStart={() => setUserMoved(true)}
-                onNodeClick={(_, node) => onSelectNode?.(node.data)}
+                onNodeClick={(_, node) => {
+                    // Stop following the newest node, or the view jumps away from what the user selected.
+                    setUserMoved(true);
+                    onSelectNode?.(node.data);
+                }}
                 proOptions={{ hideAttribution: true }}
             >
                 <Background color="#303746" gap={22} />
-                <Controls />
+                <Controls position="bottom-right" />
             </ReactFlow>
         </div>
     );
@@ -162,14 +170,16 @@ export function GraphView({
             {!graph.nodes.length ? (
                 <div className="placeholder">Waiting for run activity</div>
             ) : (
-                <GraphCanvas
-                    key={run?.runId ?? 'none'}
-                    nodes={positioned.nodes}
-                    edges={positioned.edges}
-                    lanes={graph.lanes}
-                    runId={run?.runId ?? ''}
-                    onSelectNode={onSelectNode}
-                />
+                // useReactFlow in GraphCanvas needs a provider above it.
+                <ReactFlowProvider key={run?.runId ?? 'none'}>
+                    <GraphCanvas
+                        nodes={positioned.nodes}
+                        edges={positioned.edges}
+                        lanes={graph.lanes}
+                        runId={run?.runId ?? ''}
+                        onSelectNode={onSelectNode}
+                    />
+                </ReactFlowProvider>
             )}
         </section>
     );

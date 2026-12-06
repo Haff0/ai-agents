@@ -34,6 +34,19 @@ app.MapGet("/api/stream", (HttpContext context) => { if (!Directory.Exists(optio
 var webRoot = Directory.Exists(Path.Combine(AppContext.BaseDirectory, "wwwroot")) ? Path.Combine(AppContext.BaseDirectory, "wwwroot") : Path.Combine(options.KitRoot, "ai", "tools", "runs-dashboard", "web", "dist");
 if (Directory.Exists(webRoot))
 {
+    // index.html names the hashed asset files of the current build, so the browser must not keep an old copy.
+    app.Use(
+        async (context, next) =>
+        {
+            var path = context.Request.Path.Value ?? "";
+            if (
+                !path.StartsWith("/api", StringComparison.Ordinal)
+                && !path.StartsWith("/assets/", StringComparison.Ordinal)
+            )
+                context.Response.Headers.CacheControl = "no-cache";
+            await next(context);
+        }
+    );
     app.UseDefaultFiles(new DefaultFilesOptions { FileProvider = new Microsoft.Extensions.FileProviders.PhysicalFileProvider(webRoot) });
     app.UseStaticFiles(new StaticFileOptions { FileProvider = new Microsoft.Extensions.FileProviders.PhysicalFileProvider(webRoot) });
     app.MapFallback("/{*path:nonfile}", async context => { if (context.Request.Path.StartsWithSegments("/api")) { context.Response.StatusCode = 404; await context.Response.WriteAsJsonAsync(new { ok = false, error = "Not found." }); return; } var index = Path.Combine(webRoot, "index.html"); if (File.Exists(index)) await context.Response.SendFileAsync(index); else { context.Response.StatusCode = 404; } });

@@ -1,8 +1,10 @@
 import { useEffect } from 'react';
 import type { StreamChange } from './types';
 
-export function useRunStream(onChange: (change: StreamChange) => void): void {
+/** Subscribes to the reader's change stream once `enabled` (the session cookie exists). */
+export function useRunStream(onChange: (change: StreamChange) => void, enabled: boolean): void {
     useEffect(() => {
+        if (!enabled) return;
         let source: EventSource | null = null;
         let timer = 0;
         let stopped = false;
@@ -27,5 +29,5 @@ export function useRunStream(onChange: (change: StreamChange) => void): void {
             source?.close();
             window.clearTimeout(timer);
         };
-    }, [onChange]);
+    }, [onChange, enabled]);
 }

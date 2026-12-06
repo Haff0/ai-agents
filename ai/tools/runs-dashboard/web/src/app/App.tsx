@@ -25,20 +25,15 @@ export function App() {
     const [sessionReady, setSessionReady] = useState<boolean | null>(null);
     const [layouts, setLayouts] = useState(readLayouts);
     const [selectedId, setSelectedId] = useState(() => parseHash(window.location.hash).runId);
-    const runs = useRuns();
+    // The hooks start loading by themselves once the session is ready.
+    const runs = useRuns(sessionReady === true);
     const selected = runs.data?.runs.find((item) => item.runId === selectedId) ?? null;
-    const run = useRun(selectedId);
+    const run = useRun(selectedId, sessionReady === true);
     useEffect(() => setSelectedNode(null), [selectedId]);
 
     useEffect(() => {
         void bootstrapSession().then(setSessionReady);
     }, []);
-    useEffect(() => {
-        if (sessionReady) {
-            void runs.refresh();
-            void run.refresh();
-        }
-    }, [sessionReady, runs.refresh, run.refresh]);
     useEffect(() => {
         const syncHash = () => setSelectedId(parseHash(window.location.hash).runId);
         window.addEventListener('hashchange', syncHash);
@@ -54,7 +49,7 @@ export function App() {
         },
         [runs.refresh, run.refresh, selectedId],
     );
-    useRunStream(onChange);
+    useRunStream(onChange, sessionReady === true);
 
     if (sessionReady === null) return <main className="session-message">Connecting to reader…</main>;
     if (!sessionReady)

@@ -44,7 +44,6 @@ $parent = [IO.Directory]::GetParent($runsRoot)
 $stateDir = Join-Path $(if ($parent) { $parent.FullName } else { $runsRoot }) 'runs-dashboard'
 $tokenPath = Join-Path $stateDir 'token.txt'
 $pidPath = Join-Path $stateDir "reader-$Port.pid"
-$logPath = Join-Path $stateDir "reader-$Port.log"
 $baseUrl = "http://127.0.0.1:$Port"
 
 function Get-DashboardToken {
@@ -155,8 +154,9 @@ try {
 
         New-Item -ItemType Directory -Force -Path $stateDir | Out-Null
         $readerArgs = @($readerDll, '--port', "$Port", '--kit-root', $kitRoot)
-        $process = Start-Process -FilePath 'dotnet' -ArgumentList $readerArgs -WindowStyle Hidden -PassThru `
-            -RedirectStandardOutput $logPath -RedirectStandardError "$logPath.err"
+        # No output redirection on purpose: redirecting makes the reader inherit this script's own stdout/stderr pipes,
+        # so a caller that captures this script's output (an AI tool, CI) would wait until the reader exits.
+        $process = Start-Process -FilePath 'dotnet' -ArgumentList $readerArgs -WindowStyle Hidden -PassThru
         Set-Content -LiteralPath $pidPath -Value $process.Id -Encoding ASCII
         Write-Host "Started reader (process $($process.Id)); waiting for /api/health."
 
@@ -171,8 +171,8 @@ try {
             if (-not $process.HasExited) { Stop-Reader }
             else { Remove-Item -LiteralPath $pidPath -Force -ErrorAction SilentlyContinue }
             $detail = ''
-            if (Test-Path -LiteralPath "$logPath.err") { $detail = (Get-Content -LiteralPath "$logPath.err" -Tail 5) -join ' | ' }
-            throw "The reader did not answer /api/health within 15 seconds. Log: $logPath. $detail"
+            $detail = "To see its errors, run it in the foreground: dotnet `"$readerDll`" --port $Port --kit-root `"$kitRoot`""
+            throw "The reader did not answer /api/health within 15 seconds. $detail"
         }
     }
 
