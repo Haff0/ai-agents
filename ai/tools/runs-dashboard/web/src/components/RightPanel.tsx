@@ -1,13 +1,75 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { RunState } from '../api/types';
+import type { SelectedNodeDetail } from './GraphView';
+import { DiffPanel } from '../panels/DiffPanel';
+import { renderPlan } from '../panels/planHtml';
 
 type Tab = 'Plan' | 'Diff' | 'Detail';
-export function RightPanel({ run, plan }: { run: RunState | null; plan: string }) {
+function PlanPanel({ plan }: { plan: string }) {
+    const [html, setHtml] = useState('');
+    useEffect(() => {
+        let active = true;
+        void renderPlan(plan).then((result) => {
+            if (active) setHtml(result);
+        });
+        return () => {
+            active = false;
+        };
+    }, [plan]);
+    if (!plan) return <p>No plan yet.</p>;
+    return <div className="rendered-plan" dangerouslySetInnerHTML={{ __html: html }} />;
+}
+function DetailPanel({ detail }: { detail: SelectedNodeDetail | null }) {
+    if (!detail) return <p>Select a graph node to see its details.</p>;
+    const copy = (target: string) => void navigator.clipboard.writeText(target);
+    return (
+        <div className="node-detail">
+            <h3>
+                {detail.kind} · {detail.lane}
+            </h3>
+            <dl>
+                <dt>Lane</dt>
+                <dd>{detail.lane}</dd>
+                <dt>Kind</dt>
+                <dd>{detail.kind}</dd>
+                <dt>Time range</dt>
+                <dd>
+                    {detail.ts}
+                    {detail.endTs !== detail.ts ? ` – ${detail.endTs}` : ''}
+                </dd>
+                <dt>Count</dt>
+                <dd>{detail.count}</dd>
+            </dl>
+            <h4>Targets</h4>
+            <ul>
+                {detail.targets.map((target) => (
+                    <li key={target}>
+                        <span>{target}</span>
+                        <button onClick={() => copy(target)}>Copy</button>
+                    </li>
+                ))}
+            </ul>
+            {detail.omittedTargets > 0 && <p>{detail.omittedTargets} additional targets omitted.</p>}
+        </div>
+    );
+}
+
+export function RightPanel({
+    run,
+    plan,
+    detail,
+    refreshKey,
+}: {
+    run: RunState | null;
+    plan: string;
+    detail: SelectedNodeDetail | null;
+    refreshKey: number;
+}) {
     const [tab, setTab] = useState<Tab>('Plan');
-    const heading = plan
-        .split('\n')
-        .find((line) => /^#{1,6}\s/.test(line))
-        ?.replace(/^#+\s*/, '');
+    useEffect(() => {
+        if (detail) setTab('Detail');
+    }, [detail]);
+    useEffect(() => setTab('Plan'), [run?.runId]);
     return (
         <aside className="right-panel panel">
             <nav className="tabs">
@@ -17,36 +79,13 @@ export function RightPanel({ run, plan }: { run: RunState | null; plan: string }
                     </button>
                 ))}
             </nav>
-            <div className="right-content">
+            <div className={`right-content ${tab === 'Diff' ? 'diff-content' : ''}`}>
                 {tab === 'Plan' ? (
-                    <>
-                        <h3>{heading || 'Plan'}</h3>
-                        <p>
-                            {plan
-                                ? `${plan.length.toLocaleString()} characters loaded`
-                                : 'No plan content available.'}
-                        </p>
-                    </>
+                    <PlanPanel plan={plan} />
                 ) : tab === 'Diff' ? (
-                    <>
-                        <h3>Diff</h3>
-                        <p>Worktree: {run?.worktree || 'not reported'}</p>
-                        <p>File diff details are ready for the next phase.</p>
-                    </>
+                    <DiffPanel runId={run?.runId ?? null} refreshKey={refreshKey} />
                 ) : (
-                    <>
-                        <h3>Run details</h3>
-                        <dl>
-                            <dt>Run ID</dt>
-                            <dd>{run?.runId || '—'}</dd>
-                            <dt>Branch</dt>
-                            <dd>{run?.branch || '—'}</dd>
-                            <dt>Active agents</dt>
-                            <dd>{run?.activeAgents?.map((agent) => agent.role).join(', ') || 'None'}</dd>
-                            <dt>Summary</dt>
-                            <dd>{run?.summary || '—'}</dd>
-                        </dl>
-                    </>
+                    <DetailPanel detail={detail} />
                 )}
             </div>
         </aside>

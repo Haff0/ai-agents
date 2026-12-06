@@ -15,13 +15,20 @@ import { RunSidebar } from '../components/RunSidebar';
 import { TopBar } from '../components/TopBar';
 
 export function App() {
-    const [, setSelectedNode] = useState<SelectedNodeDetail | null>(null);
+    const [selectedNode, setSelectedNode] = useState<SelectedNodeDetail | null>(null);
+    const [streamChange, setStreamChange] = useState<{
+        runId: string;
+        kind: string;
+        file?: string;
+        version: number;
+    }>({ runId: '', kind: '', version: 0 });
     const [sessionReady, setSessionReady] = useState<boolean | null>(null);
     const [layouts, setLayouts] = useState(readLayouts);
     const [selectedId, setSelectedId] = useState(() => parseHash(window.location.hash).runId);
     const runs = useRuns();
     const selected = runs.data?.runs.find((item) => item.runId === selectedId) ?? null;
     const run = useRun(selectedId);
+    useEffect(() => setSelectedNode(null), [selectedId]);
 
     useEffect(() => {
         void bootstrapSession().then(setSessionReady);
@@ -39,6 +46,7 @@ export function App() {
     }, []);
     const onChange = useCallback(
         (change: Parameters<typeof refetchTargets>[0]) => {
+            setStreamChange((current) => ({ ...change, version: current.version + 1 }));
             for (const target of refetchTargets(change)) {
                 if (target.query === 'runs') void runs.refresh();
                 if (target.runId === selectedId) void run.refresh(change);
@@ -111,7 +119,13 @@ export function App() {
                             </Panel>
                             <Separator className="resize-handle horizontal" />
                             <Panel id="logs" defaultSize="44%" minSize="20%">
-                                <LogColumns run={run.state} liveLogs={selected?.liveLogs ?? []} />
+                                <LogColumns
+                                    run={run.state}
+                                    liveLogs={selected?.liveLogs ?? []}
+                                    streamFile={streamChange.file}
+                                    streamRunId={streamChange.runId}
+                                    streamVersion={streamChange.version}
+                                />
                             </Panel>
                         </Group>
                         <TerminalBar runId={selectedId} worktree={run.state?.worktree ?? null} />
@@ -119,7 +133,17 @@ export function App() {
                 </Panel>
                 <Separator className="resize-handle" />
                 <Panel id="right" defaultSize="25%" minSize="18%" maxSize="38%">
-                    <RightPanel run={run.state} plan={run.plan} />
+                    <RightPanel
+                        run={run.state}
+                        plan={run.plan}
+                        detail={selectedNode}
+                        refreshKey={
+                            streamChange.runId === selectedId &&
+                            ['activity', 'state'].includes(streamChange.kind)
+                                ? streamChange.version
+                                : 0
+                        }
+                    />
                 </Panel>
             </Group>
         </main>

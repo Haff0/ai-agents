@@ -474,6 +474,182 @@ body {
     padding: 12px;
     color: #788395;
 }
+/* Phase 6: live log terminals */
+.log-card {
+    flex: 0 0 24%;
+    min-width: 230px;
+}
+.log-card header {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 4px 8px;
+}
+.log-card header strong,
+.log-card header small {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.log-card header small {
+    grid-column: 1 / -1;
+    color: #778193;
+}
+.log-terminal {
+    flex: 1;
+    min-height: 0;
+    padding: 6px;
+}
+.log-terminal .xterm {
+    height: 100%;
+}
+.log-error {
+    padding: 6px 10px;
+    color: #ff9298;
+}
+
+/* Phase 6: plan, diff, and selected graph node */
+.right-content.diff-content {
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+}
+.diff-panel {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    height: 100%;
+}
+.diff-files {
+    max-height: 35%;
+    overflow: auto;
+    border-bottom: 1px solid #2b303b;
+    flex: none;
+}
+.diff-files button {
+    width: 100%;
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 7px 10px;
+    color: #adb7c7;
+    background: transparent;
+    border: 0;
+    text-align: left;
+    cursor: pointer;
+}
+.diff-files button.active {
+    background: #252d3a;
+    color: #e7eaf0;
+}
+.diff-files button span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.diff-files button small {
+    color: #8290a4;
+}
+.diff-panel > .monaco-diff-editor {
+    flex: 1;
+    min-height: 0;
+}
+.rendered-plan {
+    line-height: 1.55;
+    overflow-wrap: anywhere;
+}
+.rendered-plan pre {
+    padding: 10px;
+    background: #10141b;
+    overflow: auto;
+}
+.rendered-plan code {
+    font-family: Consolas, monospace;
+}
+.rendered-plan a {
+    color: #8db8ff;
+}
+.node-detail ul {
+    padding: 0;
+    list-style: none;
+}
+.node-detail li {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    padding: 5px 0;
+}
+.node-detail li span {
+    overflow-wrap: anywhere;
+    flex: 1;
+}
+.node-detail li button {
+    background: #202632;
+    color: #cbd4e3;
+    border: 1px solid #343d4d;
+    border-radius: 4px;
+    padding: 3px 7px;
+    cursor: pointer;
+}
+
+/* Phase 6: authenticated PowerShell terminal */
+.terminal-warning {
+    flex: none;
+    padding: 5px 10px;
+    color: #f0c977;
+    background: #342b1d;
+    font-size: 11px;
+}
+.terminal-emulator {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+}
+.terminal-toolbar {
+    height: 28px;
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 0 10px;
+    color: #8692a4;
+    font-size: 11px;
+}
+.terminal-toolbar button {
+    margin-left: auto;
+    background: #202632;
+    border: 1px solid #343d4d;
+    color: #ccd5e4;
+    border-radius: 4px;
+    padding: 3px 8px;
+    cursor: pointer;
+}
+.terminal-toolbar button:disabled {
+    opacity: 0.5;
+    cursor: default;
+}
+.terminal-status {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #768092;
+}
+.terminal-status.connected {
+    background: #45c99a;
+}
+.terminal-status.reconnecting,
+.terminal-status.connecting {
+    background: #e8b65d;
+}
+.terminal-xterm {
+    flex: 1;
+    min-height: 0;
+    padding: 4px 8px;
+}
+.terminal-xterm .xterm {
+    height: 100%;
+}
 @media (max-width: 1100px) {
     .runs-root {
         max-width: 28%;

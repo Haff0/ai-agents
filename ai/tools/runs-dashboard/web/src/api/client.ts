@@ -1,4 +1,13 @@
-import type { Collection, ContentResponse, RunActivity, RunEvent, RunState, RunsResponse } from './types';
+import type {
+    Collection,
+    ContentResponse,
+    DiffFileResponse,
+    DiffResponse,
+    RunActivity,
+    RunEvent,
+    RunState,
+    RunsResponse,
+} from './types';
 
 export class SessionExpiredError extends Error {
     constructor() {
@@ -42,5 +51,10 @@ export const api = {
     live: (id: string, file: string) =>
         request<ContentResponse>(
             `/api/runs/${encodeURIComponent(id)}/live/${encodeURIComponent(file)}?tailChars=60000`,
+        ),
+    diff: (id: string) => request<DiffResponse>(`/api/runs/${encodeURIComponent(id)}/diff`),
+    diffFile: (id: string, path: string) =>
+        request<DiffFileResponse>(
+            `/api/runs/${encodeURIComponent(id)}/diff/file?path=${encodeURIComponent(path)}`,
         ),
 };

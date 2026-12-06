@@ -24,6 +24,22 @@ export interface ContentResponse {
     exists: boolean;
     content: string;
 }
+export interface DiffFile {
+    path: string;
+    status: string;
+}
+export interface DiffResponse {
+    ok: boolean;
+    runId: string;
+    worktree?: string | null;
+    files: DiffFile[];
+}
+export interface DiffFileResponse {
+    ok: boolean;
+    path: string;
+    original: string;
+    modified: string;
+}
 export interface StreamChange {
     runId: string;
     kind: 'state' | 'events' | 'activity' | 'plan' | 'live' | 'active';
