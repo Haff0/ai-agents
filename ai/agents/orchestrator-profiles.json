@@ -7,7 +7,9 @@
     "claude-codex": {
       "description": "Balanced cross-family pair: Claude Opus read-only Planner (high effort) + Codex Executor (low effort).",
       "planner": { "target": "claude", "model": "opus", "effort": "high" },
+      "effortByPhase": { "plan": "high", "replan": "medium", "acceptance": "low" },
       "executor": { "target": "codex", "model": "gpt-6-luna", "effort": "low" },
+      "acceptance": "auto",
       "limits": {
         "executorFailuresBeforeReplan": 2,
         "maxReplanCycles": 2,
@@ -20,7 +22,9 @@
     "claude-sonnet-codex": {
       "description": "Quota-saving cross-family pair: Claude Sonnet read-only Planner (high effort) + Codex Executor (low effort).",
       "planner": { "target": "claude", "model": "sonnet", "effort": "high" },
+      "effortByPhase": { "plan": "high", "replan": "medium", "acceptance": "low" },
       "executor": { "target": "codex", "model": "gpt-6-luna", "effort": "low" },
+      "acceptance": "auto",
       "limits": {
         "executorFailuresBeforeReplan": 2,
         "maxReplanCycles": 2,
@@ -33,7 +37,9 @@
     "agy-codex": {
       "description": "Antigravity read-only Planner (high effort) + Codex Executor (low effort).",
       "planner": { "target": "agy", "model": null, "effort": "high" },
+      "effortByPhase": { "plan": "high", "replan": "medium", "acceptance": "low" },
       "executor": { "target": "codex", "model": "gpt-6-luna", "effort": "low" },
+      "acceptance": "auto",
       "limits": {
         "executorFailuresBeforeReplan": 2,
         "maxReplanCycles": 2,
@@ -46,7 +52,9 @@
     "agy-self": {
       "description": "Single-vendor Antigravity pair (pin specific Planner/Executor models such as Neon/Carbon + Hydrogen in registry.local.json).",
       "planner": { "target": "agy", "model": null, "effort": "high" },
+      "effortByPhase": { "plan": "high", "replan": "medium", "acceptance": "low" },
       "executor": { "target": "agy", "model": null, "effort": "low" },
+      "acceptance": "auto",
       "limits": {
         "executorFailuresBeforeReplan": 2,
         "maxReplanCycles": 2,
@@ -59,7 +67,9 @@
     "claude-self": {
       "description": "Single-vendor Claude pair: Opus Planner (high effort) + Sonnet Executor (low effort).",
       "planner": { "target": "claude", "model": "opus", "effort": "high" },
+      "effortByPhase": { "plan": "high", "replan": "medium", "acceptance": "low" },
       "executor": { "target": "claude", "model": "sonnet", "effort": "low" },
+      "acceptance": "auto",
       "limits": {
         "executorFailuresBeforeReplan": 2,
         "maxReplanCycles": 2,

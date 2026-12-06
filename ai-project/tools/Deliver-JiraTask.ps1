@@ -46,6 +46,8 @@ param(
 
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'lib/FastBuild.ps1')
+# Get-DotnetSummary and Get-FailedTestSummary (shared build/test log summaries) live in the shared library.
+. (Join-Path $PSScriptRoot '..\..\ai\tools\lib\QuietOutput.ps1')
 
 $stage = 'init'
 $result = [ordered]@{
@@ -106,45 +108,6 @@ function Get-HotfixFacts([string]$WtPath, [string]$BranchName, [string]$ProjectR
         fastBuildTfm = $fbTfm
         divergence   = $divergence
     }
-}
-
-# One line per failed test in a `dotnet test` console log: its name and the first lines of its error message.
-function Get-FailedTestSummary([string[]]$Lines) {
-    $namePattern = '^\s+Failed\s+(.+?)\s+\[(?:<\s*)?\d[^\]]*(?:ms|s|m|h)\]\s*$'
-    for ($i = 0; $i -lt $Lines.Count; $i++) {
-        if ($Lines[$i] -cnotmatch $namePattern) { continue }
-        $name = $Matches[1]
-        $message = @()
-        if ($i + 1 -lt $Lines.Count -and $Lines[$i + 1].Trim() -eq 'Error Message:') {
-            for ($j = $i + 2; $j -lt $Lines.Count -and $message.Count -lt 3; $j++) {
-                $text = $Lines[$j].Trim()
-                if ($text -match '^(Stack Trace|Standard \w+ Messages):$' -or $Lines[$j] -cmatch $namePattern) { break }
-                if ($text) { $message += $text } elseif ($message.Count -gt 0) { break }
-            }
-        }
-        $detail = $message -join ' | '
-        if ($detail.Length -gt 300) { $detail = $detail.Substring(0, 300) + '...' }
-        if ($detail) { "FAIL ${name}: $detail" } else { "FAIL $name" }
-    }
-}
-
-function Get-DotnetSummary([string]$LogPath) {
-    if (-not (Test-Path -LiteralPath $LogPath)) { return @() }
-    $lines = @(Get-Content -LiteralPath $LogPath)
-    $errorPattern = '(?i)\berror\s+[A-Z]+\d+'
-    $totalPattern = '(?i)(Build succeeded|Build FAILED|Error\(s\)|Warning\(s\)|Time Elapsed|Passed!|Failed!|Total tests:|exit=)'
-    # dotnet prints an error inline and again in the final summary, sometimes behind a "1>" node prefix.
-    $errors = @($lines | Where-Object { $_ -match $errorPattern } |
-            ForEach-Object { $_.Trim() -replace '^\d+(:\d+)?>\s*', '' } | Select-Object -Unique)
-    $totals = @($lines | Where-Object { $_ -match $totalPattern -and $_ -notmatch $errorPattern } | Select-Object -Last 15)
-    $failed = @(Get-FailedTestSummary $lines)
-    if ($errors.Count -eq 0 -and $failed.Count -eq 0 -and $totals.Count -eq 0) { return @($lines | Select-Object -Last 15) }
-    # The first errors are kept because later ones often follow from them; totals are never pushed out by errors.
-    $shown = @($errors | Select-Object -First 10)
-    if ($errors.Count -gt $shown.Count) { $shown += "... $($errors.Count - $shown.Count) more unique error(s) in the log file" }
-    $shownFailed = @($failed | Select-Object -First 10)
-    if ($failed.Count -gt $shownFailed.Count) { $shownFailed += "... $($failed.Count - $shownFailed.Count) more failed test(s) in the log file" }
-    return @($shown + $shownFailed + $totals)
 }
 
 try {

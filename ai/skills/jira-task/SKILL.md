@@ -7,7 +7,7 @@ description: Use when the user gives a Jira key/link (such as ABC-123) or asks t
 
 > Paths in angle brackets such as `<plans-dir>`, `<project>` and `<repo>` are project settings; resolve them from [ai/project.json](../../project.json).
 
-**You must read and follow [`task-workflow`](../task-workflow/SKILL.md)** for the 6-step process and logging rules. This file only adds the Jira-specific parts.
+**Follow [`task-workflow`](../task-workflow/SKILL.md)** for the shared six-step process and logging rules. This file covers Jira-specific intake, records, and handover details.
 
 ## Log directory
 
@@ -27,7 +27,7 @@ Always name the fields you need; `view: evidence` and unfiltered results are mos
 - Parent: `getJiraIssue` with `fields: ["summary","description","status"]`; read its comments when the requirement is unclear or contradictory.
 - Siblings: one JQL search (`parent = <PARENT-KEY>`) with `fields: ["summary","status"]`. Open a sibling's description only when the task depends on it.
 
-Then create the log (and, for code changes, the worktree) in one call; run it in the background when creating a worktree. Omit `-Branch`/`-Type` for read-only tasks. You can pass `-Type` + `-BranchDescription` (plus optional `-ParentType`, `-ParentKey`, `-Target`, `-Related`) to let the project's `New-GitNames.ps1` build the branch and commit names automatically, or pass `-Branch` explicitly.
+Create the log and, for code changes, the worktree in one call. Omit `-Branch`/`-Type` for read-only tasks. Use `-Type` + `-BranchDescription` (and optional parent/target/related fields) to generate Git names, or pass `-Branch` explicitly.
 
 ```
 pwsh -NoProfile -File ai/tools/Start-JiraTask.ps1 -Key <KEY> -Repo <repo> -Title <title> -Request <one sentence> [-Type <type> -BranchDescription "<short english desc>" | -Branch <branch>]
@@ -60,4 +60,4 @@ Use **only when the user explicitly requests** running the Jira task with the pa
 
 ## End of milestone
 
-Follow "End of a working milestone" in `task-workflow` (`Finish-Task.ps1 -Source jira -Id <KEY> -Repo <repo> ...`). The `Log:` link is `<jira-tasks-dir>/jt-<repo>/<key>/log.md`.
+Use `Finish-Task.ps1 -Source jira -Id <KEY> -Repo <repo> ...` as described in `task-workflow`. The log is `<jira-tasks-dir>/jt-<repo>/<key>/log.md`.

@@ -35,6 +35,7 @@ param(
     [string]$AskScript,
     [string]$WorkerScript,
     [string]$Root,
+    [ValidateSet('full')][string]$Detail,
     [switch]$DryRun
 )
 $ErrorActionPreference = 'Stop'
@@ -85,15 +86,15 @@ function Build-JiraTaskBrief {
         [bool]$HasAddMigration
     )
     $rules = [System.Collections.Generic.List[string]]::new()
-    $rules.Add('- Work strictly inside the task worktree; never edit the main checkout or any files under `' + $DocsDir + '/`.')
-    $rules.Add('- Write all source code, comments, identifiers, and commit messages in English only.')
-    $rules.Add('- Never push, merge, rebase, or call `git` directly (use the git gateway only).')
-    $rules.Add('- Never read, print, or include secrets, credentials, connection files, or appsettings secret values.')
+    $rules.Add('- Edit only the task worktree; never the main checkout or `' + $DocsDir + '/`.')
+    $rules.Add('- Use English for code, comments, identifiers, and commit messages.')
+    $rules.Add('- Never push, merge, rebase, or call Git outside its gateway.')
+    $rules.Add('- Never read, print, or include secrets, credentials, connection files, or secret appsettings values.')
     if ($HasFastBuild) {
-        $rules.Add('- Do NOT run `dotnet build` or `dotnet test` directly inside the task worktree (verification runs through fast-build).')
+        $rules.Add('- Run builds and tests through fast-build, never directly in the task worktree.')
     }
     if ($HasAddMigration) {
-        $rules.Add('- If an EF Core schema migration is required, STOP and emit `ORCHESTRATOR_HANDOFF: needs EF migration via add-migration skill`.')
+        $rules.Add('- If an EF migration is needed, stop with `ORCHESTRATOR_HANDOFF: needs EF migration via add-migration skill`.')
     }
     $scopeBlock = if ([string]::IsNullOrWhiteSpace($ScopeText)) { '' } else { "`nAllowed scope:`n$ScopeText`n" }
     return @"
@@ -267,5 +268,25 @@ $out = [ordered]@{
     summary           = $orch.summary
     error             = $orch.error
 }
-[Console]::Out.WriteLine(($out | ConvertTo-Json -Compress -Depth 8))
+$artifactsDir = [string]$orch.artifactsDir
+if ($artifactsDir) {
+    New-Item -ItemType Directory -Force -Path $artifactsDir | Out-Null
+    [IO.File]::WriteAllText((Join-Path $artifactsDir 'result.json'), ($out | ConvertTo-Json -Depth 12), $script:Utf8)
+}
+if ($Detail -eq 'full') {
+    [Console]::Out.WriteLine(($out | ConvertTo-Json -Compress -Depth 12))
+} else {
+    $cliStartCount = @($orch.steps | Where-Object { $_.role -match '^(planner|executor|helper)(-|$)' }).Count
+    $compact = [ordered]@{
+        ok = [bool]$orch.ok; dryRun = [bool]$DryRun; status = $resolvedStatus
+        planFile = $orch.planFile; diffStat = $orch.diffStat; cliStartCount = $cliStartCount
+        artifactsDir = $artifactsDir; resultFile = $(if ($artifactsDir) { Join-Path $artifactsDir 'result.json' } else { $null })
+        taskFile = $taskFile; logFile = $loc.LogFile; worktree = $orch.worktree; commit = $orch.commit
+        verifyMode = $verifyMode; verifyCommand = $out.verifyCommand
+        # The caller pastes delegatedLogBlock into the task log and runs resumeCommand after -StopAfterPlan.
+        delegatedLogBlock = $out.delegatedLogBlock; resumeCommand = $out.resumeCommand
+        summary = $orch.summary; error = $orch.error
+    }
+    [Console]::Out.WriteLine(($compact | ConvertTo-Json -Compress -Depth 4))
+}
 exit $exit

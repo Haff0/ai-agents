@@ -1,6 +1,6 @@
 # Hướng dẫn cho Claude trong workspace AI
 
-Ba file dưới đây được nạp sẵn vào mỗi phiên, không cần đọc lại bằng công cụ. Các rule khác chỉ đọc khi đúng điều kiện trong thẻ quy trình (`ai/rules/workspace-conventions.md`).
+Ba file dưới đây được nạp sẵn mỗi phiên, không cần đọc lại bằng công cụ. Rule khác chỉ đọc khi đúng điều kiện trong `ai/rules/workspace-conventions.md`. Mâu thuẫn rule thì `AGENTS.md` và file này thắng; báo người dùng.
 
 @AGENTS.md
 
@@ -8,8 +8,4 @@ Ba file dưới đây được nạp sẵn vào mỗi phiên, không cần đọ
 
 @documentation/lessons/LESSONS.md
 
-Nếu một rule mâu thuẫn với `AGENTS.md` hoặc `CLAUDE.md`, ưu tiên hai file này và báo cho người dùng. `LESSONS.md`: chỉ áp dụng rule đúng phạm vi đường dẫn của nó.
-
-Thông tin riêng của dự án (repo, remote, nhánh dev, Jira) nằm ở `ai-project/workspace.md` và `ai-project/workspace-rules.md`; không chép lại vào file này.
-
-Riêng cho Claude: hook đăng ký trong `.claude/settings.json`; agent nằm ở `.claude/agents/` và được sinh từ `ai/agents/` (`ai/tools/Sync-Agents.ps1`), không sửa tay.
+Thông tin riêng của dự án (repo, remote, nhánh dev, Jira): `ai-project/workspace.md`, `ai-project/workspace-rules.md`. Riêng cho Claude: hook ở `.claude/settings.json`; `.claude/agents/` sinh từ `ai/agents/` (`ai/tools/Sync-Agents.ps1`), không sửa tay.

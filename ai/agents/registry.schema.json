@@ -61,6 +61,30 @@
           },
           "description": "Model id this CLI should use for each tier (ai/skills/complexity-triage). null means inherit the CLI's default model. Read by ai/tools/Sync-Agents.ps1 when it generates agent files."
         },
+        "leanFlags": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Plan 082: flags that cut the tokens of a call. Data, not code: remove an entry to turn a flag off. Each flag must be confirmed with the --help of the installed CLI and the version recorded in helpChecked.",
+          "properties": {
+            "readOnly": { "type": "array", "items": { "type": "string" }, "description": "Appended by ask-ai.ps1 after the model and effort flags (read-only calls)." },
+            "worker": { "type": "array", "items": { "type": "string" }, "description": "Appended by Invoke-AiWorker.ps1 (implementation calls)." },
+            "maxTokensByTier": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": { "T1": { "type": "integer" }, "T2": { "type": "integer" }, "T3": { "type": "integer" }, "T4": { "type": "integer" } },
+              "description": "Token cap per call by tier (vibe worker, --max-tokens)."
+            },
+            "effortByTier": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": { "T1": { "type": "string" }, "T2": { "type": "string" }, "T3": { "type": "string" }, "T4": { "type": "string" } },
+              "description": "Default effort when the caller passes none, by tier."
+            },
+            "helpChecked": { "type": ["string", "null"] },
+            "notes": { "type": "string" }
+          }
+        },
+        "roles": { "type": "array", "items": { "type": "string" }, "description": "What this CLI is used for besides the default: implement-light (worker for small edits), review-readonly." },
         "strengths": { "type": "array", "items": { "type": "string" } },
         "costTier": { "enum": ["low", "medium", "high", "unknown"], "description": "Relative cost; 'unknown' until Phase 5 measures it." },
         "verified": {

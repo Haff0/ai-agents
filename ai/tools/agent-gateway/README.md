@@ -23,6 +23,8 @@ Copy-Item ai/tools/agent-gateway/.env.example ai/tools/agent-gateway/.env   # fi
 pwsh ai/tools/agent-gateway/scripts/agent-gateway.ps1 validate
 ```
 
+On Windows the codex Executable is `codex.cmd` (npm installs no `codex.exe`); with `codex` the run fails with "Failed to start AI CLI 'codex'".
+
 `scripts/agent-gateway.ps1` is the entry point. On first use it clones ConnectAI at the commit in `connectai.lock` (`Get-ConnectAI.ps1`) and builds the project; it rebuilds when a source file is newer than the output. It loads `.env` into its own process only, so no new terminal is needed, and variables already set in the environment win over the file. `gateway.json` and `.env` are git-ignored. Keys never go in `gateway.json`.
 
 ## Commands
@@ -58,6 +60,7 @@ The policy runs before any provider is called and is configured in `Gateway:Poli
 State and the usage log live under `%LOCALAPPDATA%\AgentGateway` (`state.json`, `usage.jsonl`). The usage log holds routing and token numbers only, never prompts or answers.
 
 ## Mistral Vibe
+The example keeps `vibe` at `MaxSensitivity: Public`. Raising it to `Internal` is a local decision (the user allowed it on 2026-12-06 for the local `gateway.json` only); `Invoke-AiWorker.ps1 -Target vibe` (plan 082 phase 10) does not go through the gateway.
 
 The `vibe` connection runs the Vibe CLI headless (combo `only-vibe`). Every tool is disabled on each run and `--max-price 0` stops a run once a call has cost money. It is `Public` only. The CLI needs `MISTRAL_API_KEY` (listed in its `EnvWhitelist`) or a key saved by `vibe --setup`. The tool lock was checked against Vibe 3.2.1; re-check it after upgrading Vibe.
 

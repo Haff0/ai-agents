@@ -18,7 +18,7 @@ if (-not (Get-Command Hide-Secret -CommandType Function -ErrorAction SilentlyCon
 }
 
 function New-CodexEventState {
-    return @{ Pending = @{} }
+    return @{ Pending = @{}; Usage = $null }   # Usage: sum of the turn.completed usage fields (plan 082), read with Get-CodexStateUsage in lib/TokenUsage.ps1
 }
 
 function Get-CodexProp {
@@ -193,6 +193,10 @@ function ConvertFrom-CodexEventLine {
                 $in = Get-CodexProp $u 'input_tokens'
                 $cached = Get-CodexProp $u 'cached_input_tokens'
                 $out = Get-CodexProp $u 'output_tokens'
+                if ($State -and ($null -ne $in -or $null -ne $out)) {
+                    if ($null -eq $State.Usage) { $State.Usage = @{ Input = 0L; Cached = 0L; Output = 0L } }
+                    $State.Usage.Input += [long]$in; $State.Usage.Cached += [long]$cached; $State.Usage.Output += [long]$out
+                }
                 $text = 'turn done:'
                 if ($null -ne $in) { $text += " input $in" + $(if ($null -ne $cached) { " (cached $cached)" } else { '' }) + ',' }
                 if ($null -ne $out) { $text += " output $out" }

@@ -11,13 +11,20 @@
       "nonInteractive": ["exec"],
       "readOnlyFlags": ["--sandbox", "read-only"],
       "promptViaStdin": true,
-      "outputFlags": ["--output-last-message"],
+      "outputFlags": ["--output-last-message", "--json"],
       "forbiddenFlags": [
         "--dangerously-bypass-approvals-and-sandbox",
         "--dangerously-bypass-hook-trust",
         "--approve-for-me",
         "--add-dir"
       ],
+      "leanFlags": {
+        "readOnly": ["--ephemeral", "-c", "project_doc_max_bytes=0"],
+        "worker": [],
+        "effortByTier": { "T1": "low", "T2": "medium", "T3": "high", "T4": "high" },
+        "helpChecked": "codex-cli 0.169.0, 2026-12-06",
+        "notes": "--ephemeral and -c are in codex exec --help; --json gives turn.completed usage. project_doc_max_bytes (from the codex config reference, not exercised) drops AGENTS.md for read-only ask-ai questions whose prompt carries the needed rules; never used for workers. No MCP switch is set because no stable key was confirmed."
+      },
       "tiers": { "T1": null, "T2": "gpt-6-luna", "T3": null, "T4": null },
       "strengths": ["independent code review by a different model family", "second opinion on a diff"],
       "costTier": "unknown",
@@ -39,6 +46,13 @@
         "--permission-mode bypassPermissions",
         "--add-dir"
       ],
+      "leanFlags": {
+        "readOnly": ["--strict-mcp-config", "--disable-slash-commands", "--no-session-persistence", "--exclude-dynamic-system-prompt-sections", "--append-system-prompt", "Answer briefly. Cite file:line. Do not restate the question."],
+        "worker": ["--strict-mcp-config", "--disable-slash-commands", "--exclude-dynamic-system-prompt-sections", "--append-system-prompt", "Be brief. Cite file:line. Do not restate the task."],
+        "effortByTier": { "T1": "low", "T2": "medium", "T3": "high", "T4": "high" },
+        "helpChecked": "Claude Code 2.1.330, 2026-12-06",
+        "notes": "All flags are in claude --help. Workers keep session persistence so /resume still works. --strict-mcp-config without --mcp-config loads no MCP server."
+      },
       "tiers": { "T1": "haiku", "T2": "sonnet", "T3": "sonnet", "T4": "opus" },
       "strengths": ["repo-aware reading with project rules and skills", "second opinion from the primary workspace model"],
       "costTier": "unknown",
@@ -46,6 +60,30 @@
       "helpChecked": "Claude Code 2.1.326, 2026-11-19",
       "evidence": "ai/agents/evidence/2026-11-19-codex-claude.md",
       "notes": "Exercised 2026-11-19: -p, --permission-mode plan (blocked a file write in the working directory) and --output-format json work. Plan mode may still write its own plan file outside the repo. Read-only could instead use --tools \"Read,Grep,Glob\"; that combination was not tested. Has --max-budget-usd but no timeout flag. Stdin behaviour of -p is not described in --help. Tier models are the aliases accepted by the agent frontmatter."
+    },
+    "vibe": {
+      "command": "vibe",
+      "installCheck": "vibe --version",
+      "installed": true,
+      "nonInteractive": [],
+      "readOnlyFlags": [],
+      "promptViaStdin": false,
+      "outputFlags": ["--output", "json"],
+      "forbiddenFlags": ["--auto-approve", "--yolo", "--add-dir"],
+      "roles": ["implement-light"],
+      "leanFlags": {
+        "worker": [],
+        "maxTokensByTier": { "T1": 150000, "T2": 300000, "T3": 500000, "T4": 800000 },
+        "helpChecked": "vibe 3.2.1, 2026-12-06",
+        "notes": "Worker only (Invoke-AiWorker.ps1, family vibe): --workdir, --prompt-file, --approval-policy accept-edits, --output json, --max-price 0, --max-tokens by tier, --time-limit, --trust, --output-dir; usage and cost_usd from export.json. All flags are in vibe --help. No read-only role: ask-ai.ps1 refuses vibe because no read-only mode was confirmed (the ask policy was not exercised)."
+      },
+      "tiers": { "T1": null, "T2": null, "T3": null, "T4": null },
+      "strengths": ["small, well-specified code edits at no cost (free model)", "cheap first pass before a stronger reviewer"],
+      "costTier": "low",
+      "verified": true,
+      "helpChecked": "vibe 3.2.1, 2026-12-06",
+      "evidence": null,
+      "notes": "Not verified: the one real headless run on 2026-12-06 stopped with config_error (no MISTRAL_API_KEY in the environment), so only the flags, exit handling and the export.json envelope (outcome, stop_reason, usage, cost_usd, exit_code, limits) were seen; the field names inside usage are unconfirmed and Get-VibeExportUsage tries the usual spellings. --time-limit ends a run with exit 3."
     },
     "agy": {
       "command": "agy",

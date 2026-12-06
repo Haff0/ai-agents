@@ -70,5 +70,5 @@ Run `Finish-Task.ps1` at meaningful milestones (after Intake/Proposal, after cod
    pwsh -NoProfile -File ai/tools/Finish-Task.ps1 -Source jira|plan -Id <id> [-Repo <repo>] -Status "<concise status>" -Step <step> -Next <next> -Owner <owner> -Message "docs(<source>): <id> <what>" [-Paths <other docs files>]
    ```
 
-   Fix what it reports and run it again. If the push failed, say so instead of reporting the docs as saved. `root-git-pusher` is then needed only for root-repo files outside what was published.
+   Fix what it reports and run it again. If the push failed, say so instead of reporting the docs as saved. `Publish-RootRepo.ps1` is then needed only for root-repo files outside what was published.
 2. Reply in chat in **at most 5 bullet items** (format each item with `- ` or separate with a blank line — never a single newline `\n`, which Markdown collapses into one line): `- **Result:**` (one sentence), `- **Unverified:**` (omit if nothing), `- **Next:**` (action and owner, or your question if blocked), `- **Log:**` (link to `<task-dir>/log.md`). No file lists, steps or hashes; report write or push errors exactly.

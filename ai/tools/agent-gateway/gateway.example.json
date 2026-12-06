@@ -68,7 +68,7 @@
         "Executable": "claude"
       },
       "codex": {
-        "Executable": "codex",
+        "Executable": "codex.cmd",
         "ExtraArgs": [
           "--skip-git-repo-check",
           "--sandbox",
@@ -76,7 +76,7 @@
         ]
       },
       "codex-work": {
-        "Executable": "codex",
+        "Executable": "codex.cmd",
         "ExtraArgs": [
           "--skip-git-repo-check",
           "--sandbox",
@@ -84,7 +84,7 @@
         ]
       },
       "codex-agent": {
-        "Executable": "codex",
+        "Executable": "codex.cmd",
         "ExtraArgs": [
           "--skip-git-repo-check",
           "--sandbox",

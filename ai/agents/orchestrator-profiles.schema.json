@@ -41,6 +41,17 @@
         }
       }
     },
+    "autoMode": { "type": "string", "enum": ["auto", "always"] },
+    "effortByPhase": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Planner reasoning effort per phase. A phase left out uses planner.effort.",
+      "properties": {
+        "plan": { "$ref": "#/definitions/effort" },
+        "replan": { "$ref": "#/definitions/effort" },
+        "acceptance": { "$ref": "#/definitions/effort" }
+      }
+    },
     "limits": {
       "type": "object",
       "additionalProperties": false,
@@ -67,6 +78,9 @@
           "items": { "$ref": "#/definitions/roleSpec" },
           "description": "Optional read-only helper targets run in parallel before Step 1 to scout codebase paths, symbols, tests, and risks for the Planner."
         },
+        "effortByPhase": { "$ref": "#/definitions/effortByPhase" },
+        "helpers": { "$ref": "#/definitions/autoMode", "description": "auto (default): skip plannerHelpers when the task brief is small (at most 600 chars, or one named file); always: run them every time." },
+        "acceptance": { "$ref": "#/definitions/autoMode", "description": "auto (default): skip the planner acceptance step when the verification command passed and the diff has at most 3 files and 60 changed lines; always: run it every time." },
         "executor": { "$ref": "#/definitions/roleSpec" },
         "limits": { "$ref": "#/definitions/limits" }
       }

@@ -7,7 +7,7 @@
 Mọi skill và rule khác chỉ trỏ về đây, không tự nêu lại chính sách.
 
 1. **Mặc định: không dùng subagent và không gọi AI khác.** Lệnh cấm nằm ở `AGENTS.md`. AI chính tự làm, kể cả các bước kiểm tra bằng script (`plan-groups.py`, `Publish-Docs.ps1`...).
-2. **Quyền thường trực (người dùng đã cho): chỉ `root-git-pusher`**, chạy nền ở cuối lượt có sửa file của repo gốc (`AGENTS.md`, mục "Workspace root Git repo"). Không có quyền thường trực nào khác; muốn thêm thì ghi vào `AGENTS.md`.
+2. **Quyền thường trực (người dùng đã cho): chỉ script `ai/tools/Publish-RootRepo.ps1`** (không phải agent), chạy ở cuối lượt có sửa file của repo gốc (`AGENTS.md`, mục "Workspace root Git repo"). Không có quyền thường trực nào khác; muốn thêm thì ghi vào `AGENTS.md`.
 3. **Khi người dùng yêu cầu rõ** (ví dụ "review bằng reviewer", "hỏi Codex", "chia việc cho các agent"), chọn theo bảng dưới và chỉ dùng cho đúng loại việc được yêu cầu:
 
 | Việc | Dùng | Ghi chú |
@@ -75,6 +75,22 @@ Gateway là một dịch vụ chạy nền (tác vụ `AgentGateway`, `127.0.0.1
 4. **Giới hạn.** Có timeout, giới hạn độ dài đầu ra; tối đa **4** lời gọi song song.
 5. **Worker hẹp.** Mỗi lời gọi một câu hỏi cụ thể, nêu rõ file/diff cần xem và dạng kết quả mong muốn (ngắn, có `file:dòng`).
 6. **Review chéo cần tiêu chí.** Nêu tiêu chí chấm trong prompt (đúng yêu cầu nào, rule nào, rủi ro nào). Không hỏi chung chung "có ổn không".
+
+## Giao việc tiết kiệm token
+
+Mỗi lượt giao việc phải trả chi phí khởi động; giảm bằng brief tốt, không bằng cách bỏ kiểm chứng.
+
+1. **Brief nêu sẵn chỗ cần đọc hoặc sửa bằng `path:line`**, đầu vào, tiêu chí xong; không để subagent tự khám phá 30 đến 50 lần gọi công cụ để tìm mã.
+2. **Nói trước dạng kết quả ngắn**: ví dụ "tối đa 15 dòng, mỗi ý có `file:dòng`". Không yêu cầu agent dán nguyên file hoặc diff.
+3. **Effort mặc định `medium`**; `high` chỉ khi brief nêu lý do (thiết kế, an toàn, lỗi khó tái hiện).
+4. **Trước khi mở worktree cô lập** (cắt từ `origin/main`), chạy `pwsh -NoProfile -File ai/tools/Test-IsolationReady.ps1 -Commit <sha> [-Repo <dir>]`. Exit 1 thì commit chưa nằm trên `origin/main`: push nó trước (hoặc xin phép người dùng), không mở worktree, tránh lượt bỏ phí.
+5. **Tóm tắt, không dán lại**: ghi vào log task phần tóm tắt kết quả của agent (kết luận, `file:dòng`), không dán nguyên output hay diff.
+6. **Đẩy việc sửa code nhỏ sang AI rẻ hoặc miễn phí, Claude giữ điều phối và kiểm tra:**
+   - `vibe` (model miễn phí, `--max-price 0`) là worker sửa code thật: `Invoke-AiWorker.ps1 -Target vibe [-Tier T1..T4]` trong task worktree; usage ghi vào audit.
+   - AI chỉ-chữ (combo gateway như `codex-pool`, `review`, hoặc target của `ask-ai.ps1`) sửa code bằng script vá: `pwsh -NoProfile -File ai/tools/Invoke-ScriptPatch.ps1 -Combo <combo> -Worktree <task worktree> -TaskFile <task.md> -Files <a,b>`. AI trả một script chỉ gọi `Edit-PatchFile`/`Set-PatchFile`/`New-PatchFile`/`Remove-PatchFile`; script được lưu thành `.ps1`, kiểm bằng AST (chỉ hằng chuỗi, đường dẫn trong worktree) rồi mới chạy; lỗi khớp chuỗi được gửi lại AI tối đa 2 lần. Đọc `diffStat` và diff trước khi nhận.
+   - Trên Windows, gateway gọi codex qua `codex.cmd`; vibe được nhận dữ liệu `Internal` chỉ khi `gateway.json` cục bộ cho phép (người dùng đã cho phép trên máy này 2026-12-06).
+7. **Đo bằng số:** `pwsh -NoProfile -File ai/tools/Get-TokenReport.ps1 [-Session <id>]` cho phiên Claude và subagent; `ai/tools/Get-AiUsageReport.ps1` cho ask-ai, worker và gateway.
+8. **Plan dài: mỗi phase (hoặc nhóm phase nhỏ) chạy trong một phiên mới.** Phiên điều phối chỉ giữ plan và một file tiến độ ngắn (phase xong, phase đang chạy, quyết định, việc tồn); phiên mới của phase đọc plan, file tiến độ và đúng phần cần thiết, không đọc lại lịch sử phiên trước. Lý do: output lớn trong lịch sử bị đọc lại ở mọi lượt sau.
 
 ## Xử lý kết quả
 

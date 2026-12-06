@@ -35,5 +35,13 @@ $missing = @($imports | Where-Object { -not (Test-Path -LiteralPath ([IO.Path]::
 foreach ($m in $missing) { Write-Host "warning: CLAUDE.md imports '$m', which does not exist" }
 Write-Host "entry imports: $($imports.Count) found, $($missing.Count) missing"
 
+# Size ceiling of the always-loaded context (CLAUDE.md plus its imports; plan 082). Raise it only on purpose.
+$maxContextBytes = 14500
+$contextFiles = @($entry) + @($imports | ForEach-Object { [IO.Path]::Combine($root, ($_ -replace '^~(?=[/\\])', $HOME)) })
+$contextBytes = 0
+foreach ($f in $contextFiles) { if (Test-Path -LiteralPath $f) { $contextBytes += (Get-Item -LiteralPath $f).Length } }
+Write-Host "always-loaded context: $contextBytes bytes (ceiling $maxContextBytes)"
+if ($contextBytes -gt $maxContextBytes) { $failed += 'context size' }
+
 if ($failed.Count -gt 0) { Write-Host "ai setup: FAILED ($($failed -join ', '))"; exit 1 }
 Write-Host 'ai setup: ok'

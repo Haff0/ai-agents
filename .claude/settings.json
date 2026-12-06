@@ -43,6 +43,10 @@
       "PowerShell(dotnet ef database *)"
     ]
   },
+  "enabledPlugins": {
+    "neon-postgres@neon": false,
+    "engineering@knowledge-work-plugins": false
+  },
   "worktree": {"bgIsolation": "none"},
   "hooks": {
     "PreToolUse": [

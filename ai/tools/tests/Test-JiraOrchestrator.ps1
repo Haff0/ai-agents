@@ -106,8 +106,14 @@ try {
     $p2 = Invoke-JiraOrch @('-Key', 'ABC-123', '-Repo', $testRepo, '-Worktree', $wtPath, '-Summary', 'Fix edge case', '-Profile', 'claude-codex', '-PlanFile', $p1.Json.planFile, '-AskScript', $stubAsk, '-WorkerScript', $stubWorker)
     Check 'phase 2 (-PlanFile) completes with accepted status and delegatedLogBlock' (
         $p2.Exit -eq 0 -and $p2.Json.ok -eq $true -and $p2.Json.status -eq 'accepted' -and
-        $p2.Json.acceptanceCycles -eq 1 -and $p2.Json.delegatedLogBlock -match 'Verdict: accepted'
+        $p2.Json.planFile -and $p2.Json.diffStat -ne $null -and $p2.Json.cliStartCount -ge 1 -and
+        $p2.Json.resultFile -and (Test-Path -LiteralPath $p2.Json.resultFile -PathType Leaf)
     ) $p2.Raw
+    $p2Full = Get-Content -Raw -Encoding UTF8 -LiteralPath $p2.Json.resultFile | ConvertFrom-Json
+    Check 'default output stays under 2000 characters; full result keeps steps and delegated log block' (
+        $p2.Raw.Length -lt 2000 -and $p2Full.steps.Count -gt 0 -and
+        $p2Full.delegatedLogBlock -match 'Verdict: accepted' -and $p2Full.acceptanceCycles -eq 1
+    ) "chars=$($p2.Raw.Length); result=$($p2.Json.resultFile)"
 }
 finally {
     if ($null -eq $oldAuditDir) { Remove-Item Env:\AI_SHELL_AUDIT_DIR -ErrorAction SilentlyContinue } else { $env:AI_SHELL_AUDIT_DIR = $oldAuditDir }

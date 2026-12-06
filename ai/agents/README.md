@@ -18,7 +18,7 @@ Instructions for the agent (the body is copied unchanged to every CLI).
 ```
 
 - `tier` replaces a model name. Each CLI maps tiers to a model in `registry.json` (`agents.<cli>.tiers`); `null` means the generated file names no model and the CLI uses its default. Pin a model there, not in the agent.
-- `access: read-only` means the agent never changes the repo. `write` means it may (or must, like `root-git-pusher`); wrapper agents that only write a temp prompt file outside the repo (`codex-reviewer`, `agy-reader`) are also `write` because a read-only sandbox would block that file.
+- `access: read-only` means the agent never changes the repo. `write` means it may change the repo; wrapper agents that only write a temp prompt file outside the repo (`codex-reviewer`, `agy-reader`) are also `write` because a read-only sandbox would block that file.
 - `tools` is a least-privilege list. `read` = read files, `search` = grep/glob, `shell` = run commands, `edit` = create or change files.
 - `excludeTargets` skips a CLI, for example an agent that calls Codex is not generated for Codex.
 - The body names no tool of any one CLI and no project: paths are tokens (`<docs-dir>`...) resolved from `ai/project.json`.
@@ -47,7 +47,9 @@ Policy (when an agent may be used at all): `ai/rules/agent-usage.md`, section "C
 | 4 Code change | AI writes | delegate one writing task to another CLI | skill `agent-orchestrator` (not an agent file) |
 | 5 Verification | AI runs the allowed checks | none | - |
 | 6 Review / handover | AI self-reviews the diff | independent review of the uncommitted diff | `change-reviewer`; `codex-reviewer` for a different model family |
-| after any turn that changed root-repo files | `root-git-pusher` in the background (standing permission) | - | `root-git-pusher` |
+| after any turn that changed root-repo files | `ai/tools/Publish-RootRepo.ps1` (script, standing permission; no agent) | - | - |
+
+Briefing and cost rules for any delegated call (`path:line` pointers, short reply format, effort `medium`, `Test-IsolationReady.ps1` before an isolated worktree): `ai/rules/agent-usage.md`, section "Giao việc tiết kiệm token".
 
 At step 6 the AI offers the review in one line only when the change is non-trivial (several files, or logic that tests do not cover); it never starts it without the user's answer.
 

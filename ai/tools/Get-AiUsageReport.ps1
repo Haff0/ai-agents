@@ -7,8 +7,8 @@
 # Read-only. Only calls that really started a process or provider attempt are counted (launched). `failed` counts the others of
 # those calls, `topError` is the most common error code or failure reason (for the gateway, e.g. QuotaExhausted (HTTP 429)),
 # `lastOk` the time of the latest success. Tokens and cost appear only for adapters that report them
-# (claude-json, codex-text); the column `withUsage` says for how many calls. Cost is what the API would charge, a relative
-# measure for a subscription account. A worker writes no token numbers yet, so it shows calls, time and failures only.
+# (ask-ai claude-json, workers of claude and codex since plan 082, gateway adapters); the column `withUsage` says for how many calls.
+# Cost is what the API would charge, a relative measure for a subscription account. A call whose CLI gave no numbers counts in `calls` only.
 [CmdletBinding()]
 param(
     [int]$Days = 7,

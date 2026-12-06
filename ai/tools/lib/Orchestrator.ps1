@@ -1,7 +1,14 @@
 # Pure helpers for ai/tools/Invoke-AiOrchestrator.ps1: profile resolution, compact prompt builders,
 # verdict/handoff parsers, and bounded verification command execution.
 
+. (Join-Path $PSScriptRoot 'QuietOutput.ps1')   # Get-QuietDigest (shared with ai/tools/Invoke-Quiet.ps1)
+
 $script:ValidEfforts = @('low', 'medium', 'high', 'xhigh', 'max')
+$script:ValidAutoModes = @('auto', 'always')
+# Thresholds of "small" work: below them planner helpers and the planner acceptance step are skipped in 'auto' mode.
+$script:SmallTaskMaxChars = 600
+$script:SmallDiffMaxFiles = 3
+$script:SmallDiffMaxLines = 60
 
 function Limit-PromptText {
     param([string]$Text, [int]$MaxChars = 2000)
@@ -51,6 +58,51 @@ function ConvertTo-LimitsSpec {
     return $defaults
 }
 
+# Reasoning effort per planner phase (plan, replan, acceptance). A phase without a value uses the planner effort,
+# so a profile without effortByPhase behaves exactly as before.
+function ConvertTo-EffortByPhase {
+    param($Raw, [string]$PlannerEffort)
+    $res = [ordered]@{ plan = $PlannerEffort; replan = $PlannerEffort; acceptance = $PlannerEffort }
+    if (-not $Raw) { return $res }
+    foreach ($key in @($res.Keys)) {
+        if ($Raw.PSObject.Properties[$key] -and -not [string]::IsNullOrWhiteSpace([string]$Raw.$key)) {
+            $e = [string]$Raw.$key
+            if ($e -notin $script:ValidEfforts) { throw "Invalid effortByPhase.$key '$e'." }
+            $res[$key] = $e
+        }
+    }
+    foreach ($p in $Raw.PSObject.Properties) {
+        if ($p.Name -notin $res.Keys) { throw "Unknown effortByPhase key '$($p.Name)' (allowed: plan, replan, acceptance)." }
+    }
+    return $res
+}
+
+function ConvertTo-AutoMode {
+    param($Raw, [string]$Name)
+    if ($null -eq $Raw -or [string]::IsNullOrWhiteSpace([string]$Raw)) { return 'auto' }
+    $v = ([string]$Raw).ToLowerInvariant()
+    if ($v -notin $script:ValidAutoModes) { throw "Invalid $Name '$Raw' (allowed: auto, always)." }
+    return $v
+}
+
+# True when the task brief is short enough that planner helper reconnaissance would cost more than it saves:
+# a very short brief, or a short one that names exactly one file.
+function Test-SmallTask {
+    param([string]$TaskText)
+    $len = if ($TaskText) { $TaskText.Trim().Length } else { 0 }
+    if ($len -le $script:SmallTaskMaxChars) { return $true }
+    if ($len -gt ($script:SmallTaskMaxChars * 2)) { return $false }
+    $files = @([regex]::Matches($TaskText, '[\w./\\-]+\.[A-Za-z][A-Za-z0-9]{0,5}\b') | ForEach-Object { $_.Value } |
+            Where-Object { $_ -match '[/\\]|\.(cs|ts|tsx|js|jsx|py|ps1|json|md|sql|yml|yaml|xml|csproj|html|css|razor|vue)$' } | Select-Object -Unique)
+    return ($files.Count -eq 1)
+}
+
+# True when a diff is small enough to skip the planner acceptance step (needs at least one changed file).
+function Test-SmallDiff {
+    param([int]$FileCount, [int]$LineCount)
+    return ($FileCount -ge 1 -and $FileCount -le $script:SmallDiffMaxFiles -and $LineCount -le $script:SmallDiffMaxLines)
+}
+
 function Resolve-OrchestratorProfile {
     param(
         [string]$ProfileName,
@@ -86,11 +138,15 @@ function Resolve-OrchestratorProfile {
             $helpers += ConvertTo-RoleSpec -Raw $rawHelpers[$i] -RoleName "plannerHelpers[$i]"
         }
     }
+    $plannerSpec = ConvertTo-RoleSpec -Raw $raw.planner -RoleName 'planner'
     return [ordered]@{
         name           = $chosen
         description    = $(if ($raw.PSObject.Properties['description']) { [string]$raw.description } else { '' })
-        planner        = ConvertTo-RoleSpec -Raw $raw.planner -RoleName 'planner'
+        planner        = $plannerSpec
+        effortByPhase  = ConvertTo-EffortByPhase -Raw $(if ($raw.PSObject.Properties['effortByPhase']) { $raw.effortByPhase } else { $null }) -PlannerEffort $plannerSpec.effort
         plannerHelpers = $helpers
+        helpers        = ConvertTo-AutoMode -Raw $(if ($raw.PSObject.Properties['helpers']) { $raw.helpers } else { $null }) -Name 'helpers'
+        acceptance     = ConvertTo-AutoMode -Raw $(if ($raw.PSObject.Properties['acceptance']) { $raw.acceptance } else { $null }) -Name 'acceptance'
         executor       = ConvertTo-RoleSpec -Raw $raw.executor -RoleName 'executor'
         limits         = ConvertTo-LimitsSpec -Raw $(if ($raw.PSObject.Properties['limits']) { $raw.limits } else { $null })
     }
@@ -317,6 +373,9 @@ function Invoke-VerifyCommand {
         return [ordered]@{ ok = $false; exitCode = $null; timedOut = $true; durationMs = [int]$sw.ElapsedMilliseconds; output = "Verification timed out after ${TimeoutSec}s." }
     }
     $res = Receive-Job $job; Remove-Job $job -Force
-    $text = Limit-PromptText -Text ([string]$res.out).Trim() -MaxChars 3000
+    # Digest (errors, failed tests, totals, tail), not the head of the log: it feeds executor feedback, re-plan and
+    # acceptance prompts, whose caps are 700 to 2000 chars. The full output is in the live log file.
+    $digestLines = @(([string]$res.out).Trim() -split "\r?\n")
+    $text = Limit-PromptText -Text (Get-QuietDigest -Lines $digestLines -MaxChars 1200 -TailLines 12) -MaxChars 1200
     return [ordered]@{ ok = ($res.exit -eq 0); exitCode = $res.exit; timedOut = $false; durationMs = [int]$sw.ElapsedMilliseconds; output = $text }
 }

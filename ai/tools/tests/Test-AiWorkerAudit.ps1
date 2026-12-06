@@ -66,6 +66,40 @@ try {
     $failureRecord = if ($failureRecords.Count -eq 1) { $failureRecords[0] } else { $null }
     Check 'exit 3 reports failure and records the CLI exit' ($failure.Json.ok -eq $false -and $failureRecords.Count -eq 1 -and $failureRecord.ok -eq $false -and $failureRecord.error -eq 'cli-exit-nonzero' -and $failureRecord.exitCode -eq 3) $failure.Output
 
+    # Plan 082: lean flags and the default effort by tier come from the registry; claude streams JSON events for the live log.
+    $codexDry = (Invoke-Worker $worktree (Join-Path $auditRoot 'dry-codex') '0' -DryRun).Json
+    Check 'dry run codex: default effort by tier, no read-only lean flags' ($codexDry.effort -eq 'medium' -and ($codexDry.args -join ' ') -notmatch 'ephemeral|project_doc_max_bytes' -and $codexDry.args -contains '--json') ($codexDry | ConvertTo-Json -Compress)
+    $claudeDry = (& pwsh -NoProfile -File $worker -Target claude -Worktree $worktree -PromptFile $promptFile -Tier T2 -DryRun | Out-String) | ConvertFrom-Json
+    $ca = $claudeDry.args -join ' '
+    Check 'dry run claude: stream-json, lean flags (no --no-session-persistence), effort by tier' ($ca -match '-p --output-format stream-json --verbose' -and $ca -match '--strict-mcp-config' -and $ca -match '--disable-slash-commands' -and $ca -match '--exclude-dynamic-system-prompt-sections' -and $ca -match '--append-system-prompt' -and $ca -notmatch 'no-session-persistence' -and $claudeDry.effort -eq 'medium') $ca
+
+    # Plan 082 phase 10: vibe worker. Fake vibe.cmd -> fake-vibe.ps1 writes export.json into --output-dir and prints a JSON answer.
+    $vibeDry = (& pwsh -NoProfile -File $worker -Target vibe -Worktree $worktree -PromptFile $promptFile -DryRun | Out-String) | ConvertFrom-Json
+    $va = $vibeDry.args -join ' '
+    Check 'dry run vibe: accept-edits, free-only, token cap by tier, no auto-approve' ($va -match '--approval-policy accept-edits' -and $va -match '--max-price 0' -and $va -match '--max-tokens 300000' -and $va -match '--output json' -and $va -match '--prompt-file' -and $va -match '--output-dir' -and $va -notmatch 'auto-approve|yolo') $va
+    $vibeT3 = (& pwsh -NoProfile -File $worker -Target vibe -Worktree $worktree -PromptFile $promptFile -Tier T3 -DryRun | Out-String) | ConvertFrom-Json
+    Check 'dry run vibe: tier T3 raises the token cap' (($vibeT3.args -join ' ') -match '--max-tokens 500000')
+    Set-Content -LiteralPath (Join-Path $fakeDir 'vibe.cmd') -Value ('@pwsh -NoProfile -File "' + (Join-Path $testRoot 'fake-vibe.ps1') + '" %*') -Encoding ASCII
+    Set-Content -LiteralPath (Join-Path $testRoot 'fake-vibe.ps1') -Encoding UTF8 -Value @'
+$i = [Array]::IndexOf($args, '--output-dir')
+$dir = $args[$i + 1]
+$p = $args[[Array]::IndexOf($args, '--prompt-file') + 1]
+$seen = Test-Path -LiteralPath $p
+'{"outcome":"success","stop_reason":"end_turn","usage":{"prompt_tokens":1200,"completion_tokens":80},"cost_usd":0,"exit_code":0}' | Set-Content -LiteralPath (Join-Path $dir 'export.json')
+[Console]::Out.Write((@{ response = "vibe says hi (prompt file seen: $seen)" } | ConvertTo-Json -Compress))
+exit ([int]$env:FAKE_VIBE_EXIT)
+'@
+    $env:PATH = "$fakeDir;$oldPath"; $env:AI_SHELL_AUDIT_DIR = (Join-Path $auditRoot 'vibe'); $env:AI_CALLER = 'test-ai'; $env:FAKE_VIBE_EXIT = '0'
+    Remove-Item Env:AI_CALL_DEPTH -ErrorAction SilentlyContinue
+    $vibeRun = (& pwsh -NoProfile -File $worker -Target vibe -Worktree $worktree -PromptFile $promptFile -TimeoutSec 120 | Out-String) | ConvertFrom-Json
+    $vibeRecs = @(Get-AuditRecords (Join-Path $auditRoot 'vibe'))
+    Check 'vibe worker: audit record has usage and cost from export.json, answer from the JSON' ($vibeRun.ok -eq $true -and $vibeRecs.Count -eq 1 -and $vibeRecs[0].target -eq 'vibe' -and $vibeRecs[0].via -eq 'worker' -and $vibeRecs[0].usage.inputTokens -eq 1200 -and $vibeRecs[0].usage.outputTokens -eq 80 -and $vibeRecs[0].usage.totalTokens -eq 1280 -and $vibeRecs[0].usage.costUsd -eq 0 -and (Get-Content -Raw -LiteralPath $vibeRun.lastMessageFile) -match 'prompt file seen: True') ($vibeRun | ConvertTo-Json -Compress)
+    $env:FAKE_VIBE_EXIT = '3'
+    $vibeFail = (& pwsh -NoProfile -File $worker -Target vibe -Worktree $worktree -PromptFile $promptFile -TimeoutSec 120 | Out-String) | ConvertFrom-Json
+    Check 'vibe worker: exit 3 (time limit) is reported as failure' ($vibeFail.ok -eq $false -and $vibeFail.exitCode -eq 3)
+    Remove-Item Env:FAKE_VIBE_EXIT -ErrorAction SilentlyContinue
+    Remove-Item -LiteralPath (Join-Path $worktree '.ai-worker-vibe-last.md') -ErrorAction SilentlyContinue   # the worker's reply file would block the worktree cleanup
+
     $dryDir = Join-Path $auditRoot 'dry-run'
     $dry = Invoke-Worker $worktree $dryDir '0' -DryRun
     Check 'dry run writes no audit record' ($dry.Json.dryRun -eq $true -and @(Get-AuditRecords $dryDir).Count -eq 0) $dry.Output

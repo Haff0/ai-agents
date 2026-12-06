@@ -89,6 +89,13 @@ Assert 'success: read-only flag reached the CLI' ($r.Env.summary -match 'ARGS=.*
 Assert 'success: prompt arrived on stdin' ($r.Env.summary -match 'STDIN=Review this diff') $r.Env.summary
 Assert 'success: verified=false is reported' ($r.Env.verified -eq $false)
 
+# 1b. Plan 082: leanFlags.readOnly of the registry entry reach the CLI after the read-only flags; without them the call is unchanged.
+$leanReg = New-Registry @{ leanFlags = [ordered]@{ readOnly = @('--lean-a', '--lean-b', 'two words') } }
+$env:STUB_MODE = 'ok'
+$r = Invoke-Ask $leanReg $prompt
+Assert 'lean: registry leanFlags.readOnly reach the CLI' ($r.Env.ok -and $r.Env.summary -match 'ARGS=.*--read-only --lean-a --lean-b two words') $r.Raw
+Assert 'lean: no leanFlags means no extra flags' ($r.Env.ok -and (Invoke-Ask $reg $prompt).Env.summary -notmatch 'lean') $r.Raw
+
 # 2. Child process receives AI_CALL_DEPTH + 1.
 $env:STUB_MODE = 'depth'
 $r = Invoke-Ask $reg $prompt

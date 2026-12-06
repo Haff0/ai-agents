@@ -47,6 +47,14 @@
 - Khi được phép chạy, thực hiện trong worktree của task (`ai/rules/worktree.md`), không chạy ở checkout chính, và ghi lệnh cùng kết quả thật vào log task. Nếu dự án có skill `fast-build` (`ai-project/skills/fast-build/SKILL.md`) thì build/test chạy trong worktree `fast-build-<task>` mà skill đó mô tả, không chạy trong worktree của task. Nếu task cần EF migration và dự án có skill `add-migration` (`ai-project/skills/add-migration/SKILL.md`) thì tạo migration theo skill đó rồi cherry-pick về worktree của task. Nếu mới tạo test project thì đặt theo vị trí test mà `ai-project/workspace.md` hoặc `LESSONS.md` quy định cho repo đó, nhưng việc tạo không đồng nghĩa với việc được chạy.
 - Phần trên đây không đổi nội dung quy tắc; chỉ làm rõ cách ba tài liệu cùng áp dụng.
 
+## Output gọn: không đưa log vào ngữ cảnh
+
+- Không đưa log build/test đầy đủ, diff đầy đủ hay ảnh chụp màn hình vào ngữ cảnh; mỗi thứ nằm lại ngữ cảnh sẽ được tính lại ở mọi lượt sau.
+- Khi được phép chạy lệnh dài (build, test, script nhiều output), chạy qua `pwsh -NoProfile -File ai/tools/Invoke-Quiet.ps1 -Command "<lệnh>" [-WorkDir <thư mục>] [-Tail 20]`. Script ghi toàn bộ log ra file, in một dòng JSON gồm `exitCode`, `log` (đường dẫn), `summary` (dòng lỗi, test lỗi kèm thông báo, dòng tổng kết) và `tail`; exit code của lệnh được giữ nguyên. Nó chỉ đổi cách in kết quả, không thay quy tắc ở trên, skill `fast-build` hay hook build-guard.
+- Chỉ đọc `summary`. Cần xem một dòng cụ thể thì mở file `log` bằng `Grep` hoặc `Read` có `offset`/`limit`, không đọc cả file.
+- Diff: dùng `diff --stat` hoặc diff giới hạn theo file/hunk, không in toàn bộ diff.
+- Ảnh chụp màn hình: khi chỉ cần chữ trên trang, dùng `get_page_text` hoặc `read_page` thay cho ảnh.
+
 ## Báo cáo kết quả
 
 - Khi không chạy build/test, ghi: **"Đã kiểm tra bằng đọc mã nguồn; chưa chạy build/test."**

@@ -34,7 +34,7 @@
 
 These are project-neutral and should be upstreamed to `ai-kit` (needs the user's permission to touch that repo); until then `Install-AiKit.ps1 -Check` will report them as drift:
 
-- Neutral agent sources (`tier`, `access`, `tools`) in `ai/agents/*.md`, `ai/agents/README.md`, `root-git-pusher`, and `tiers` plus the copilot, cursor and opencode entries in `ai/agents/registry.json` and its schema.
+- Neutral agent sources (`tier`, `access`, `tools`) in `ai/agents/*.md`, `ai/agents/README.md`, and `tiers` plus the copilot, cursor and opencode entries in `ai/agents/registry.json` and its schema.
 - `ai/tools/Sync-Agents.ps1` (replaces `Sync-ClaudeAgents.ps1`), `ai/tools/Test-AiSetup.ps1`, the updated `ai/hooks/sync-agents-hook.ps1`.
 - `ai/rules/workspace-conventions.md` and the shortened entry files.
 - `AITool` renamed to `AiKit` in the shell audit hook and wezterm scripts (run `ai/tools/Migrate-AiKitState.ps1` once per machine).

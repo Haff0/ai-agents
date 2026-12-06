@@ -8,6 +8,11 @@
 # Reasoning effort is locked automatically by the selected profile (ai/agents/orchestrator-profiles.json plus
 # optional orchestratorProfiles in registry.local.json) and cannot be overridden via a command-line flag.
 #
+# Token diet (plan 082): planner effort can differ per phase (profile effortByPhase: plan, replan, acceptance);
+# in 'auto' mode (default; -Helpers / -Acceptance or the profile fields helpers / acceptance, 'always' keeps the old
+# behaviour) planner helpers are skipped for a small task brief and the planner acceptance step is skipped when
+# verification passed and the diff is small (at most 3 files and 60 changed lines).
+#
 #   pwsh -NoProfile -File ai/tools/Invoke-AiOrchestrator.ps1 -Profile claude-codex -Worktree worktree\wt-Repo\slug -TaskFile task.md [-VerifyCommand "..."] [-StopAfterPlan | -PlanFile plan.md] [-Commit -CommitMessage "..."] [-DryRun]
 [CmdletBinding()]
 param(
@@ -17,6 +22,8 @@ param(
     [string]$VerifyCommand,
     [switch]$StopAfterPlan,
     [string]$PlanFile,
+    [ValidateSet('auto', 'always')][string]$Acceptance,
+    [ValidateSet('auto', 'always')][string]$Helpers,
     [switch]$Commit,
     [string]$CommitMessage,
     [string]$ProfilesPath,
@@ -41,6 +48,7 @@ $script:Utf8 = [Text.UTF8Encoding]::new($false)
 
 $script:Watch = [Diagnostics.Stopwatch]::StartNew()
 $script:Steps = [System.Collections.Generic.List[object]]::new()
+$script:SkippedSteps = [System.Collections.Generic.List[string]]::new()
 $script:ArtifactsDir = $null
 $script:CurrentPlanFile = $null
 $script:EffectiveRunId = $null
@@ -145,7 +153,8 @@ function Complete-Orchestrator {
         replanCycles     = $script:ReplanCycles
         acceptanceCycles = $script:AcceptanceCycles
         steps            = @($script:Steps)
-        diffStat         = $DiffStat
+        skipped          = @($script:SkippedSteps)
+        diffStat        = $DiffStat
         changed          = $Changed
         commit           = $CommitSha
         planFile         = $script:CurrentPlanFile
@@ -197,11 +206,34 @@ function Get-WorktreeSnapshot {
     param([string]$WorktreePath)
     $changed = @(Invoke-GatedGit -Root $WorktreePath -GitArgs 'status', '--short' 2>$null | Where-Object { $_ -notmatch ' \.ai-worker-.*-last\.md$' })
     $diffStat = ((Invoke-GatedGit -Root $WorktreePath -GitArgs 'diff', '--stat', 'HEAD' 2>$null) -join "`n").Trim()
-    $diffRaw = ((Invoke-GatedGit -Root $WorktreePath -GitArgs 'diff', 'HEAD' 2>$null) -join "`n").Trim()
+    # Zero-context diff: only the changed lines, and it is cut to a small excerpt anyway.
+    $diffRaw = ((Invoke-GatedGit -Root $WorktreePath -GitArgs 'diff', '-U0', 'HEAD' 2>$null) -join "`n").Trim()
     $summary = "Changed files:`n" + ($(if ($changed.Count -gt 0) { $changed -join "`n" } else { '(none)' })) +
                "`n`nDiff stat:`n" + ($(if ($diffStat) { $diffStat } else { '(none)' })) +
                "`n`nDiff excerpt:`n" + (Limit-PromptText -Text $diffRaw -MaxChars 1200)
-    return [ordered]@{ changed = $changed; diffStat = $diffStat; summary = $summary }
+
+    # Size of the change: files from `status --short` (includes untracked), changed lines from `diff --numstat`
+    # plus the line count of untracked files (a new directory counts as large).
+    $lineCount = 0
+    foreach ($ns in @(Invoke-GatedGit -Root $WorktreePath -GitArgs 'diff', '--numstat', 'HEAD' 2>$null)) {
+        $cols = "$ns" -split "`t"
+        if ($cols.Count -lt 3) { continue }
+        if ($cols[0] -match '^\d+$' -and $cols[1] -match '^\d+$') { $lineCount += [int]$cols[0] + [int]$cols[1] } else { $lineCount += 1000 }
+    }
+    foreach ($c in $changed) {
+        if ("$c" -notmatch '^\?\? (.+)$') { continue }
+        $raw = $Matches[1].Trim()
+        # Git quotes and escapes unusual names; such a path cannot be read back here, so count it as large (fail safe:
+        # acceptance is then not skipped).
+        if ($raw.StartsWith('"')) { $lineCount += 1000; continue }
+        $full = Join-Path $WorktreePath $raw
+        if ($raw.EndsWith('/') -or (Test-Path -LiteralPath $full -PathType Container)) { $lineCount += 1000 }
+        elseif (Test-Path -LiteralPath $full -PathType Leaf) {
+            try { $lineCount += @([IO.File]::ReadLines($full) | Select-Object -First 500).Count } catch { $lineCount += 1000 }
+        }
+        else { $lineCount += 1000 }
+    }
+    return [ordered]@{ changed = $changed; diffStat = $diffStat; summary = $summary; fileCount = $changed.Count; lineCount = $lineCount }
 }
 
 function Invoke-CommitChanges {
@@ -309,9 +341,10 @@ function Invoke-PlannerPhase {
     [IO.File]::WriteAllText($promptPath, $PromptText, $script:Utf8)
     $liveName = "$ArtifactName-$($Prof.planner.target).log"
     $livePath = if ($script:LiveDir) { Join-Path $script:LiveDir $liveName } else { '' }
+    $phaseEffort = if ($Prof.effortByPhase -and $Prof.effortByPhase.Contains($PhaseName)) { $Prof.effortByPhase[$PhaseName] } else { $Prof.planner.effort }
     $argsList = @('-Target', $Prof.planner.target, '-PromptFile', $promptPath, '-WorkDir', $script:ResolvedWorktree, '-TimeoutSec', [string]$Prof.limits.plannerTimeoutSec)
     if ($Prof.planner.model) { $argsList += @('-Model', $Prof.planner.model) }
-    if ($Prof.planner.effort) { $argsList += @('-Effort', $Prof.planner.effort) }
+    if ($phaseEffort) { $argsList += @('-Effort', $phaseEffort) }
     if ($livePath) { $argsList += @('-LiveLogFile', $livePath) }
     if ($RegistryPath) { $argsList += @('-RegistryPath', $RegistryPath) }
     if ($LocalRegistryPath) { $argsList += @('-LocalRegistryPath', $LocalRegistryPath) }
@@ -321,7 +354,7 @@ function Invoke-PlannerPhase {
         workflowStep = $wfStep
         step         = $PhaseName
         status       = 'running'
-        activeAgents = @([ordered]@{ role = "planner-$PhaseName"; target = $Prof.planner.target; model = $Prof.planner.model; effort = $Prof.planner.effort; status = 'running'; startedAt = (Get-Date).ToUniversalTime().ToString('o'); liveLog = $liveName })
+        activeAgents = @([ordered]@{ role = "planner-$PhaseName"; target = $Prof.planner.target; model = $Prof.planner.model; effort = $phaseEffort; status = 'running'; startedAt = (Get-Date).ToUniversalTime().ToString('o'); liveLog = $liveName })
     }
     Log-RunEvent -Phase $PhaseName -Status 'started' -Message "Planner ($($Prof.planner.target)) started $PhaseName." -Agent $Prof.planner.target -Model $Prof.planner.model -LiveLog $liveName
 
@@ -337,7 +370,7 @@ function Invoke-PlannerPhase {
             role       = 'planner'
             target     = $Prof.planner.target
             model      = $Prof.planner.model
-            effort     = $Prof.planner.effort
+            effort     = $phaseEffort
             ok         = $ok
             durationMs = $dur
             error      = $err
@@ -517,6 +550,8 @@ catch {
     Complete-Orchestrator $false 'invalid-profile' $_.Exception.Message $_.Exception.Message
 }
 $prof = $script:ResolvedProfile
+$helpersMode = if ($Helpers) { $Helpers } else { $prof.helpers }
+$acceptanceMode = if ($Acceptance) { $Acceptance } else { $prof.acceptance }
 
 if ($DryRun) {
     $dryPayload = [ordered]@{
@@ -526,7 +561,10 @@ if ($DryRun) {
         description   = $prof.description
         effortLocked   = $true
         planner        = $prof.planner
+        effortByPhase  = $prof.effortByPhase
         plannerHelpers = @($prof.plannerHelpers)
+        helpers        = $helpersMode
+        acceptance     = $acceptanceMode
         executor       = $prof.executor
         limits        = $prof.limits
         worktree      = $wt
@@ -584,7 +622,14 @@ if ($fullPlan) {
     Log-RunEvent -Phase 'plan' -Status 'ok' -Message "Loaded approved plan from $fullPlan."
 }
 else {
-    $helperNotes = Invoke-PlannerHelpersPhase -TaskText $taskText -AskPath $askPath -Prof $prof
+    $helperNotes = ''
+    if (@($prof.plannerHelpers).Count -gt 0 -and $helpersMode -eq 'auto' -and (Test-SmallTask -TaskText $taskText)) {
+        $script:SkippedSteps.Add('helpers')
+        Log-RunEvent -Phase 'helper-read' -Status 'skipped' -Message 'Small task brief: planner helpers skipped (helpers=auto).'
+    }
+    else {
+        $helperNotes = Invoke-PlannerHelpersPhase -TaskText $taskText -AskPath $askPath -Prof $prof
+    }
     $planPrompt = New-PlanPrompt -TaskText $taskText -PlannerTarget $prof.planner.target -VerifyCommand $VerifyCommand -HelperNotes $helperNotes
     $planStep = Invoke-PlannerPhase -PhaseName 'plan' -PromptText $planPrompt -ArtifactName 'plan-v1' -AskPath $askPath -Prof $prof
     if (-not $planStep.ok) {
@@ -608,6 +653,21 @@ while ($true) {
 
     if ($execOutcome.status -ne 'ready') {
         Complete-Orchestrator $false $execOutcome.status $execOutcome.reason $execOutcome.reason $snap.diffStat $snap.changed
+    }
+
+    # Acceptance is skipped in 'auto' mode when verification passed (a command was configured and the loop above
+    # returned ready) and the diff is small. Never after a REVISE round: the planner asked for that re-check.
+    if ($acceptanceMode -eq 'auto' -and $VerifyCommand -and $script:AcceptanceCycles -eq 0 -and (Test-SmallDiff -FileCount $snap.fileCount -LineCount $snap.lineCount)) {
+        $script:SkippedSteps.Add('acceptance')
+        $skipNote = "Planner acceptance skipped (acceptance=auto): verification passed, $($snap.fileCount) file(s), $($snap.lineCount) changed line(s)."
+        $script:Steps.Add([ordered]@{ phase = 'acceptance'; role = 'planner'; target = $prof.planner.target; model = $prof.planner.model; effort = $null; ok = $true; skipped = $true; durationMs = 0; error = $null })
+        Log-RunEvent -Phase 'acceptance' -Status 'skipped' -Message $skipNote
+        $commitSha = $null
+        if ($Commit) {
+            try { $commitSha = Invoke-CommitChanges -WorktreePath $wt -Message $CommitMessage }
+            catch { Complete-Orchestrator $false 'commit-failed' $_.Exception.Message 'commit step failed' $snap.diffStat $snap.changed }
+        }
+        Complete-Orchestrator $true 'accepted' $skipNote $null $snap.diffStat $snap.changed $commitSha
     }
 
     # Step 4: Acceptance (Read-only Planner)

@@ -63,6 +63,9 @@ if ($prompt -match 'Step 1 of 4') {
     $reply = "1. Files to modify: demo.txt`n2. Step-by-step plan: write v1`n3. Done criteria: verify passes"
 }
 elseif ($prompt -match 'Step 3 of 4') {
+    $state.replanPromptLen = [Math]::Max([int]$state.replanPromptLen, $prompt.Length)
+    if ($prompt -match 'AlphaTest') { $state.replanSawFailName = $true }
+    if ($prompt -match 'noise line 100 ') { $state.replanSawNoise = $true }
     if ($mode -eq 'handoff-blocked') { $reply = "VERDICT: BLOCKED`nNeed user decision on missing endpoint." }
     else { $reply = "VERDICT: REPLAN`nRoot cause: marker missing.`nRevised plan: set marker to pass." }
 }
@@ -93,6 +96,9 @@ $call = [int]$state.executorCalls + 1
 $state.executorCalls = $call
 $state.executorArgs += "$Target|$Model|$Effort"
 $prompt = Get-Content -Raw -Encoding UTF8 -LiteralPath $PromptFile
+$state.execPromptMax = [Math]::Max([int]$state.execPromptMax, $prompt.Length)
+if ($call -ge 2 -and $prompt -match 'AlphaTest') { $state.execSawFailName = $true }
+if ($prompt -match 'noise line 100 ') { $state.execSawNoise = $true }
 $mode = [string]$state.scenario
 $lastFile = Join-Path $Worktree ".ai-worker-$Target-last.md"
 $markerFile = Join-Path $Worktree '.orch-verify-state'
@@ -129,7 +135,8 @@ function New-ScenarioState([string]$Scenario) {
     $dir = Join-Path $tempRoot ("run-$Scenario-" + [guid]::NewGuid().ToString('N').Substring(0,6))
     New-Item -ItemType Directory -Force -Path $dir | Out-Null
     $path = Join-Path $dir 'state.json'
-    [ordered]@{ scenario = $Scenario; plannerCalls = 0; executorCalls = 0; acceptCalls = 0; sawHelpers = $false; plannerArgs = @(); executorArgs = @() } |
+    [ordered]@{ scenario = $Scenario; plannerCalls = 0; executorCalls = 0; acceptCalls = 0; sawHelpers = $false; plannerArgs = @(); executorArgs = @()
+        execPromptMax = 0; execSawFailName = $false; execSawNoise = $false; replanPromptLen = 0; replanSawFailName = $false; replanSawNoise = $false } |
         ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $path -Encoding UTF8
     return $path
 }
@@ -215,7 +222,7 @@ try {
 
     # 7. Happy path: Plan -> Execute -> Verify -> Accept.
     $st = New-ScenarioState 'happy'
-    $r = Invoke-Orch @('-Worktree', $wtPath, '-TaskFile', $taskFile, '-Profile', 'claude-codex', '-VerifyCommand', $verifyCmd, '-AskScript', $stubAsk, '-WorkerScript', $stubWorker) $st
+    $r = Invoke-Orch @('-Worktree', $wtPath, '-TaskFile', $taskFile, '-Profile', 'claude-codex', '-VerifyCommand', $verifyCmd, '-AskScript', $stubAsk, '-WorkerScript', $stubWorker, '-Acceptance', 'always', '-Helpers', 'always') $st
     $stData = Get-Content -Raw -LiteralPath $st | ConvertFrom-Json
     Check 'happy path completes all 4 steps and passes locked model/effort' (
         $r.Exit -eq 0 -and $r.Json.ok -eq $true -and $r.Json.status -eq 'accepted' -and
@@ -226,7 +233,7 @@ try {
 
     # 8. 2 consecutive verify failures -> Re-plan -> Recover -> Accept.
     $st = New-ScenarioState 'replan-recover'
-    $r = Invoke-Orch @('-Worktree', $wtPath, '-TaskFile', $taskFile, '-Profile', 'claude-codex', '-VerifyCommand', $verifyCmd, '-AskScript', $stubAsk, '-WorkerScript', $stubWorker) $st
+    $r = Invoke-Orch @('-Worktree', $wtPath, '-TaskFile', $taskFile, '-Profile', 'claude-codex', '-VerifyCommand', $verifyCmd, '-AskScript', $stubAsk, '-WorkerScript', $stubWorker, '-Acceptance', 'always', '-Helpers', 'always') $st
     $stData = Get-Content -Raw -LiteralPath $st | ConvertFrom-Json
     Check 'two consecutive verify failures trigger Planner re-plan then recover' (
         $r.Exit -eq 0 -and $r.Json.ok -eq $true -and $r.Json.status -eq 'accepted' -and
@@ -235,7 +242,7 @@ try {
 
     # 9. Immediate ORCHESTRATOR_HANDOFF -> Planner BLOCKED.
     $st = New-ScenarioState 'handoff-blocked'
-    $r = Invoke-Orch @('-Worktree', $wtPath, '-TaskFile', $taskFile, '-Profile', 'claude-codex', '-VerifyCommand', $verifyCmd, '-AskScript', $stubAsk, '-WorkerScript', $stubWorker) $st
+    $r = Invoke-Orch @('-Worktree', $wtPath, '-TaskFile', $taskFile, '-Profile', 'claude-codex', '-VerifyCommand', $verifyCmd, '-AskScript', $stubAsk, '-WorkerScript', $stubWorker, '-Acceptance', 'always', '-Helpers', 'always') $st
     $stData = Get-Content -Raw -LiteralPath $st | ConvertFrom-Json
     Check 'ORCHESTRATOR_HANDOFF escalates immediately to Planner and stops on BLOCKED' (
         $r.Exit -eq 1 -and $r.Json.ok -eq $false -and $r.Json.status -eq 'blocked' -and
@@ -244,7 +251,7 @@ try {
 
     # 10. Acceptance REVISE -> Executor fix -> Acceptance ACCEPT.
     $st = New-ScenarioState 'revise-then-accept'
-    $r = Invoke-Orch @('-Worktree', $wtPath, '-TaskFile', $taskFile, '-Profile', 'claude-codex', '-VerifyCommand', $verifyCmd, '-AskScript', $stubAsk, '-WorkerScript', $stubWorker) $st
+    $r = Invoke-Orch @('-Worktree', $wtPath, '-TaskFile', $taskFile, '-Profile', 'claude-codex', '-VerifyCommand', $verifyCmd, '-AskScript', $stubAsk, '-WorkerScript', $stubWorker, '-Acceptance', 'always', '-Helpers', 'always') $st
     $stData = Get-Content -Raw -LiteralPath $st | ConvertFrom-Json
     Check 'acceptance REVISE runs one targeted revision loop then accepts' (
         $r.Exit -eq 0 -and $r.Json.ok -eq $true -and $r.Json.status -eq 'accepted' -and
@@ -253,7 +260,7 @@ try {
 
     # 11. Re-plan cap reached -> escalated.
     $st = New-ScenarioState 'replan-exhausted'
-    $r = Invoke-Orch @('-Worktree', $wtPath, '-TaskFile', $taskFile, '-Profile', 'custom-neon', '-LocalRegistryPath', $localOverlay, '-VerifyCommand', $verifyCmd, '-AskScript', $stubAsk, '-WorkerScript', $stubWorker) $st
+    $r = Invoke-Orch @('-Worktree', $wtPath, '-TaskFile', $taskFile, '-Profile', 'custom-neon', '-LocalRegistryPath', $localOverlay, '-VerifyCommand', $verifyCmd, '-AskScript', $stubAsk, '-WorkerScript', $stubWorker, '-Acceptance', 'always', '-Helpers', 'always') $st
     Check 'exceeding maxReplanCycles stops cleanly with status=escalated' (
         $r.Exit -eq 1 -and $r.Json.ok -eq $false -and $r.Json.status -eq 'escalated' -and $r.Json.replanCycles -eq 1
     ) $r.Raw
@@ -267,7 +274,7 @@ try {
 
     # 13. -StopAfterPlan stops after Step 1 with plan-ready and zero executor calls.
     $st = New-ScenarioState 'happy'
-    $planOnly = Invoke-Orch @('-Worktree', $wtPath, '-TaskFile', $taskFile, '-Profile', 'claude-codex', '-StopAfterPlan', '-AskScript', $stubAsk, '-WorkerScript', $stubWorker) $st
+    $planOnly = Invoke-Orch @('-Worktree', $wtPath, '-TaskFile', $taskFile, '-Profile', 'claude-codex', '-StopAfterPlan', '-AskScript', $stubAsk, '-WorkerScript', $stubWorker, '-Acceptance', 'always', '-Helpers', 'always') $st
     $stData = Get-Content -Raw -LiteralPath $st | ConvertFrom-Json
     Check '-StopAfterPlan runs only Step 1 and returns planFile' (
         $planOnly.Exit -eq 0 -and $planOnly.Json.ok -eq $true -and $planOnly.Json.status -eq 'plan-ready' -and
@@ -277,7 +284,7 @@ try {
 
     # 14. -PlanFile skips Step 1 and runs Steps 2-4 from the approved plan.
     $st = New-ScenarioState 'happy'
-    $resumed = Invoke-Orch @('-Worktree', $wtPath, '-TaskFile', $taskFile, '-Profile', 'claude-codex', '-PlanFile', $planOnly.Json.planFile, '-VerifyCommand', $verifyCmd, '-AskScript', $stubAsk, '-WorkerScript', $stubWorker) $st
+    $resumed = Invoke-Orch @('-Worktree', $wtPath, '-TaskFile', $taskFile, '-Profile', 'claude-codex', '-PlanFile', $planOnly.Json.planFile, '-VerifyCommand', $verifyCmd, '-AskScript', $stubAsk, '-WorkerScript', $stubWorker, '-Acceptance', 'always', '-Helpers', 'always') $st
     $stData = Get-Content -Raw -LiteralPath $st | ConvertFrom-Json
     Check '-PlanFile skips Step 1 and completes Steps 2-4 with acceptance' (
         $resumed.Exit -eq 0 -and $resumed.Json.ok -eq $true -and $resumed.Json.status -eq 'accepted' -and
@@ -308,7 +315,7 @@ try {
     } | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $helperOverlay -Encoding UTF8
 
     $st = New-ScenarioState 'happy'
-    $hr = Invoke-Orch @('-Worktree', $wtPath, '-TaskFile', $taskFile, '-Profile', 'carbon-with-helpers', '-LocalRegistryPath', $helperOverlay, '-VerifyCommand', $verifyCmd, '-AskScript', $stubAsk, '-WorkerScript', $stubWorker) $st
+    $hr = Invoke-Orch @('-Worktree', $wtPath, '-TaskFile', $taskFile, '-Profile', 'carbon-with-helpers', '-LocalRegistryPath', $helperOverlay, '-VerifyCommand', $verifyCmd, '-AskScript', $stubAsk, '-WorkerScript', $stubWorker, '-Acceptance', 'always', '-Helpers', 'always') $st
     $stData = Get-Content -Raw -LiteralPath $st | ConvertFrom-Json
     $helperSteps = @($hr.Json.steps | Where-Object { $_.phase -eq 'helper-read' })
     Check 'plannerHelpers run in parallel before Step 1 and feed findings into Planner prompt' (
@@ -322,7 +329,7 @@ try {
     $env:ORCH_HELPER_FAIL_TARGET = 'codex-work'
     try {
         $st = New-ScenarioState 'happy'
-        $hf = Invoke-Orch @('-Worktree', $wtPath, '-TaskFile', $taskFile, '-Profile', 'carbon-with-helpers', '-LocalRegistryPath', $helperOverlay, '-VerifyCommand', $verifyCmd, '-AskScript', $stubAsk, '-WorkerScript', $stubWorker) $st
+        $hf = Invoke-Orch @('-Worktree', $wtPath, '-TaskFile', $taskFile, '-Profile', 'carbon-with-helpers', '-LocalRegistryPath', $helperOverlay, '-VerifyCommand', $verifyCmd, '-AskScript', $stubAsk, '-WorkerScript', $stubWorker, '-Acceptance', 'always', '-Helpers', 'always') $st
         $stData = Get-Content -Raw -LiteralPath $st | ConvertFrom-Json
         $hSteps = @($hf.Json.steps | Where-Object { $_.phase -eq 'helper-read' })
         Check 'single helper failure is non-fatal and Planner still receives surviving helper findings' (
@@ -331,6 +338,84 @@ try {
         ) $hf.Raw
     }
     finally { Remove-Item Env:\ORCH_HELPER_FAIL_TARGET -ErrorAction SilentlyContinue }
+
+    # 18. Token diet defaults: small task + passing verify + tiny diff -> 2 CLI launches (plan, executor), helpers and acceptance skipped.
+    $st = New-ScenarioState 'happy'
+    $sm = Invoke-Orch @('-Worktree', $wtPath, '-TaskFile', $taskFile, '-Profile', 'carbon-with-helpers', '-LocalRegistryPath', $helperOverlay, '-VerifyCommand', $verifyCmd, '-AskScript', $stubAsk, '-WorkerScript', $stubWorker) $st
+    $stData = Get-Content -Raw -LiteralPath $st | ConvertFrom-Json
+    $markers = @(Get-ChildItem -LiteralPath (Split-Path -Parent $st) -Filter 'helper-call-*.txt' -ErrorAction SilentlyContinue)
+    Check 'small task with passing verify and tiny diff runs only plan and executor (helpers and acceptance skipped)' (
+        $sm.Exit -eq 0 -and $sm.Json.status -eq 'accepted' -and $sm.Json.acceptanceCycles -eq 0 -and
+        $stData.plannerCalls -eq 1 -and $stData.executorCalls -eq 1 -and $markers.Count -eq 0 -and
+        (@($sm.Json.skipped) -contains 'helpers') -and (@($sm.Json.skipped) -contains 'acceptance') -and
+        @($sm.Json.steps | Where-Object { $_.phase -eq 'helper-read' }).Count -eq 0
+    ) $sm.Raw
+
+    # 19. Without a verify command acceptance is never skipped (nothing proved the change works).
+    $st = New-ScenarioState 'happy'
+    $nv = Invoke-Orch @('-Worktree', $wtPath, '-TaskFile', $taskFile, '-Profile', 'claude-codex', '-AskScript', $stubAsk, '-WorkerScript', $stubWorker) $st
+    $stData = Get-Content -Raw -LiteralPath $st | ConvertFrom-Json
+    Check 'acceptance=auto still runs when no verify command is configured' ($nv.Exit -eq 0 -and $nv.Json.acceptanceCycles -eq 1 -and $stData.plannerCalls -eq 2) $nv.Raw
+
+    # 20. Large diff (more than 3 files) keeps acceptance in auto mode.
+    $bigFiles = 1..4 | ForEach-Object { $f = Join-Path $wtPath "orch-extra-$_.txt"; Set-Content -LiteralPath $f -Value 'x' -Encoding UTF8; $f }
+    try {
+        $st = New-ScenarioState 'happy'
+        $bd = Invoke-Orch @('-Worktree', $wtPath, '-TaskFile', $taskFile, '-Profile', 'claude-codex', '-VerifyCommand', $verifyCmd, '-AskScript', $stubAsk, '-WorkerScript', $stubWorker) $st
+        $stData = Get-Content -Raw -LiteralPath $st | ConvertFrom-Json
+        Check 'acceptance=auto runs when the diff has more than 3 files' ($bd.Exit -eq 0 -and $bd.Json.acceptanceCycles -eq 1 -and $stData.plannerCalls -eq 2 -and @($bd.Json.skipped).Count -eq 0) $bd.Raw
+    }
+    finally { $bigFiles | Remove-Item -Force -ErrorAction SilentlyContinue }
+
+    # 21. A long brief keeps helpers in auto mode.
+    $longTask = Join-Path $tempRoot 'task-long.md'
+    Set-Content -LiteralPath $longTask -Encoding UTF8 -Value ('Refactor the booking flow across modules. ' + ('Detail of the change that spans many areas of the code. ' * 20))
+    $st = New-ScenarioState 'happy'
+    $lg = Invoke-Orch @('-Worktree', $wtPath, '-TaskFile', $longTask, '-Profile', 'carbon-with-helpers', '-LocalRegistryPath', $helperOverlay, '-VerifyCommand', $verifyCmd, '-AskScript', $stubAsk, '-WorkerScript', $stubWorker) $st
+    Check 'long task brief still runs planner helpers in auto mode' (
+        $lg.Exit -eq 0 -and @($lg.Json.steps | Where-Object { $_.phase -eq 'helper-read' }).Count -eq 2 -and -not (@($lg.Json.skipped) -contains 'helpers')
+    ) $lg.Raw
+
+    # 22. effortByPhase: plan high, re-plan medium, acceptance low (built-in profile); old profiles keep the planner effort.
+    $st = New-ScenarioState 'replan-recover'
+    $ef = Invoke-Orch @('-Worktree', $wtPath, '-TaskFile', $taskFile, '-Profile', 'claude-codex', '-VerifyCommand', $verifyCmd, '-AskScript', $stubAsk, '-WorkerScript', $stubWorker, '-Acceptance', 'always') $st
+    $stData = Get-Content -Raw -LiteralPath $st | ConvertFrom-Json
+    Check 'planner effort follows effortByPhase (plan high, re-plan medium, acceptance low)' (
+        $ef.Exit -eq 0 -and @($stData.plannerArgs).Count -eq 3 -and $stData.plannerArgs[0] -eq 'claude|opus|high' -and
+        $stData.plannerArgs[1] -eq 'claude|opus|medium' -and $stData.plannerArgs[2] -eq 'claude|opus|low'
+    ) $ef.Raw
+    $st = New-ScenarioState 'replan-recover'
+    $oldr = Invoke-Orch @('-Worktree', $wtPath, '-TaskFile', $taskFile, '-Profile', 'custom-neon', '-LocalRegistryPath', $localOverlay, '-VerifyCommand', $verifyCmd, '-AskScript', $stubAsk, '-WorkerScript', $stubWorker, '-Acceptance', 'always') $st
+    $stData = Get-Content -Raw -LiteralPath $st | ConvertFrom-Json
+    Check 'profile without effortByPhase keeps the planner effort for every phase' (
+        $oldr.Exit -eq 0 -and @($stData.plannerArgs).Count -ge 2 -and (@($stData.plannerArgs | Where-Object { $_ -ne 'agy|gemini-4-neon|high' }).Count -eq 0)
+    ) $oldr.Raw
+
+    # 23. A 5000-line failing verify log reaches the next prompts as a digest: test name kept, noise dropped, prompts under their caps.
+    $bigVerify = '1..5000 | ForEach-Object { "noise line $_ with some filler text" }; "  Failed Demo.Tests.AlphaTest [5 ms]"; "  Error Message:"; "   Boom happened"; "Failed!  - Failed: 1, Passed: 0, Total: 1"; exit 1'
+    $st = New-ScenarioState 'bigverify'
+    $bv = Invoke-Orch @('-Worktree', $wtPath, '-TaskFile', $taskFile, '-Profile', 'custom-neon', '-LocalRegistryPath', $localOverlay, '-VerifyCommand', $bigVerify, '-AskScript', $stubAsk, '-WorkerScript', $stubWorker) $st
+    $stData = Get-Content -Raw -LiteralPath $st | ConvertFrom-Json
+    Check 'huge verify log is digested: failed test name kept, noise dropped, prompts under cap' (
+        $bv.Json.status -eq 'escalated' -and $stData.execSawFailName -eq $true -and $stData.replanSawFailName -eq $true -and
+        $stData.execSawNoise -eq $false -and $stData.replanSawNoise -eq $false -and
+        $stData.execPromptMax -gt 0 -and $stData.execPromptMax -lt 10500 -and $stData.replanPromptLen -gt 0 -and $stData.replanPromptLen -lt 6000
+    ) "execMax=$($stData.execPromptMax) replanLen=$($stData.replanPromptLen) $($bv.Raw)"
+
+    # 24. Profile and CLI validation of the new fields; DryRun reports them.
+    $r = Invoke-Orch @('-Worktree', $wtPath, '-TaskFile', $taskFile, '-Profile', 'claude-codex', '-DryRun')
+    Check 'dry run reports effortByPhase, helpers and acceptance modes' (
+        $r.Exit -eq 0 -and $r.Json.effortByPhase.plan -eq 'high' -and $r.Json.effortByPhase.replan -eq 'medium' -and
+        $r.Json.effortByPhase.acceptance -eq 'low' -and $r.Json.acceptance -eq 'auto' -and $r.Json.helpers -eq 'auto'
+    ) $r.Raw
+    $r = Invoke-Orch @('-Worktree', $wtPath, '-TaskFile', $taskFile, '-Profile', 'claude-codex', '-Acceptance', 'always', '-DryRun')
+    Check '-Acceptance always overrides the profile in a dry run' ($r.Exit -eq 0 -and $r.Json.acceptance -eq 'always') $r.Raw
+    $badOverlay = Join-Path $tempRoot 'registry.bad.json'
+    [ordered]@{ version = 1; targets = @{}; orchestratorProfiles = [ordered]@{ 'bad-effort' = [ordered]@{
+                planner = [ordered]@{ target = 'claude'; model = 'opus'; effort = 'high' }; executor = [ordered]@{ target = 'codex'; model = 'gpt-6-luna'; effort = 'low' }
+                effortByPhase = [ordered]@{ acceptance = 'bogus' } } } } | ConvertTo-Json -Depth 6 | Set-Content -LiteralPath $badOverlay -Encoding UTF8
+    $r = Invoke-Orch @('-Worktree', $wtPath, '-TaskFile', $taskFile, '-Profile', 'bad-effort', '-LocalRegistryPath', $badOverlay, '-DryRun')
+    Check 'invalid effortByPhase value is rejected' ($r.Exit -eq 1 -and $r.Json.status -eq 'invalid-profile') $r.Raw
 }
 finally {
     Remove-Item Env:\ORCH_STUB_STATE -ErrorAction SilentlyContinue

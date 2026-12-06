@@ -29,6 +29,7 @@ $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot '..\hooks\shell-audit-hook.ps1')   # Write-AuditRecord (dot-sourcing does not run the hook)
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 . (Join-Path $PSScriptRoot 'git/lib/GitGateway.ps1')
+. (Join-Path $PSScriptRoot 'lib/TokenUsage.ps1')
 $gateway = (Join-Path $PSScriptRoot 'git/Invoke-Git.ps1') -replace '\\', '/'
 $gitCall = "pwsh -NoProfile -File $gateway"
 $cfg = Get-Content -Raw -Encoding UTF8 -LiteralPath (Join-Path $repoRoot 'ai/project.json') | ConvertFrom-Json
@@ -42,7 +43,7 @@ function Out-Result($ok, $exit, $ms, $last, $diff, $err) {
 
 # One `cross-ai-call` record per worker that really started (via=worker), same file and shape as ask-ai.ps1 so
 # Get-AiUsageReport.ps1 counts it. The prompt is never written, only the length and hash of the caller's brief.
-function Write-WorkerAudit([bool]$Ok, $Exit, [long]$Ms, $Err, [string]$PromptText) {   # $Err untyped: a [string] parameter would turn $null into ""
+function Write-WorkerAudit([bool]$Ok, $Exit, [long]$Ms, $Err, [string]$PromptText, $Usage = $null) {   # $Err untyped: a [string] parameter would turn $null into ""
     try {
         $bytes = [Text.Encoding]::UTF8.GetBytes($PromptText)
         Write-AuditRecord -Record ([ordered]@{
@@ -50,6 +51,7 @@ function Write-WorkerAudit([bool]$Ok, $Exit, [long]$Ms, $Err, [string]$PromptTex
                 target = $Target; via = 'worker'; launched = $true; depth = [int]($env:AI_CALL_DEPTH); ok = $Ok; error = $Err; exitCode = $Exit
                 durationMs = $Ms; model = $model; effort = $(if ($Effort) { $Effort } else { $null }); promptChars = $PromptText.Length
                 promptSha256 = ([BitConverter]::ToString([Security.Cryptography.SHA256]::HashData($bytes)) -replace '-', '').ToLowerInvariant()
+                usage = $Usage   # plan 082: { inputTokens, cachedInputTokens, outputTokens, totalTokens, costUsd } or null when the CLI did not report it
             })
     }
     catch { [Console]::Error.WriteLine("Invoke-AiWorker: audit record not written: $($_.Exception.Message)") }
@@ -76,19 +78,29 @@ if (Test-Path -LiteralPath $localPath) {
 }
 if ($entry -and $entry.env) { foreach ($p in $entry.env.PSObject.Properties) { $envMap[$p.Name] = [string]$p.Value } }
 $baseFamily = if ($entry -and $entry.extends) { [string]$entry.extends } else { $Target }
-$family = if ($baseFamily -like 'codex*') { 'codex' } elseif ($baseFamily -like 'claude*') { 'claude' } elseif ($baseFamily -like 'agy*') { 'agy' } else { $null }
+$family = if ($baseFamily -like 'codex*') { 'codex' } elseif ($baseFamily -like 'claude*') { 'claude' } elseif ($baseFamily -like 'agy*') { 'agy' } elseif ($baseFamily -like 'vibe*') { 'vibe' } else { $null }
 if (-not $family) { Out-Result $false $null 0 $null $null "unknown target family: $Target" }
-if ($Target -notin 'codex', 'claude', 'agy' -and -not $entry) { Out-Result $false $null 0 $null $null "target '$Target' is not in registry.local.json" }
+if ($Target -notin 'codex', 'claude', 'agy', 'vibe' -and -not $entry) { Out-Result $false $null 0 $null $null "target '$Target' is not in registry.local.json" }
 if ($Model -and $Model -notmatch '^[A-Za-z0-9][A-Za-z0-9._:/-]*$') { Out-Result $false $null 0 $null $null "invalid model id: $Model" }
 
+# Plan 082: lean flags and the default effort by tier come from the registry entry of the family.
+$leanWorker = @()
+$regAgent = $null
+$registryPath0 = Join-Path $repoRoot 'ai\agents\registry.json'
+if (Test-Path -LiteralPath $registryPath0) { $regAgent = (Get-Content -Raw -Encoding UTF8 -LiteralPath $registryPath0 | ConvertFrom-Json).agents.PSObject.Properties[$family] }
+if ($regAgent -and $regAgent.Value.PSObject.Properties['leanFlags']) { $leanCfg = $regAgent.Value.leanFlags } else { $leanCfg = $null }
+if ($leanCfg -and $leanCfg.PSObject.Properties['worker']) { $leanWorker = @($leanCfg.worker | Where-Object { $null -ne $_ }) }
+
 # Model for this run (see the parameter comment above).
-$tierName = if ($Tier) { $Tier } elseif ($family -eq 'codex') { 'T2' } else { $null }
+$tierName = if ($Tier) { $Tier } elseif ($family -in 'codex', 'vibe') { 'T2' } else { $null }
 $model = $Model
 $registryPath = Join-Path $repoRoot 'ai\agents\registry.json'
 if (-not $model -and $tierName -and (Test-Path -LiteralPath $registryPath)) {
     $tiers = (Get-Content -Raw -Encoding UTF8 -LiteralPath $registryPath | ConvertFrom-Json).agents.$family.tiers
     if ($tiers) { $model = $tiers.$tierName }
 }
+
+if (-not $Effort -and $tierName -and $leanCfg -and $leanCfg.PSObject.Properties['effortByTier'] -and $leanCfg.effortByTier.PSObject.Properties[$tierName]) { $Effort = [string]$leanCfg.effortByTier.$tierName }
 
 # The task worktree lives under <repo>/<worktreesDir>/, so deny edits to every other top-level folder of the main checkout and to each file already in its root (new files in the root are not covered by a rule).
 $denyMain = @(Get-ChildItem -LiteralPath $repoRoot -Force | Where-Object { $_.Name -ne $wtTop } | ForEach-Object { if ($_.PSIsContainer) { "Edit(/$($_.Name)/**)" } else { "Edit(/$($_.Name))" } })
@@ -97,7 +109,7 @@ $cmdOverride = if ($entry -and $entry.command -and [string]$entry.command -match
 $promptAsArg = $false
 if ($family -eq 'codex') {
     $cmd = if ($cmdOverride) { $cmdOverride } else { 'codex' }
-    $argv = @('exec') + $(if ($model) { @('-m', $model) } else { @() }) + $(if ($Effort) { @('-c', "model_reasoning_effort=`"$Effort`"") } else { @() }) + @('-s', 'workspace-write', '--json', '-C', $wt, '-o', $lastFile, '-')   # --json: JSONL events on stdout (ai/tools/lib/CodexEvents.ps1 turns them into live-log text and run activity)
+    $argv = @('exec') + $(if ($model) { @('-m', $model) } else { @() }) + $(if ($Effort) { @('-c', "model_reasoning_effort=`"$Effort`"") } else { @() }) + @('-s', 'workspace-write') + $leanWorker + @('--json', '-C', $wt, '-o', $lastFile, '-')   # --json: JSONL events on stdout (ai/tools/lib/CodexEvents.ps1 turns them into live-log text and run activity)
     # The Windows sandbox of codex runs commands under a restricted token that cannot open a per-user install under the
     # user profile (a per-user pwsh.exe fails with "Access is denied"). Drop such PATH entries for the codex process so it
     # falls back to a shell the sandbox can start (Windows PowerShell); a machine-wide pwsh stays on PATH.
@@ -109,6 +121,22 @@ if ($family -eq 'codex') {
         if ($kept.Count -lt @($env:PATH -split ';' | Where-Object { $_ }).Count) { $envMap['PATH'] = $kept -join ';' }
     }
 }
+elseif ($family -eq 'vibe') {
+    # Plan 082 phase 10: vibe (Mistral) as a light code-writing worker. accept-edits (never auto-approve, so shell commands are not auto-run),
+    # --max-price 0 (never spends money), a token cap by tier, a time limit below the worker timeout, usage and cost from export.json in --output-dir.
+    $cmd = if ($cmdOverride) { $cmdOverride } else { 'vibe' }
+    if ($IsWindows -and -not (Get-Command $cmd -ErrorAction SilentlyContinue)) {
+        # A long-running parent may predate the user adding the vibe folder (~\.local\bin) to PATH: look in the saved PATH too.
+        $savedPath = @('User', 'Machine' | ForEach-Object { [Environment]::GetEnvironmentVariable('PATH', $_) -split ';' } | Where-Object { $_ })
+        $found = @($savedPath | ForEach-Object { Join-Path $_ "$cmd.exe" } | Where-Object { Test-Path -LiteralPath $_ -PathType Leaf }) | Select-Object -First 1
+        if ($found) { $cmd = $found }
+    }
+    $vibeDir = Join-Path ([IO.Path]::GetTempPath()) ('ai-worker-vibe-' + [guid]::NewGuid().ToString('N'))
+    $vibePrompt = Join-Path $vibeDir 'prompt.md'
+    $maxTokens = 300000
+    if ($leanCfg -and $leanCfg.PSObject.Properties['maxTokensByTier'] -and $tierName -and $leanCfg.maxTokensByTier.PSObject.Properties[$tierName]) { $maxTokens = [int]$leanCfg.maxTokensByTier.$tierName }
+    $argv = @('--workdir', $wt, '--prompt-file', $vibePrompt, '--approval-policy', 'accept-edits', '--output', 'json', '--max-price', '0', '--max-tokens', "$maxTokens", '--time-limit', "$([Math]::Max(60, $TimeoutSec - 30))", '--trust', '--output-dir', $vibeDir) + $(if ($model) { @('--model', $model) } else { @() }) + $leanWorker
+}
 elseif ($family -eq 'agy') {
     $cmd = if ($cmdOverride) { $cmdOverride } else { 'agy' }
     $argv = @('--mode', 'accept-edits', '--add-dir', $wt) + $(if ($model) { @('--model', $model) } else { @() }) + $(if ($Effort) { @('--effort', $Effort) } else { @() }) + @('--output-format', 'json', '--print')
@@ -117,7 +145,7 @@ elseif ($family -eq 'agy') {
 else {
     $cmd = if ($cmdOverride) { $cmdOverride } else { 'claude' }
     # The session is saved (so /resume shows it) under the repo root, which is the cwd for claude; the task worktree is added as an allowed directory.
-    $argv = @('-p') + $(if ($model) { @('--model', $model) } else { @() }) + $(if ($Effort) { @('--effort', $Effort) } else { @() }) + @('--permission-mode', 'acceptEdits', '--add-dir', $wt, '--allowedTools') + $extraTools +
+    $argv = @('-p', '--output-format', 'stream-json', '--verbose') + $(if ($model) { @('--model', $model) } else { @() }) + $(if ($Effort) { @('--effort', $Effort) } else { @() }) + @('--permission-mode', 'acceptEdits', '--add-dir', $wt) + $leanWorker + @('--allowedTools') + $extraTools +
         @("Bash($($gitCall):*)",
         '--disallowedTools', "Bash($gitCall push*)", "Bash($gitCall * push*)") + $denyMain
 }
@@ -134,6 +162,17 @@ if ($family -eq 'claude') {
     $runDir = $repoRoot
     $prompt = "Work ONLY inside this task worktree: $wt (branch $branch). Edit files there by absolute path and run the project's build or test commands from that directory. Never edit or commit in $repoRoot itself (edits there are denied). The worktree already exists: do not create or remove worktrees. Do not write task logs or documentation files; report what you did in your final reply and the orchestrator logs it.`n`n" + $prompt
 }
+elseif ($family -eq 'vibe') {
+    $prompt = "Work ONLY inside this task worktree: $wt (branch $branch). Never edit outside $wt and never create or remove worktrees. Do not run git or shell commands except through the build or test tools named in the task. Do not write task logs or documentation files; report what you did in your final reply.`n`n" + $prompt
+    New-Item -ItemType Directory -Force -Path $vibeDir | Out-Null
+    # A long-running parent (for example the Claude desktop app) may predate the user setting MISTRAL_API_KEY:
+    # take it from the user scope so vibe can start. The value is never printed.
+    if (-not $env:MISTRAL_API_KEY -and $IsWindows) {
+        $userKey = [Environment]::GetEnvironmentVariable('MISTRAL_API_KEY', 'User')
+        if ($userKey) { $env:MISTRAL_API_KEY = $userKey }
+    }
+    [IO.File]::WriteAllText($vibePrompt, ("Never start git directly. Every git command goes through the gateway: $gitCall -C `"$wt`" <git command> ... Do not push.`n`n" + $prompt), [Text.UTF8Encoding]::new($false))
+}
 elseif ($family -eq 'agy') {
     $prompt = "Work ONLY inside this task worktree: $wt (branch $branch). Never edit outside $wt and never create or remove worktrees. Do not write task logs or documentation files; report what you did in your final reply.`n`n" + $prompt
 }
@@ -148,8 +187,8 @@ if ($LiveLogFile) {
     if ($lp -and -not (Test-Path -LiteralPath $lp)) { New-Item -ItemType Directory -Force -Path $lp | Out-Null }
 }
 $sw = [Diagnostics.Stopwatch]::StartNew()
-$job = Start-Job -ArgumentList $cmd, $argv, $runDir, $prompt, $envMap, $promptAsArg, $LiveLogFile, $taskRunId, $isCodex, $libDir, $agentRole, $model -ScriptBlock {
-    param($cmd, $argv, $runDir, $prompt, $envMap, $promptAsArg, $liveLog, $taskRunId, $isCodex, $libDir, $agentRole, $model)
+$job = Start-Job -ArgumentList $cmd, $argv, $runDir, $prompt, $envMap, $promptAsArg, $LiveLogFile, $taskRunId, $isCodex, $libDir, $agentRole, $model, ($family -eq 'claude') -ScriptBlock {
+    param($cmd, $argv, $runDir, $prompt, $envMap, $promptAsArg, $liveLog, $taskRunId, $isCodex, $libDir, $agentRole, $model, $isClaude)
     foreach ($k in $envMap.Keys) { Set-Item -Path "Env:$k" -Value $envMap[$k] }
     $env:AI_CALL_DEPTH = '1'
     if ($taskRunId) { $env:AI_TASK_RUN_ID = $taskRunId }
@@ -164,9 +203,12 @@ $job = Start-Job -ArgumentList $cmd, $argv, $runDir, $prompt, $envMap, $promptAs
     $recordOk = $false
     $codexState = $null
     $stat = @{ activities = 0 }
+    $claudeOk = $false
+    if ($isClaude) { try { . (Join-Path $libDir 'TokenUsage.ps1'); $claudeOk = $true } catch { $claudeOk = $false } }   # stream-json lines become readable live-log text
     if ($isCodex) {
         try {
             . (Join-Path $libDir 'CodexEvents.ps1')
+            . (Join-Path $libDir 'TokenUsage.ps1')
             $codexState = New-CodexEventState
             $codexOk = $true
         }
@@ -211,7 +253,7 @@ $job = Start-Job -ArgumentList $cmd, $argv, $runDir, $prompt, $envMap, $promptAs
         $prompt | & $cmd @argv 2>&1 | ForEach-Object {
             $line = "$_"
             [void]$buf.AppendLine($line)   # the raw line stays in the result buffer
-            $shown = if ($codexOk) { & $liveText $line } else { $line }
+            $shown = if ($codexOk) { & $liveText $line } elseif ($claudeOk) { try { ConvertFrom-ClaudeStreamLine -Line $line } catch { $line } } else { $line }
             if ($liveLog -and $null -ne $shown -and ($shown -ne '' -or -not $codexOk)) { try { [IO.File]::AppendAllText($liveLog, "$shown`n", $utf8) } catch { } }
         }
     }
@@ -220,7 +262,7 @@ $job = Start-Job -ArgumentList $cmd, $argv, $runDir, $prompt, $envMap, $promptAs
         # Items that started but never reported completion still count as activity.
         try { foreach ($act in @(Get-CodexPendingActivities -State $codexState)) { & $addActivity $act } } catch { }
     }
-    [pscustomobject]@{ exit = $exitCode; out = $buf.ToString(); codexActivities = $stat.activities }
+    [pscustomobject]@{ exit = $exitCode; out = $buf.ToString(); codexActivities = $stat.activities; codexUsage = $(if ($codexOk) { try { Get-CodexStateUsage -State $codexState } catch { $null } } else { $null }) }
 }
 if (-not (Wait-Job $job -Timeout $TimeoutSec)) {
     Stop-Job $job; Remove-Job $job -Force
@@ -244,7 +286,25 @@ if ($isCodex -and $taskRunId -and [int]$res.codexActivities -eq 0) {
     }
     catch { }
 }
-if ($family -eq 'claude') { Set-Content -LiteralPath $lastFile -Value $res.out -Encoding UTF8 }
+$usage = $null
+if ($family -eq 'claude') {
+    # stream-json: the reply and usage come from the final `result` event; without one the assistant text is kept and usage stays null.
+    $reply = $res.out
+    try { $sr = Get-ClaudeStreamResult -Text $res.out; $reply = $sr.Reply; $usage = $sr.Usage } catch { }
+    Set-Content -LiteralPath $lastFile -Value $reply -Encoding UTF8
+}
+elseif ($family -eq 'vibe') {
+    # --output json: the answer is a string field of the object when there is one (names unconfirmed), else the raw text. Usage and cost come from export.json.
+    $reply = $res.out
+    try {
+        $parsed = $res.out | ConvertFrom-Json -ErrorAction Stop
+        foreach ($n in 'response', 'result', 'text', 'content', 'message') { if ($parsed.PSObject.Properties[$n] -and $parsed.$n -is [string] -and $parsed.$n) { $reply = [string]$parsed.$n; break } }
+    }
+    catch { }
+    Set-Content -LiteralPath $lastFile -Value $reply -Encoding UTF8
+    $usage = Get-VibeExportUsage -Path (Join-Path $vibeDir 'export.json')
+    Remove-Item -LiteralPath $vibeDir -Force -ErrorAction SilentlyContinue -Recurse
+}
 elseif ($family -eq 'agy') {
     $reply = $res.out
     try {
@@ -256,5 +316,6 @@ elseif ($family -eq 'agy') {
 }
 $diff = $null
 try { $diff = (Invoke-GatedGit -Root $wt -GitArgs 'diff', '--stat', 'HEAD' 2>$null) -join "`n" } catch { $diff = "diff unavailable: $($_.Exception.Message)" }   # git can fail without a console when run in the background
-Write-WorkerAudit ($res.exit -eq 0) $res.exit $sw.ElapsedMilliseconds $(if ($res.exit -ne 0) { 'cli-exit-nonzero' } else { $null }) $brief
+if ($isCodex) { $usage = ConvertTo-UsageRecordOrNull $res.codexUsage }
+Write-WorkerAudit ($res.exit -eq 0) $res.exit $sw.ElapsedMilliseconds $(if ($res.exit -ne 0) { 'cli-exit-nonzero' } else { $null }) $brief $usage
 Out-Result ($res.exit -eq 0) $res.exit $sw.ElapsedMilliseconds $lastFile $diff $(if ($res.exit -ne 0) { 'CLI exited non-zero, see lastMessageFile' } else { $null })

@@ -1,6 +1,6 @@
 ---
 name: agent-orchestrator
-description: Dispatch work to other AI agents (other AI CLIs and accounts) and check what comes back, for the interactive AI that was asked to do a plan or task with delegated agents. Covers choosing writers and reviewers by role, writing the brief, running read-only questions and implementation workers, verifying the diff, logging each delegated call and the stop rules. Use only when the user asked to delegate, run agents, split work across AIs or use named accounts; never on your own initiative.
+description: Dispatch work to other AI CLIs and accounts and check what comes back: roles, brief, workers, diff verification, logging, stop rules. Use only when the user asked to delegate, run agents or split work across AIs; never on your own initiative.
 ---
 
 # Agent orchestrator
@@ -60,7 +60,7 @@ Commit: small commits on the task branch, message style of the repository; do no
 Reply: a short summary, the commits made, what you could not do, and anything you changed outside the scope (say so).
 ```
 
-Rules: one narrow task per brief; no secrets; say what NOT to do as clearly as what to do; name shared files that another writer also edits so the worker avoids them.
+Rules: one narrow task per brief; no secrets; say what NOT to do as clearly as what to do; name shared files that another writer also edits so the worker avoids them. Token cost rules (`path:line` pointers, short reply format, default effort `medium`, push check before an isolated worktree, one fresh session per phase of a long plan): `../../rules/agent-usage.md`, section "Giao việc tiết kiệm token".
 
 ## 4. Run it
 

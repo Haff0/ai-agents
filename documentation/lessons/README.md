@@ -14,3 +14,15 @@ Bộ lessons của workspace `Claude`: ghi lỗi của agent, rút ra rule và l
 3. Khi rule được thêm hoặc đổi trong `LESSONS.md`: thêm một EVT ghi trạng thái mới và nguồn phê duyệt. Không sửa COR cũ.
 
 Không ghi credentials, token, mật khẩu hay dữ liệu cá nhân vào bất kỳ file nào ở đây. Chi tiết đầy đủ nằm ở mục "Học từ chỉnh sửa" của `AGENTS.md`.
+
+## Mẫu một rule trong `LESSONS.md`
+
+```
+## L-NNN · Tên
+- Rule: một câu mệnh lệnh kiểm chứng được.
+- Vì sao:
+- Áp dụng: glob tương đối thư mục gốc workspace.
+- Nguồn: COR-YYYYMMDD-NNN
+- Cưỡng chế: none (trừ khi có lint/test/CI đã triển khai và kiểm chứng, kèm đường dẫn/link)
+- Kiểm tra lần cuối: YYYY-MM-DD
+```

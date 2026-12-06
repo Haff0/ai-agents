@@ -1,0 +1,2 @@
+{"isSidechain":true,"agentId":"aaa111","type":"assistant","message":{"model":"model-b","id":"msg_s1","role":"assistant","content":[{"type":"text","text":"ok"}],"usage":{"input_tokens":1,"cache_creation_input_tokens":50,"cache_read_input_tokens":10,"output_tokens":7}}}
+{"isSidechain":true,"agentId":"aaa111","type":"assistant","message":{"model":"model-b","id":"msg_s2","role":"assistant","content":[{"type":"text","text":"ok"}],"usage":{"input_tokens":1,"cache_creation_input_tokens":0,"cache_read_input_tokens":60,"output_tokens":3}}}

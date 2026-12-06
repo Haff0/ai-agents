@@ -43,6 +43,8 @@ $script:MaxArgvPromptChars = 6000
 $script:Utf8 = New-Object Text.UTF8Encoding($false)
 # Reuse the secret masker and the audit writer of plan 047 (dot-sourcing does not run the hook).
 . (Join-Path $PSScriptRoot '..\hooks\shell-audit-hook.ps1')
+. (Join-Path $PSScriptRoot 'lib\TokenUsage.ps1')
+. (Join-Path $PSScriptRoot 'lib\CodexEvents.ps1')
 
 # True for a PowerShell process started as `pwsh ... -File <...>ask-ai.ps1 ...`. A process whose command line only
 # mentions the script inside -Command text (a shell that launched us) is not an instance of it.
@@ -232,6 +234,7 @@ function Complete-Call {
         ancestorCheck = $Audit.AncestorCheck
         model      = $(if ($Model) { $Model } else { $null })
         effort     = $(if ($Effort) { $Effort } else { $null })
+        usage      = $Audit.Usage   # plan 082: { inputTokens, cachedInputTokens, outputTokens, totalTokens, costUsd } or $null
     }
     Write-CallAudit -Record $record
     [Console]::Out.WriteLine(($envelope | ConvertTo-Json -Compress -Depth 4))
@@ -240,7 +243,7 @@ function Complete-Call {
 
 function Invoke-AskAi {
     $watch = [Diagnostics.Stopwatch]::StartNew()
-    $audit = @{ Depth = (Get-CallDepth); ExitCode = $null; PromptFile = $null; PromptChars = 0; PromptSha256 = $null; PromptMasked = $false; AncestorCheck = $null }
+    $audit = @{ Depth = (Get-CallDepth); ExitCode = $null; PromptFile = $null; PromptChars = 0; PromptSha256 = $null; PromptMasked = $false; AncestorCheck = $null; Usage = $null }
     $verified = $null
     $fail = { param([string]$code, [string]$msg)
         Complete-Call -Ok $false -Summary $msg -Truncated $false -ErrorCode $code -Verified $verified -DurationMs ([int]$watch.ElapsedMilliseconds) -Audit $audit
@@ -334,6 +337,9 @@ function Invoke-AskAi {
         elseif ($baseName -in 'claude', 'agy') { $extraFlags += @('--effort', $Effort) }
     }
     $argList = @($base) + $extraFlags
+    # Plan 082: token-saving flags are registry data (leanFlags.readOnly); an entry without them is called as before.
+    $lean = if ($agent.PSObject.Properties['leanFlags'] -and $agent.leanFlags.PSObject.Properties['readOnly']) { @($agent.leanFlags.readOnly | Where-Object { $null -ne $_ }) } else { @() }
+    $argList += $lean
     $tmpFile = $null
     foreach ($flag in $outputFlags) {
         $argList += $flag
@@ -359,6 +365,15 @@ function Invoke-AskAi {
         $r = Invoke-Agent -Launcher $launcher -StdIn $stdin -Cwd $cwd -TimeoutSec $TimeoutSec -Depth $audit.Depth -ExtraEnv $extraEnv -LiveLog $LiveLogFile
         $audit.ExitCode = $r.ExitCode
         $body = $r.StdOut
+        if ($baseName -eq 'codex' -and $outputFlags -contains '--json') {
+            # codex --json prints JSONL events; the answer comes from --output-last-message, the token numbers from turn.completed.
+            try {
+                $cState = New-CodexEventState
+                foreach ($l in ($r.StdOut -split "`r?`n")) { $null = ConvertFrom-CodexEventLine -Line $l -State $cState }
+                $audit.Usage = Get-CodexStateUsage -State $cState
+            }
+            catch { $audit.Usage = $null }
+        }
         if ($tmpFile -and (Test-Path -LiteralPath $tmpFile)) { $body = [IO.File]::ReadAllText($tmpFile, $script:Utf8) }
         elseif ($outputFlags -contains 'json') {
             # opencode prints one JSON event per line; the answer is the text of the 'text' events.
@@ -371,7 +386,7 @@ function Invoke-AskAi {
             if ($texts.Count -gt 0) { $body = ($texts -join "`n") }
             else { try {
                 $j = $r.StdOut | ConvertFrom-Json
-                if ($null -ne $j.result) { $body = [string]$j.result }          # claude, cursor-agent
+                if ($null -ne $j.result) { $body = [string]$j.result; $audit.Usage = Get-ClaudeJsonUsage -Json $j }   # claude, cursor-agent (usage: plan 082; $null when the object has none)
                 elseif ($null -ne $j.response) { $body = [string]$j.response }  # agy
             }
             catch { } } # keep the raw stdout
