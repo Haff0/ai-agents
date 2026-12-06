@@ -1,0 +1,22 @@
+{"type":"thread.started","thread_id":"0199a213-81c0-7800-8aa1-bbab2a035a53"}
+{"type":"turn.started"}
+{"type":"item.completed","item":{"id":"item_0","type":"reasoning","text":"Looking at the repository layout before changing anything."}}
+{"type":"item.started","item":{"id":"item_1","type":"command_execution","command":"pwsh -NoProfile -Command Get-ChildItem","aggregated_output":"","exit_code":null,"status":"in_progress"}}
+{"type":"item.completed","item":{"id":"item_1","type":"command_execution","command":"pwsh -NoProfile -Command Get-ChildItem","aggregated_output":"README.md\nsrc\n","exit_code":0,"status":"completed"}}
+{"type":"item.completed","item":{"id":"item_2","type":"command_execution","command":"curl -H \"x-trace: 1\" https://example.test/run?api_key=abc123","aggregated_output":"","exit_code":1,"status":"failed"}}
+{"type":"item.started","item":{"id":"item_3","type":"mcp_tool_call","server":"docs","tool":"search","arguments":{"q":"sample"},"status":"in_progress"}}
+{"type":"item.completed","item":{"id":"item_3","type":"mcp_tool_call","server":"docs","tool":"search","arguments":{"q":"sample"},"status":"completed"}}
+{"type":"item.started","item":{"id":"item_4","type":"web_search","query":"powershell jsonl streaming"}}
+{"type":"item.completed","item":{"id":"item_4","type":"web_search","query":"powershell jsonl streaming"}}
+{"type":"item.updated","item":{"id":"item_5","type":"todo_list","items":[{"text":"edit parser","completed":false}]}}
+{"type":"item.completed","item":{"id":"item_5","type":"todo_list","items":[{"text":"edit parser","completed":true},{"text":"run tests","completed":false}]}}
+this line is not json at all
+{"type":"item.completed","item":{"id":"item_6","type":"file_change","changes":[{"path":"src/App.cs","kind":"update"},{"path":"src/NewFile.cs","kind":"add"},{"path":"src/Old.cs","kind":"delete"}],"status":"completed"}}
+{"type":"item.completed","item":{"id":"item_7","type":"agent_message","text":"Updated the parser and added tests. Everything builds."}}
+{"type":"item.completed","item":{"id":"item_8","type":"future_item_kind","payload":{"x":1}}}
+{"type":"mystery.event","value":42}
+{"type":"item.completed","item":{"id":"item_9","type":"command_execution","command":"dotnet test","aggregated_output":"","exit_code":0,"status":"completed"
+{"type":"item.started","item":{"id":"item_10","type":"command_execution","command":"npm run long-task","aggregated_output":"","exit_code":null,"status":"in_progress"}}
+{"type":"error","message":"stream disconnected, retrying"}
+{"type":"turn.failed","error":{"message":"model overloaded"}}
+{"type":"turn.completed","usage":{"input_tokens":24763,"cached_input_tokens":24448,"output_tokens":122}}
