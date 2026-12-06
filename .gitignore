@@ -116,6 +116,9 @@ documentation/**
 # Plans of the AI workspace itself (kit, hooks, gateway, dashboard) are tracked in full.
 !documentation/ai-plans/**
 
+# --- Runs dashboard test fixtures: their live/*.log files are sample data, not logs ---
+!ai/tools/runs-dashboard/tests/fixtures/**/*.log
+
 # --- Machine-specific AI hook configs, written by ai/tools/git/Install-GitGuard.ps1 ---
 /.codex/hooks.json
 /.cursor/hooks.json
