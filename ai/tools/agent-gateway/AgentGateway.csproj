@@ -11,7 +11,6 @@
   <ItemGroup>
     <!-- ConnectAI is cloned here by scripts/Get-ConnectAI.ps1 at the commit pinned in connectai.lock. -->
     <Compile Remove="external/**" />
-    <EmbeddedResource Include="src\RunsDashboard.html" />
     <ProjectReference Include="external/ConnectAI/ConnectAI.csproj" />
   </ItemGroup>
 

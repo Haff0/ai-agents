@@ -13,7 +13,7 @@ The design follows what [OmniRoute](https://github.com/diegosouzapw/OmniRoute) d
 | Route preview with no upstream request | `route` command (`liveRequestExecuted: false`) |
 | Decision header naming who served the request | `connection`, `tier` and `attempts` in the `run` output |
 
-Not built: an HTTP `/v1` endpoint, translation between API formats, OAuth, a dashboard, tool-using agents. Jobs are text in, text out (`TextOnly` CLI profiles).
+Not built: an HTTP `/v1` endpoint, translation between API formats, OAuth, tool-using agents. Jobs are text in, text out (`TextOnly` CLI profiles). The live runs dashboard is a separate tool, `ai/tools/runs-dashboard/` (see its README); the gateway no longer serves `/runs` or `/api/runs*`.
 
 ## Setup
 
@@ -102,8 +102,6 @@ The `vibe` connection runs the Vibe CLI headless (combo `only-vibe`). Every tool
 | Endpoint | Purpose |
 |---|---|
 | `GET /health`, `GET /status` | liveness; open circuits and today's call counts |
-| `GET /runs` | lightweight local HTML dashboard for live Jira / Orchestrator runs (static shell; passes `#token=...` to `/api/runs*`) |
-| `GET /api/runs`, `/api/runs/{id}`, `/events`, `/activity`, `/plan`, `/live/{file}` | read-only JSON snapshots of `%LOCALAPPDATA%\AiKit\runs\` (bearer token required) |
 | `POST /run` | `{combo, prompt, system?, model?, maxTokens?, sensitivity?}`; 200 ok, 403 blocked by policy, 502 every step failed |
 | `POST /fanout` | same body as the jobs file; `promptFile` is refused over HTTP |
 

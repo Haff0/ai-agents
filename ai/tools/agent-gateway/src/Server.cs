@@ -86,12 +86,6 @@ public static class Server
         {
             var request = context.Request;
             var path = request.Url!.AbsolutePath.TrimEnd('/');
-            // Static UI shell contains no run data; all /api/runs* data endpoints still require the bearer token.
-            if (request.HttpMethod == "GET" && path == "/runs")
-            {
-                await ReplyHtml(context, RunsStore.LoadDashboardHtml());
-                return;
-            }
             if (!Authorized(request, token))
             {
                 await Reply(
@@ -121,8 +115,6 @@ public static class Server
                 await Reply(context, 200, new { ok = true });
             else if (request.HttpMethod == "GET" && path == "/status")
                 await Reply(context, 200, StatusOf(host, state));
-            else if (request.HttpMethod == "GET" && path.StartsWith("/api/runs", StringComparison.Ordinal))
-                await HandleRunsApi(context, path);
             else if (post && path == "/run")
                 await HandleRun(context, host, state, saveGate, defaultSensitivity, caller.Name, ct);
             else if (post && path == "/fanout")
@@ -134,7 +126,7 @@ public static class Server
                     new
                     {
                         ok = false,
-                        error = "Use GET /health, GET /status, GET /runs, GET /api/runs, POST /run or POST /fanout.",
+                        error = "Use GET /health, GET /status, POST /run or POST /fanout.",
                     }
                 );
         }
@@ -279,50 +271,6 @@ public static class Server
         return text.Length > MaxBodyBytes
             ? throw new GatewayConfigException("Body is too large.")
             : text;
-    }
-
-    private static async Task HandleRunsApi(HttpListenerContext context, string path)
-    {
-        if (path == "/api/runs")
-        {
-            await Reply(context, 200, RunsStore.ListRuns());
-            return;
-        }
-        var parts = path["/api/runs/".Length..].Split('/', StringSplitOptions.RemoveEmptyEntries);
-        if (parts.Length == 0)
-        {
-            await Reply(context, 404, new { ok = false, error = "Run not found." });
-            return;
-        }
-        var runId = Uri.UnescapeDataString(parts[0]);
-        object? payload = parts.Length switch
-        {
-            1 => RunsStore.GetRun(runId),
-            2 when parts[1] == "events" => RunsStore.ReadJsonlTail(runId, "events.jsonl"),
-            2 when parts[1] == "activity" => RunsStore.ReadJsonlTail(runId, "activity.jsonl"),
-            2 when parts[1] == "plan" => RunsStore.ReadPlan(runId),
-            3 when parts[1] == "live" => RunsStore.ReadLiveLog(runId, Uri.UnescapeDataString(parts[2])),
-            _ => null,
-        };
-        if (payload is null)
-            await Reply(context, 404, new { ok = false, error = "Run or resource not found." });
-        else
-            await Reply(context, 200, payload);
-    }
-
-    private static async Task ReplyHtml(HttpListenerContext context, string? html)
-    {
-        if (string.IsNullOrEmpty(html))
-        {
-            await Reply(context, 500, new { ok = false, error = "Dashboard resource missing." });
-            return;
-        }
-        var bytes = Encoding.UTF8.GetBytes(html);
-        context.Response.StatusCode = 200;
-        context.Response.ContentType = "text/html; charset=utf-8";
-        context.Response.ContentLength64 = bytes.Length;
-        await context.Response.OutputStream.WriteAsync(bytes);
-        context.Response.Close();
     }
 
     private static async Task Reply(HttpListenerContext context, int status, object body)
