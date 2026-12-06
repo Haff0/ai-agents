@@ -1,23 +1,134 @@
+import { useEffect, useMemo, useState } from 'react';
+import {
+    Background,
+    Controls,
+    Handle,
+    Position,
+    ReactFlow,
+    useReactFlow,
+    type Node,
+    type NodeProps,
+} from '@xyflow/react';
+import '@xyflow/react/dist/style.css';
 import type { RunActivity, RunEvent, RunState } from '../api/types';
+import { buildGraph, type GraphNode } from '../graph/buildGraph';
+import { layoutGraph } from '../graph/layout';
+
+export type SelectedNodeDetail = Pick<
+    GraphNode,
+    'lane' | 'kind' | 'ts' | 'endTs' | 'count' | 'targets' | 'omittedTargets'
+>;
+const categories = ['model', 'read', 'search', 'write', 'shell', 'invoke', 'tool'];
+const icons: Record<string, string> = {
+    model: '◈',
+    read: '⌕',
+    search: '⌕',
+    write: '✎',
+    shell: '>_',
+    invoke: '↗',
+    tool: '⚙',
+};
+
+function ActivityNode({ data }: NodeProps<Node<GraphNode>>) {
+    return (
+        <div
+            className={`graph-node ${data.kind} ${data.latest ? 'latest' : ''}`}
+            title={`${data.label} · ${data.ts}`}
+        >
+            <Handle type="target" position={Position.Left} />
+            <strong>
+                {icons[data.kind]} {data.kind} {data.count > 1 && `×${data.count}`}
+            </strong>
+            <span>
+                {data.targets[0] ?? data.label}
+                {data.omittedTargets > 0 && ` +${data.omittedTargets}`}
+            </span>
+            <Handle type="source" position={Position.Right} />
+        </div>
+    );
+}
+
+function GraphCanvas({
+    nodes,
+    edges,
+    lanes,
+    runId,
+    onSelectNode,
+}: {
+    nodes: ReturnType<typeof layoutGraph>['nodes'];
+    edges: ReturnType<typeof layoutGraph>['edges'];
+    lanes: string[];
+    runId: string;
+    onSelectNode?: (detail: SelectedNodeDetail) => void;
+}) {
+    const flow = useReactFlow();
+    const [userMoved, setUserMoved] = useState(false);
+    useEffect(() => {
+        setUserMoved(false);
+        void flow.fitView({ padding: 0.15, duration: 200 });
+    }, [runId, flow]);
+    useEffect(() => {
+        const latest = nodes.find((node) => node.data.latest);
+        if (latest && !userMoved)
+            void flow.setCenter(latest.position.x + 75, latest.position.y + 32, { duration: 200, zoom: 1 });
+    }, [nodes, userMoved, flow]);
+    return (
+        <div className="graph-canvas">
+            <div className="graph-lane-labels">
+                {lanes.map((lane) => (
+                    <span key={lane}>{lane}</span>
+                ))}
+            </div>
+            <ReactFlow<Node<GraphNode>>
+                nodes={nodes}
+                edges={edges}
+                nodeTypes={{ activity: ActivityNode }}
+                fitView
+                onMoveStart={() => setUserMoved(true)}
+                onNodeClick={(_, node) => onSelectNode?.(node.data)}
+                proOptions={{ hideAttribution: true }}
+            >
+                <Background color="#303746" gap={22} />
+                <Controls />
+            </ReactFlow>
+        </div>
+    );
+}
 
 export function GraphView({
     run,
     activity,
     events,
+    onSelectNode,
 }: {
     run: RunState | null;
     activity: RunActivity[];
     events: RunEvent[];
+    onSelectNode?: (detail: SelectedNodeDetail) => void;
 }) {
-    const agents = run?.activeAgents ?? [];
-    const lanes = agents.length
-        ? agents.map((agent) => agent.role)
-        : [
-              ...new Set([
-                  ...events.map((event) => event.agentRole || event.agent || 'run'),
-                  ...activity.map((item) => item.agentRole || item.ai),
-              ]),
-          ];
+    const [hidden, setHidden] = useState<string[]>([]);
+    const [slider, setSlider] = useState(1000);
+    const full = useMemo(
+        () => buildGraph(events, activity, { hiddenCategories: new Set() }),
+        [events, activity],
+    );
+    const start = full.nodes[0]?.ts;
+    const end = full.nodes.at(-1)?.endTs;
+    const until =
+        slider >= 1000 || !start || !end
+            ? undefined
+            : new Date(
+                  Date.parse(start) + ((Date.parse(end) - Date.parse(start)) * slider) / 1000,
+              ).toISOString();
+    const graph = useMemo(
+        () => buildGraph(events, activity, { hiddenCategories: new Set(hidden), until }),
+        [events, activity, hidden, until],
+    );
+    const positioned = useMemo(() => layoutGraph(graph.nodes, graph.edges, graph.lanes), [graph]);
+    const toggle = (category: string) =>
+        setHidden((current) =>
+            current.includes(category) ? current.filter((item) => item !== category) : [...current, category],
+        );
     return (
         <section className="graph-panel panel">
             <div className="panel-heading">
@@ -26,41 +137,39 @@ export function GraphView({
                     {activity.length} activity · {events.length} events
                 </span>
             </div>
-            {!activity.length && !events.length ? (
+            <div className="graph-toolbar">
+                {categories.map((category) => (
+                    <button
+                        key={category}
+                        className={hidden.includes(category) ? '' : 'active'}
+                        onClick={() => toggle(category)}
+                    >
+                        {category}
+                    </button>
+                ))}
+                <label>
+                    Replay{' '}
+                    <input
+                        type="range"
+                        min="0"
+                        max="1000"
+                        value={slider}
+                        onChange={(event) => setSlider(Number(event.target.value))}
+                    />
+                </label>
+                <button onClick={() => setSlider(1000)}>Live</button>
+            </div>
+            {!graph.nodes.length ? (
                 <div className="placeholder">Waiting for run activity</div>
             ) : (
-                <div className="graph-lanes">
-                    {lanes.map((lane) => (
-                        <div className="lane" key={lane}>
-                            <span className="lane-name">{lane}</span>
-                            <div className="lane-items">
-                                {events
-                                    .filter((event) => (event.agentRole || event.agent || 'run') === lane)
-                                    .map((event, index) => (
-                                        <span
-                                            className={`event-node ${event.status}`}
-                                            key={`${event.ts}-${index}`}
-                                            title={`${event.phase}: ${event.status}`}
-                                        >
-                                            {event.phase}
-                                        </span>
-                                    ))}
-                                {activity
-                                    .filter((item) => (item.agentRole || item.ai) === lane)
-                                    .slice(-8)
-                                    .map((item, index) => (
-                                        <span
-                                            className={`activity-node ${item.category}`}
-                                            key={`${item.ts}-${index}`}
-                                            title={`${item.tool}: ${item.target}`}
-                                        >
-                                            {item.category}
-                                        </span>
-                                    ))}
-                            </div>
-                        </div>
-                    ))}
-                </div>
+                <GraphCanvas
+                    key={run?.runId ?? 'none'}
+                    nodes={positioned.nodes}
+                    edges={positioned.edges}
+                    lanes={graph.lanes}
+                    runId={run?.runId ?? ''}
+                    onSelectNode={onSelectNode}
+                />
             )}
         </section>
     );

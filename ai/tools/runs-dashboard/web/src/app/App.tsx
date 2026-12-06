@@ -7,6 +7,7 @@ import { useRun, useRuns } from '../api/hooks';
 import { useRunStream } from '../api/stream';
 import { readLayouts, saveLayouts } from '../api/layouts';
 import { GraphView } from '../components/GraphView';
+import type { SelectedNodeDetail } from '../components/GraphView';
 import { LogColumns } from '../components/LogColumns';
 import { RightPanel } from '../components/RightPanel';
 import { TerminalBar } from '../components/TerminalBar';
@@ -14,6 +15,7 @@ import { RunSidebar } from '../components/RunSidebar';
 import { TopBar } from '../components/TopBar';
 
 export function App() {
+    const [, setSelectedNode] = useState<SelectedNodeDetail | null>(null);
     const [sessionReady, setSessionReady] = useState<boolean | null>(null);
     const [layouts, setLayouts] = useState(readLayouts);
     const [selectedId, setSelectedId] = useState(() => parseHash(window.location.hash).runId);
@@ -100,7 +102,12 @@ export function App() {
                             }}
                         >
                             <Panel id="graph" defaultSize="56%" minSize="20%">
-                                <GraphView run={run.state} activity={run.activity} events={run.events} />
+                                <GraphView
+                                    run={run.state}
+                                    activity={run.activity}
+                                    events={run.events}
+                                    onSelectNode={setSelectedNode}
+                                />
                             </Panel>
                             <Separator className="resize-handle horizontal" />
                             <Panel id="logs" defaultSize="44%" minSize="20%">

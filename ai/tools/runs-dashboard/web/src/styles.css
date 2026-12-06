@@ -227,50 +227,121 @@ body {
     display: flex;
     flex-direction: column;
 }
-.graph-lanes {
-    padding: 12px 16px;
-    overflow: auto;
-}
-.lane {
+/* Graph styles */
+.graph-toolbar {
+    min-height: 42px;
     display: flex;
-    min-height: 58px;
-    border-bottom: 1px solid #252a34;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 10px;
+    border-bottom: 1px solid #2b303b;
 }
-.lane-name {
-    width: 112px;
-    padding: 16px 8px 0 0;
-    color: #9ba6b6;
-    flex: none;
-    overflow: hidden;
-    text-overflow: ellipsis;
+.graph-toolbar button {
+    background: #202632;
+    color: #8994a6;
+    border: 1px solid #343d4d;
+    border-radius: 4px;
+    padding: 5px 8px;
+    cursor: pointer;
+    text-transform: capitalize;
 }
-.lane-items {
+.graph-toolbar button.active {
+    color: #d9e5fb;
+    border-color: #55739e;
+}
+.graph-toolbar label {
+    margin-left: auto;
     display: flex;
     align-items: center;
     gap: 8px;
-    overflow: auto;
+    color: #9ba6b6;
 }
-.event-node,
-.activity-node {
-    padding: 7px 9px;
-    border-radius: 5px;
+.graph-toolbar input {
+    width: 130px;
+    accent-color: #75a8ff;
+}
+.graph-canvas {
+    flex: 1;
+    min-height: 0;
+    position: relative;
+}
+.graph-lane-labels {
+    position: absolute;
+    z-index: 2;
+    inset: 20px auto 0 0;
+    width: 112px;
+    display: flex;
+    flex-direction: column;
+    pointer-events: none;
+}
+.graph-lane-labels span {
+    height: 100px;
+    padding: 22px 8px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: #9ba6b6;
+    background: #171b23dd;
+    border-bottom: 1px solid #252a34;
+}
+.graph-node {
+    width: 150px;
+    height: 64px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 5px;
+    padding: 8px 10px;
+    border: 1px solid #42516a;
+    border-radius: 6px;
+    color: #d5e0f2;
     background: #283347;
-    color: #cad8f4;
     font-size: 11px;
+}
+.graph-node strong {
+    text-transform: capitalize;
+}
+.graph-node span {
+    color: #95a2b7;
+    overflow: hidden;
+    text-overflow: ellipsis;
     white-space: nowrap;
 }
-.event-node.failed {
-    background: #462c32;
-    color: #ff9ca2;
-}
-.activity-node.read {
+.graph-node.read {
     background: #263843;
 }
-.activity-node.write {
+.graph-node.search {
+    background: #283848;
+}
+.graph-node.write {
     background: #443737;
 }
-.activity-node.shell {
+.graph-node.shell {
     background: #3a3548;
+}
+.graph-node.invoke {
+    background: #3c3545;
+}
+.graph-node.tool {
+    background: #333b37;
+}
+.graph-node.model {
+    background: #273c3a;
+    border-color: #45816f;
+}
+.graph-node.latest {
+    animation: graph-pulse 1.5s ease-in-out infinite;
+}
+@keyframes graph-pulse {
+    50% {
+        box-shadow: 0 0 0 5px #54d5a233;
+        border-color: #54d5a2;
+    }
+}
+.graph-canvas .react-flow__controls button {
+    background: #202632;
+    fill: #cbd4e3;
+    border-color: #343d4d;
 }
 .placeholder {
     margin: auto;
