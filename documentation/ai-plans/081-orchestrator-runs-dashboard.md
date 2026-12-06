@@ -1,7 +1,7 @@
 # Plan 081: Dashboard theo dõi AI Orchestrator (sơ đồ node, log song song, PowerShell thật)
 
 - **Trạng thái:** draft — chốt hướng giao diện với người dùng ngày 2026-12-06, chưa bắt đầu code
-- **Chỗ lưu:** file này nằm ở `ai-project/docs/` như [plan 080](plan-080-agent-throughput.md), vì đây là công cụ của chính workspace AI và `documentation/**` không được git theo dõi. Là công cụ nội bộ nên không có overview cho khách hàng.
+- **Chỗ lưu:** `documentation/ai-plans/`, nơi chứa plan của chính workspace AI (cùng [plan 080](080-agent-throughput.md)); git theo dõi đầy đủ thư mục này. Là công cụ nội bộ nên không có overview cho khách hàng.
 - **Phụ thuộc:** 067 (gọi AI chéo, `ask-ai.ps1`), 080 (gateway, orchestrator, worker). Liên quan: 047 (nhật ký shell, WezTerm).
 - **Dự án chạm tới:** chỉ bộ công cụ chung trong `ai/` của workspace: `ai/tools/lib/RunState.ps1`, `ai/hooks/tool-activity-hook.ps1`, `ai/tools/Invoke-AiOrchestrator.ps1`, `ai/tools/Invoke-AiWorker.ps1`, `ai/tools/agent-gateway/` (bỏ trang `/runs`), `ai/tools/Open-RunsDashboard.ps1`, và thư mục mới `ai/tools/runs-dashboard/`. Không chạm repo trong `src/`.
 
@@ -161,3 +161,4 @@ Chưa vẽ (vẽ sau theo yêu cầu).
 
 - 2026-12-06: tạo plan (draft) từ các lựa chọn giao diện người dùng đã chốt trong phiên.
 - 2026-12-06: chuyển từ `documentation/plans/not-done/081-...` sang `ai-project/docs/` để git theo dõi được; bỏ overview khách hàng theo cách của plan 080.
+- 2026-12-06: chuyển sang `documentation/ai-plans/` (thư mục plan của workspace AI, được mở trong `.gitignore`) theo quyết định người dùng.

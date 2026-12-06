@@ -113,6 +113,8 @@ documentation/**
 !documentation/**/README.md
 !documentation/**/.gitkeep
 !documentation/temp/
+# Plans of the AI workspace itself (kit, hooks, gateway, dashboard) are tracked in full.
+!documentation/ai-plans/**
 
 # --- Machine-specific AI hook configs, written by ai/tools/git/Install-GitGuard.ps1 ---
 /.codex/hooks.json

@@ -1,7 +1,7 @@
 # Plan 080: làm việc với nhiều agent hiệu quả hơn
 
 > **Trạng thái:** done (2026-11-27) — Phase 0 đến 5 đã làm và gộp vào `main` (PR #3, #4); gateway đã chuyển vào kit và chạy lại từ vị trí mới. Việc còn lại là các khoản chưa kiểm chứng ở mục "Còn lại sau plan".
-> **Chỗ lưu:** file này nằm ở `ai-project/docs/` vì `documentation/**` không được git theo dõi (chỉ giữ cây thư mục và README) và máy này không có file plan nào khác. Plan này là công cụ nội bộ của workspace, nên không có overview cho khách hàng.
+> **Chỗ lưu:** `documentation/ai-plans/`, nơi chứa plan của chính workspace AI; git theo dõi đầy đủ thư mục này (chuyển từ `ai-project/docs/` ngày 2026-12-06). Plan này là công cụ nội bộ của workspace, nên không có overview cho khách hàng.
 > **Phụ thuộc:** gateway `ai/tools/agent-gateway` (đã chạy), `ai/rules/agent-usage.md`, `ai-project/work-split.md`.
 
 ## Mục tiêu
