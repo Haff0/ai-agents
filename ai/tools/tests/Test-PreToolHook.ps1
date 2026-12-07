@@ -66,8 +66,10 @@ function Assert-Audit {
 function New-HookCopy {
     param([string]$Name)
     $copy = "$temp/$Name"
-    New-Item -ItemType Directory -Force -Path "$copy/ai/hooks", "$copy/ai/rules" | Out-Null
+    New-Item -ItemType Directory -Force -Path "$copy/ai/hooks", "$copy/ai/rules", "$copy/ai/tools/lib" | Out-Null
     Copy-Item "$root/ai/hooks/*.ps1" "$copy/ai/hooks"
+    # The activity hook loads the run state library.
+    Copy-Item "$root/ai/tools/lib/RunState.ps1" "$copy/ai/tools/lib"
     Copy-Item "$root/ai/rules/*.json" "$copy/ai/rules"
     Copy-Item "$root/ai/project.json" "$copy/ai"
     return $copy
@@ -99,6 +101,14 @@ try {
     $r = Invoke-Tool 'PowerShell' @{ command = "git status; Get-Content '$secretRead'" }
     Assert 'every block reason is reported' ($r.Exit -eq 2 -and $r.Err -match 'db-guard' -and $r.Err -match 'git-guard') "(err=$($r.Err))"
     Assert-Exit 'ordinary read is allowed' (Invoke-Tool 'Read' @{ file_path = "$root/AGENTS.md" }) 0
+    $docs = $project.paths.docsDir
+    Assert-Exit 'docs guard blocks a search in a closed folder' (Invoke-Tool 'Grep' @{ pattern = 'x'; path = "$root/$docs/archive"; glob = '*.md' }) 2 'doc-read-guard'
+    Assert-Exit 'docs guard blocks a shell search in a closed folder' (Invoke-Tool 'PowerShell' @{ command = "rg x $docs/archive" }) 2 'doc-read-guard'
+    Assert-Exit 'docs guard allows a narrow search' (Invoke-Tool 'Grep' @{ pattern = 'x'; path = "$root/$docs"; glob = '*.md' }) 0
+    foreach ($guardFile in 'ai/hooks/search-guard-hook.ps1', 'ai/tools/git/lib/GitGateway.ps1', 'ai/rules/git-guard-policy.json', 'ai/rules/shell-policy.json') {
+        Assert-Exit "editing $guardFile asks" (Invoke-Tool 'Edit' @{ file_path = "$root/$guardFile" }) 0 '"permissionDecision":"ask"'
+    }
+    Assert-Exit 'writing a policy from a shell asks' (Invoke-Tool 'PowerShell' @{ command = 'Set-Content ai/rules/git-guard-policy.json x' }) 0 '"permissionDecision":"ask"'
     Assert-Exit 'editing the dispatcher asks' (Invoke-Tool 'Edit' @{ file_path = "$root/ai/hooks/pre-tool-hook.ps1" }) 0 '"permissionDecision":"ask"'
     Assert-Exit 'writing the dispatcher from a shell asks' (Invoke-Tool 'PowerShell' @{ command = 'Set-Content ai/hooks/pre-tool-hook.ps1 x' }) 0 '"permissionDecision":"ask"'
     Assert-Exit 'policy warning is passed on' (Invoke-Tool 'PowerShell' @{ command = 'Remove-Item -Recurse -Force C:\temp\x' }) 0 'systemMessage'
@@ -122,6 +132,15 @@ try {
     Set-Broken $copy 'db-guard-hook.ps1'
     Assert-Exit 'broken database guard blocks reads' (Invoke-Tool 'Read' @{ file_path = "$copy/ai/project.json" } $copy) 2 'db-guard'
     Assert-Exit 'broken database guard leaves edits' (Invoke-Tool 'Edit' @{ file_path = "$copy/ai/project.json" } $copy) 1 'db-guard'
+
+    $copy = New-HookCopy 'broken-docs'
+    Set-Broken $copy 'doc-read-guard.ps1'
+    Assert-Exit 'broken docs guard never blocks' (Invoke-Tool 'Read' @{ file_path = "$copy/ai/project.json" } $copy) 1 'doc-read-guard'
+
+    $copy = New-HookCopy 'no-optional-pack'
+    Remove-Item -LiteralPath "$copy/ai/hooks/format-guard-hook.ps1" -ErrorAction SilentlyContinue
+    $r = Invoke-Tool 'PowerShell' @{ command = 'Get-Date' } $copy
+    Assert 'missing optional hook is skipped' ($r.Exit -eq 0 -and -not $r.Err) "(exit=$($r.Exit) err=$($r.Err))"
 
     $copy = New-HookCopy 'broken-audit'
     Set-Broken $copy 'shell-audit-hook.ps1'

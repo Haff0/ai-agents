@@ -3,7 +3,7 @@
 # - shell tools: BLOCKS running any file of the scripts folder (only .sql, through the runner, which validates it) and
 #   running any other script whose content reaches the database by itself
 # - Read/Grep: BLOCKS every file in the connect folder, and other files that hold a database password
-# - Edit/Write: BLOCKS the connect folder; ASKS the user before a guard file is changed
+# - Edit/Write: BLOCKS the connect folder; ASKS the user before a guard file (hooks, git gateway, policies) is changed
 # Exit 2 blocks the call. An internal failure also blocks shell and read tools (fail closed); file edits stay possible
 # so a broken guard can be repaired. Dot-source to get the functions (tests); run directly as a hook to process stdin.
 
@@ -159,7 +159,7 @@ function Test-ShellCall {
     $run = Test-ScriptRun $Command $Cwd $Config
     if ($run) { return $run }
 
-    $guard = '(?:ai/tools/db(?![\w-])|db-guard|pre-tool-hook\.ps1|database-access\.md|\.claude/settings)'
+    $guard = '(?:ai/tools/db(?![\w-])|ai/tools/git/lib|ai/hooks/|db-guard|git-guard-policy|shell-policy|pre-tool-hook\.ps1|database-access\.md|\.claude/settings)'
     $writes = '\b(?:Set-Content|Add-Content|Clear-Content|Out-File|Remove-Item|Move-Item|Copy-Item|Rename-Item|New-Item|rm|mv|cp|tee|del)\b|\bsed\s+-i|WriteAll(?:Text|Lines|Bytes)'
     foreach ($segment in ($text -split '&&|\|\||[;\r\n]')) {
         if (($segment -match "(?i)$guard" -and $segment -match "(?i)$writes") -or $segment -match "(?i)(?<![0-9&=-])>{1,2}\s*['""]?[^\s'""|;&]*$guard") {
@@ -213,7 +213,7 @@ function Test-FileCall {
         $relative = $path.Substring($Config.Root.Length).TrimStart('/')
         # A worktree copy of the workspace is not the live guard, so only paths from the real root are protected.
         foreach ($pattern in $Config.Policy.protectedFiles) {
-            if ($relative -match "(?i)$pattern") { return @{ Decision = 'ask'; Reason = "$relative is part of the database guard." } }
+            if ($relative -match "(?i)$pattern") { return @{ Decision = 'ask'; Reason = "$relative is part of the guard setup (hooks, gateway or policy)." } }
         }
     }
     return $null

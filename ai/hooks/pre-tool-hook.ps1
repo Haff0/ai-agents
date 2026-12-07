@@ -1,5 +1,6 @@
 # The one PreToolUse hook registered for Claude Code (.claude/settings.json). It runs the database guard, the git guard,
-# the build guard, the search scope guard and the shell audit in one PowerShell process instead of one process per hook.
+# the build guard, the search scope guard, the docs reading guard, the format guard (pack dotnet) and the shell audit in one
+# PowerShell process instead of one process per hook.
 # - Each hook is loaded into its own module: the scripts use the same variable names with different values.
 # - A guard that cannot load or run blocks the call. File edits stay possible so a broken guard can be repaired.
 # - A failed audit never blocks.
@@ -12,6 +13,8 @@ $script:WriteTools = @('Edit', 'Write', 'NotebookEdit')
 $script:SearchTools = @('Glob', 'Grep') + $script:CommandTools
 
 # Tools = $null means every call; the database guard also checks file reads and edits.
+# Advisory: a failure of the hook itself never blocks (the hook can still block a call by its verdict).
+# Optional: the file belongs to an optional pack of the kit; the hook is skipped when the file is not installed.
 $script:Hooks = @(
     @{ Name = 'db-guard'; File = 'db-guard-hook.ps1'; Tools = $null; Advisory = $false
         Run = { param($raw) Invoke-DbGuard -RawJson $raw } }
@@ -21,6 +24,10 @@ $script:Hooks = @(
         Run = { param($raw) Invoke-BuildGuard -RawJson $raw -Client claude } }
     @{ Name = 'search-guard'; File = 'search-guard-hook.ps1'; Tools = $script:SearchTools; Advisory = $false
         Run = { param($raw) Invoke-SearchGuard -RawJson $raw } }
+    @{ Name = 'doc-read-guard'; File = 'doc-read-guard.ps1'; Tools = @('Read') + $script:SearchTools; Advisory = $true
+        Run = { param($raw) Invoke-DocReadGuard -RawJson $raw } }
+    @{ Name = 'format-guard'; File = 'format-guard-hook.ps1'; Tools = $script:CommandTools; Advisory = $true; Optional = $true
+        Run = { param($raw) Invoke-FormatGuard -RawJson $raw } }
     @{ Name = 'shell-audit'; File = 'shell-audit-hook.ps1'; Tools = @('Bash', 'PowerShell'); Advisory = $true
         Run = { param($raw) Invoke-ShellAudit -RawJson $raw } }
     @{ Name = 'tool-activity'; File = 'tool-activity-hook.ps1'; Tools = $null; Advisory = $true
@@ -36,7 +43,10 @@ function Get-ToolName {
 
 function Select-Hook {
     param([string]$Tool)
-    return @($script:Hooks | Where-Object { -not $_.Tools -or $_.Tools -contains $Tool -or (-not $Tool -and -not $_.Advisory) })
+    return @($script:Hooks | Where-Object {
+            ($_.Tools -contains $Tool -or -not $_.Tools -or (-not $Tool -and -not $_.Advisory)) -and
+            (-not $_.Optional -or (Test-Path -LiteralPath (Join-Path $PSScriptRoot $_.File)))
+        })
 }
 
 # Returns @{ ExitCode; StdOut; StdErr }, also when the hook itself fails.

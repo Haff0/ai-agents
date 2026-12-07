@@ -13,8 +13,10 @@
     "dotnet": [
       "ai/rules/csharpier.md",
       "ai/hooks/csharpier-hook.ps1",
+      "ai/hooks/format-guard-hook.ps1",
       "ai/tools/Format-ChangedCSharp.ps1",
-      "ai/tools/tests/Test-FormatChangedCSharp.ps1"
+      "ai/tools/tests/Test-FormatChangedCSharp.ps1",
+      "ai/tools/tests/Test-FormatGuard.ps1"
     ],
     "gateway": [
       "ai/tools/agent-gateway"
@@ -42,10 +44,18 @@
     },
     {
       "event": "PreToolUse",
-      "matcher": "Read|Grep|PowerShell|Bash",
+      "matcher": "Read|Grep|Glob|PowerShell|Bash|Monitor|mcp__terminal__run_in_terminal",
       "type": "command",
       "shell": "powershell",
-      "command": "& \"$env:CLAUDE_PROJECT_DIR/ai/hooks/doc-read-guard.ps1\""
+      "command": "& \"$env:CLAUDE_PROJECT_DIR/ai/hooks/doc-read-guard.ps1\"; exit $LASTEXITCODE"
+    },
+    {
+      "event": "PreToolUse",
+      "matcher": "PowerShell|Bash|Monitor|mcp__terminal__run_in_terminal",
+      "type": "command",
+      "shell": "powershell",
+      "command": "& \"$env:CLAUDE_PROJECT_DIR/ai/hooks/format-guard-hook.ps1\"; exit $LASTEXITCODE",
+      "pack": "dotnet"
     },
     {
       "event": "PreToolUse",
