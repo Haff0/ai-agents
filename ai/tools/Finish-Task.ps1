@@ -52,11 +52,16 @@ try {
     if (-not $pub.ok) { throw $pub.error }
     if ($pub.push.attempted -and -not $pub.push.ok) { throw "push failed: $($pub.push.detail)" }
 
-    if ($Source -eq 'jira') {
+    if ($Source -in @('jira', 'plan')) {
         try {
             . (Join-Path $PSScriptRoot 'lib/RunState.ps1')
+            $runId = if ($Source -eq 'plan' -and $loc.Id -notmatch '^plan-') {
+                ConvertTo-SafeRunId "plan-$($loc.Id)"
+            } else {
+                ConvertTo-SafeRunId $loc.Id
+            }
             $isDone = ($Status -match '(?i)done|merged|closed|complete|pr\b|handover')
-            [void](Update-AiRunState -RunId $loc.Id -Patch @{
+            [void](Update-AiRunState -RunId $runId -Patch @{
                     workflowStep  = $(if ($isDone) { 6 } else { 5 })
                     step          = $(if ($Step) { $Step } else { 'handover' })
                     status        = $(if ($isDone) { 'done' } else { 'running' })
@@ -65,7 +70,7 @@ try {
                     logFile       = $loc.LogFile
                     needsDecision = [ordered]@{ required = ($Owner -match '(?i)user|human|người'); kind = $(if ($Owner -match '(?i)user|human|người') { 'user-action' } else { $null }); summary = $Next; where = $loc.LogFile; actionCommand = $null }
                 })
-            Add-AiRunEvent -RunId $loc.Id -Phase 'handover' -Status 'ok' -Message "Finish-Task: $Status (next: $Next, owner: $Owner)."
+            Add-AiRunEvent -RunId $runId -Phase 'handover' -Status 'ok' -Message "Finish-Task: $Status (next: $Next, owner: $Owner)."
         }
         catch { }
     }

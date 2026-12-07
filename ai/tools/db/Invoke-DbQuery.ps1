@@ -29,6 +29,7 @@ $ErrorActionPreference = 'Stop'
 $root = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..\..\..'))
 $record = [ordered]@{ ts = (Get-Date).ToString('o'); env = $Env; database = $null; file = $File; sha256 = $null; decision = 'error'; detail = $null; rows = 0 }
 $exitCode = 1
+$activityWatch = [Diagnostics.Stopwatch]::StartNew()
 $connect = $null
 
 function Write-DbAudit {
@@ -103,5 +104,7 @@ catch {
 finally {
     # An unaudited run is reported but does not hide the result.
     try { Write-DbAudit $record } catch { [Console]::Error.WriteLine("WARNING: audit record not written: $($_.Exception.Message)") }
+    $activityWatch.Stop()
+    try { . (Join-Path $PSScriptRoot '..\lib\AiActivityHelper.ps1'); Write-GatewayActivity -Category 'read' -Tool 'Invoke-DbQuery' -Target "$Env : $File" -Verdict $(if ($exitCode -eq 2) { 'blocked' } else { 'allowed' }) -Status $(if ($exitCode -eq 0) { 'ok' } elseif ($exitCode -eq 2) { 'blocked' } else { 'error' }) -DurationMs $activityWatch.ElapsedMilliseconds -ExitCode $exitCode -Cwd (Get-Location).Path -HintPath $File } catch { }
 }
 exit $exitCode

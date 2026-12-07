@@ -12,12 +12,24 @@ import {
 } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
 import type { RunActivity, RunEvent, RunState } from '../api/types';
-import { buildGraph, type GraphNode } from '../graph/buildGraph';
+import { buildGraph, formatDuration, type ActivityStatus, type GraphNode } from '../graph/buildGraph';
 import { layoutGraph } from '../graph/layout';
 
 export type SelectedNodeDetail = Pick<
     GraphNode,
-    'lane' | 'kind' | 'ts' | 'endTs' | 'count' | 'targets' | 'omittedTargets'
+    | 'lane'
+    | 'kind'
+    | 'ts'
+    | 'endTs'
+    | 'count'
+    | 'targets'
+    | 'omittedTargets'
+    | 'status'
+    | 'verdict'
+    | 'durationMs'
+    | 'errorCount'
+    | 'blockedCount'
+    | 'sources'
 >;
 const categories = ['model', 'read', 'search', 'write', 'shell', 'invoke', 'tool'];
 const icons: Record<string, string> = {
@@ -29,14 +41,30 @@ const icons: Record<string, string> = {
     invoke: '↗',
     tool: '⚙',
 };
+const statusLabels: Record<ActivityStatus, string> = {
+    ok: '',
+    running: '◌ running',
+    blocked: '⊘ blocked',
+    error: '✕ error',
+};
+
+function NodeTags({ data }: { data: GraphNode }) {
+    return (
+        <>
+            {data.status !== 'ok' && <span className={`node-tag ${data.status}`}>{statusLabels[data.status]}</span>}
+            {data.durationMs !== null && <span className="node-tag duration">{formatDuration(data.durationMs)}</span>}
+        </>
+    );
+}
 
 function ActivityNode({ data }: NodeProps<Node<GraphNode>>) {
     return (
         <div
-            className={`graph-node ${data.kind} ${data.latest ? 'latest' : ''}`}
+            className={`graph-node ${data.kind} status-${data.status} ${data.latest ? 'latest' : ''}`}
             title={`${data.label} · ${data.ts}`}
         >
             <Handle type="target" position={Position.Left} />
+            <NodeTags data={data} />
             <strong>
                 {icons[data.kind]} {data.kind} {data.count > 1 && `×${data.count}`}
             </strong>
@@ -103,6 +131,54 @@ function GraphCanvas({
     );
 }
 
+interface ToolbarProps {
+    hidden: string[];
+    onToggleCategory: (category: string) => void;
+    issuesOnly: boolean;
+    onToggleIssues: () => void;
+    slider: number;
+    onSlider: (value: number) => void;
+}
+
+function GraphToolbar({ hidden, onToggleCategory, issuesOnly, onToggleIssues, slider, onSlider }: ToolbarProps) {
+    return (
+        <div className="graph-toolbar">
+            {categories.map((category) => (
+                <button
+                    key={category}
+                    className={hidden.includes(category) ? '' : 'active'}
+                    onClick={() => onToggleCategory(category)}
+                >
+                    {category}
+                </button>
+            ))}
+            <button className={`issues-toggle ${issuesOnly ? 'active' : ''}`} onClick={onToggleIssues}>
+                Issues only
+            </button>
+            <label>
+                Replay{' '}
+                <input
+                    type="range"
+                    min="0"
+                    max="1000"
+                    value={slider}
+                    onChange={(event) => onSlider(Number(event.target.value))}
+                />
+            </label>
+            <button onClick={() => onSlider(1000)}>Live</button>
+        </div>
+    );
+}
+
+// Replay cut-off between the first and last node; undefined means live (no clipping).
+function replayCutoff(nodes: GraphNode[], slider: number): string | undefined {
+    const start = nodes[0]?.ts;
+    const end = nodes.at(-1)?.endTs;
+    if (slider >= 1000 || !start || !end) return undefined;
+    const span = Date.parse(end) - Date.parse(start);
+    return new Date(Date.parse(start) + (span * slider) / 1000).toISOString();
+}
+
 export function GraphView({
     run,
     activity,
@@ -116,27 +192,22 @@ export function GraphView({
 }) {
     const [hidden, setHidden] = useState<string[]>([]);
     const [slider, setSlider] = useState(1000);
+    const [issuesOnly, setIssuesOnly] = useState(false);
     const full = useMemo(
         () => buildGraph(events, activity, { hiddenCategories: new Set() }),
         [events, activity],
     );
-    const start = full.nodes[0]?.ts;
-    const end = full.nodes.at(-1)?.endTs;
-    const until =
-        slider >= 1000 || !start || !end
-            ? undefined
-            : new Date(
-                  Date.parse(start) + ((Date.parse(end) - Date.parse(start)) * slider) / 1000,
-              ).toISOString();
+    const until = replayCutoff(full.nodes, slider);
     const graph = useMemo(
-        () => buildGraph(events, activity, { hiddenCategories: new Set(hidden), until }),
-        [events, activity, hidden, until],
+        () => buildGraph(events, activity, { hiddenCategories: new Set(hidden), until, onlyIssues: issuesOnly }),
+        [events, activity, hidden, until, issuesOnly],
     );
     const positioned = useMemo(() => layoutGraph(graph.nodes, graph.edges, graph.lanes), [graph]);
     const toggle = (category: string) =>
         setHidden((current) =>
             current.includes(category) ? current.filter((item) => item !== category) : [...current, category],
         );
+    const emptyMessage = issuesOnly && full.nodes.length ? 'No issues in this run' : 'Waiting for run activity';
     return (
         <section className="graph-panel panel">
             <div className="panel-heading">
@@ -145,30 +216,16 @@ export function GraphView({
                     {activity.length} activity · {events.length} events
                 </span>
             </div>
-            <div className="graph-toolbar">
-                {categories.map((category) => (
-                    <button
-                        key={category}
-                        className={hidden.includes(category) ? '' : 'active'}
-                        onClick={() => toggle(category)}
-                    >
-                        {category}
-                    </button>
-                ))}
-                <label>
-                    Replay{' '}
-                    <input
-                        type="range"
-                        min="0"
-                        max="1000"
-                        value={slider}
-                        onChange={(event) => setSlider(Number(event.target.value))}
-                    />
-                </label>
-                <button onClick={() => setSlider(1000)}>Live</button>
-            </div>
+            <GraphToolbar
+                hidden={hidden}
+                onToggleCategory={toggle}
+                issuesOnly={issuesOnly}
+                onToggleIssues={() => setIssuesOnly((current) => !current)}
+                slider={slider}
+                onSlider={setSlider}
+            />
             {!graph.nodes.length ? (
-                <div className="placeholder">Waiting for run activity</div>
+                <div className="placeholder">{emptyMessage}</div>
             ) : (
                 // useReactFlow in GraphCanvas needs a provider above it.
                 <ReactFlowProvider key={run?.runId ?? 'none'}>

@@ -14,8 +14,10 @@ New-Item -ItemType Directory -Force -Path $runsDir | Out-Null
 
 $oldRuns = $env:AI_RUNS_DIR
 $oldRunId = $env:AI_TASK_RUN_ID
+$oldIngestUrl = $env:AI_RUNS_INGEST_URL
 $env:AI_RUNS_DIR = $runsDir
 Remove-Item Env:\AI_TASK_RUN_ID -ErrorAction SilentlyContinue
+Remove-Item Env:\AI_RUNS_INGEST_URL -ErrorAction SilentlyContinue
 $failures = 0
 
 function Check([string]$Name, [bool]$Ok, $Detail = '') {
@@ -81,8 +83,7 @@ try {
         Add-AiToolActivity -RunId $runId -Ai 'claude' -Category 'read' -Tool 'Read' -Target "file-$i.txt" -Detail "n=$i" -SessionId "s$i"
     }
     Check 'a) 20 parallel Add-AiToolActivity calls finish without errors' (@($errs).Count -eq 0) (@($errs) -join '; ')
-    $stateA = Get-Content -Raw -LiteralPath (Join-Path $runsDir "$runA\state.json") | ConvertFrom-Json
-    Check 'a) state.json activityCount = 20' ($stateA.activityCount -eq 20) "activityCount=$($stateA.activityCount)"
+    Check 'a) Add-AiToolActivity does not create state.json' (-not (Test-Path -LiteralPath (Join-Path $runsDir "$runA\state.json")))
     $linesA = @(Read-Jsonl (Join-Path $runsDir "$runA\activity.jsonl"))
     Check 'a) activity.jsonl has 20 valid JSON lines' ($linesA.Count -eq 20) "lines=$($linesA.Count)"
     $badA = @($linesA | Where-Object { -not ($_.ts -and $_.ai -and $_.category -and $_.tool -and $_.target) })
@@ -105,6 +106,7 @@ try {
     $runC = 'run-c'
     Add-AiToolActivity -RunId $runC -Ai 'codex' -Category 'shell' -Tool 'command_execution' -Target 'ls' -AgentRole 'executor' -Model 'gpt-test'
     Add-AiToolActivity -RunId $runC -Ai 'claude' -Category 'read' -Tool 'Read' -Target 'x.txt'
+    Update-AiRunState -RunId $runC -Patch @{ step = 'plan' } | Out-Null
     $stateC = Get-Content -Raw -LiteralPath (Join-Path $runsDir "$runC\state.json") | ConvertFrom-Json
     Check 'c) new state.json has schemaVersion 1' ($stateC.schemaVersion -eq 1) "schemaVersion=$($stateC.schemaVersion)"
     $linesC = @(Read-Jsonl (Join-Path $runsDir "$runC\activity.jsonl"))
@@ -141,9 +143,8 @@ try {
     [void](Wait-Job -Job $jobs -Timeout 120)
     $jobErrors = @($jobs | Where-Object { $_.State -ne 'Completed' })
     $jobs | Remove-Job -Force -ErrorAction SilentlyContinue
-    $stateE = Get-Content -Raw -LiteralPath (Join-Path $runsDir "$runE\state.json") | ConvertFrom-Json
     $linesE = @(Read-Jsonl (Join-Path $runsDir "$runE\activity.jsonl"))
-    Check 'e) 6 writers in separate processes: activityCount = 6 and 6 lines' ($jobErrors.Count -eq 0 -and $stateE.activityCount -eq 6 -and $linesE.Count -eq 6) "jobsNotCompleted=$($jobErrors.Count) count=$($stateE.activityCount) lines=$($linesE.Count)"
+    Check 'e) 6 writers in separate processes: 6 lines without state.json' ($jobErrors.Count -eq 0 -and $linesE.Count -eq 6 -and -not (Test-Path -LiteralPath (Join-Path $runsDir "$runE\state.json"))) "jobsNotCompleted=$($jobErrors.Count) lines=$($linesE.Count)"
 
     # f) fail open: a lock held by someone else must not block or lose the write beyond the 2 s wait.
     $runF = 'run-f'
@@ -171,6 +172,37 @@ try {
         try { [void]$holderPs.EndInvoke($holderHandle) } catch { }
         $holderPs.Dispose()
     }
+
+    # g) extended activity fields, length clamping, and HTTP ingest fail-open fallback.
+    $runG = 'run-g'
+    $longTarget = 't' * 250
+    $longDetail = 'd' * 200
+    $longCallId = 'c' * 150
+    Add-AiToolActivity -RunId $runG -Ai 'claude' -Category 'shell' -Tool 'Bash' -Target $longTarget -Detail $longDetail `
+        -CallId $longCallId -Phase 'end' -Verdict 'allowed' -Status 'ok' -DurationMs 42 -ExitCode 0 -Source 'hook'
+    $linesG = @(Read-Jsonl (Join-Path $runsDir "$runG\activity.jsonl"))
+    $recG = $linesG[0]
+    Check 'g) extended fields written accurately' (
+        $recG.phase -eq 'end' -and $recG.verdict -eq 'allowed' -and $recG.status -eq 'ok' -and
+        $recG.durationMs -eq 42 -and $recG.exitCode -eq 0 -and $recG.source -eq 'hook'
+    ) (($recG | ConvertTo-Json -Compress))
+    Check 'g) target, detail, and callId clamped to schema max lengths' (
+        $recG.target.Length -eq 200 -and $recG.detail.Length -eq 160 -and $recG.callId.Length -eq 120
+    ) "t=$($recG.target.Length) d=$($recG.detail.Length) c=$($recG.callId.Length)"
+
+    $listener = New-Object System.Net.Sockets.TcpListener([System.Net.IPAddress]::Loopback, 0)
+    $listener.Start()
+    $closedPort = $listener.LocalEndpoint.Port
+    $listener.Stop()
+    $env:AI_RUNS_INGEST_URL = "http://127.0.0.1:$closedPort/api/ingest/activity"
+    try {
+        Add-AiToolActivity -RunId $runG -Ai 'claude' -Category 'read' -Tool 'Read' -Target 'fallback.txt' -Source 'hook'
+    }
+    finally {
+        Remove-Item Env:\AI_RUNS_INGEST_URL -ErrorAction SilentlyContinue
+    }
+    $linesG2 = @(Read-Jsonl (Join-Path $runsDir "$runG\activity.jsonl"))
+    Check 'g) closed ingest port falls back to local activity.jsonl' ($linesG2.Count -eq 2 -and $linesG2[1].target -eq 'fallback.txt') "lines=$($linesG2.Count)"
 
     # d) Resolve-ActivityRunId: the active run owns only calls inside its own worktree.
     . $activityHook
@@ -206,6 +238,7 @@ catch {
 finally {
     if ($null -eq $oldRuns) { Remove-Item Env:\AI_RUNS_DIR -ErrorAction SilentlyContinue } else { $env:AI_RUNS_DIR = $oldRuns }
     if ($null -eq $oldRunId) { Remove-Item Env:\AI_TASK_RUN_ID -ErrorAction SilentlyContinue } else { $env:AI_TASK_RUN_ID = $oldRunId }
+    if ($null -eq $oldIngestUrl) { Remove-Item Env:\AI_RUNS_INGEST_URL -ErrorAction SilentlyContinue } else { $env:AI_RUNS_INGEST_URL = $oldIngestUrl }
     Remove-Item -LiteralPath $tempRoot -Recurse -Force -ErrorAction SilentlyContinue
 }
 

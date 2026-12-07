@@ -1,11 +1,17 @@
-# Advisory PreToolUse hook that records every Read, Search (Grep/Glob), Write (Edit/Write), Invoke (Agent/cross-AI),
+# Advisory activity log that records every Read, Search (Grep/Glob), Write (Edit/Write), Invoke (Agent/cross-AI),
 # and Shell tool call in real time to %LOCALAPPDATA%\AiKit\runs\<runId>\activity.jsonl (override: AI_RUNS_DIR).
+# - pre-tool-hook.ps1 calls it after the guards with the verdict: 'blocked' writes one single record; 'allowed' writes
+#   a start record and a start-state file that post-tool-activity-hook.ps1 closes with durationMs and status.
 # - Never blocks any tool call (ExitCode = 0 on normal path; fail-open on errors).
 # - Never stores file contents or secrets (only path/pattern/command head, masked via Hide-Secret).
 # - Keep compatible with Windows PowerShell 5.1 (invoked by pre-tool-hook.ps1).
 
 . (Join-Path $PSScriptRoot 'shell-audit-hook.ps1')          # Hide-Secret
-. (Join-Path $PSScriptRoot '..\tools\lib\RunState.ps1')    # Add-AiToolActivity, Get-ActiveAiRun
+. (Join-Path $PSScriptRoot '..\tools\lib\RunState.ps1')    # Add-AiToolActivity, Get-ActiveAiRun, ConvertTo-SafeRunId
+. (Join-Path $PSScriptRoot '..\tools\lib\RunRouting.ps1')  # Resolve-RunRoute
+
+$script:CallStateMaxAgeMinutes = 60
+$script:CallStatePruneOdds = 50
 
 function Get-ToolInputProp {
     param($InputObj, [string[]]$Names)
@@ -38,7 +44,10 @@ function Test-PathInsideDir {
 }
 
 function Resolve-ActivityRunId {
-    param([string]$HintPath, [string]$Cwd)
+    param([string]$HintPath, [string]$Cwd, [string]$SessionId = '')
+    if (Get-Command Resolve-RunRoute -ErrorAction SilentlyContinue) {
+        return (Resolve-RunRoute -HintPath $HintPath -Cwd $Cwd -SessionId $SessionId)
+    }
     if ($env:AI_TASK_RUN_ID) { return (ConvertTo-SafeRunId $env:AI_TASK_RUN_ID) }
     foreach ($candidate in @($HintPath, $Cwd)) {
         if ([string]::IsNullOrEmpty($candidate)) { continue }
@@ -123,22 +132,151 @@ function ConvertTo-ActivityEntry {
     }
 }
 
-function Invoke-ToolActivityLog {
+function Get-OptionalProp {
+    param($Obj, [string]$Name)
+    if ($null -eq $Obj -or -not $Obj.PSObject.Properties[$Name]) { return $null }
+    return $Obj.PSObject.Properties[$Name].Value
+}
+
+function Get-PayloadString {
+    param($Payload, [string]$Name)
+    $value = Get-OptionalProp $Payload $Name
+    if ($null -eq $value) { return $null }
+    return [string]$value
+}
+
+# Returns the payload when it names a tool; $null for an empty or unrelated payload. Malformed JSON throws.
+function ConvertFrom-ActivityPayload {
     param([string]$RawJson)
+    if ([string]::IsNullOrWhiteSpace($RawJson)) { return $null }
+    $payload = $RawJson.TrimStart([char]0xFEFF) | ConvertFrom-Json
+    if (-not $payload -or -not $payload.PSObject.Properties['tool_name']) { return $null }
+    return $payload
+}
+
+# Claude sends tool_use_id; a payload without one gets a fresh id, so its end record cannot be linked.
+function Get-ActivityCallId {
+    param($Payload)
+    $raw = Get-PayloadString $Payload 'tool_use_id'
+    if ([string]::IsNullOrWhiteSpace($raw)) { $raw = Get-PayloadString $Payload 'call_id' }
+    if ([string]::IsNullOrWhiteSpace($raw)) { return [guid]::NewGuid().ToString('N') }
+    $safe = $raw -replace '[^A-Za-z0-9._-]', '-'
+    return $safe.Substring(0, [Math]::Min($safe.Length, 120))
+}
+
+function New-ActivityBase {
+    param($Payload, $Entry, [string]$RunId, [string]$CallId)
+    $aiName = if ($env:AI_CALLER) { $env:AI_CALLER } else { 'claude' }
+    $agentRole = if ($env:AI_AGENT_ROLE) { $env:AI_AGENT_ROLE } else { $null }
+    $model = if ($env:AI_MODEL) { $env:AI_MODEL } else { $null }
+    return @{
+        runId     = $RunId
+        callId    = $CallId
+        ai        = $aiName
+        agentRole = $agentRole
+        model     = $model
+        sessionId = Get-PayloadString $Payload 'session_id'
+        category  = $Entry.category
+        tool      = $Entry.tool
+        target    = $Entry.target
+        detail    = $Entry.detail
+    }
+}
+
+# Passes only the fields that the loaded Add-AiToolActivity accepts, so this hook works before and after RunState gains them.
+function Add-ActivityRecord {
+    param([hashtable]$Base, [hashtable]$Extra)
+    $record = @{}
+    foreach ($key in $Base.Keys) { $record[$key] = $Base[$key] }
+    foreach ($key in $Extra.Keys) { $record[$key] = $Extra[$key] }
+    $supported = @((Get-Command Add-AiToolActivity).Parameters.Keys)
+    $splat = @{}
+    foreach ($key in $record.Keys) {
+        if ($supported -contains $key) { $splat[$key] = $record[$key] }
+    }
+    Add-AiToolActivity @splat
+}
+
+function Get-CallStateDir {
+    if ($env:AI_TOOL_CALLS_TEMP) { return $env:AI_TOOL_CALLS_TEMP }
+    return Join-Path ([IO.Path]::GetTempPath()) 'aikit-tool-calls'
+}
+
+function Get-CallStatePath {
+    param([string]$CallId)
+    return Join-Path (Get-CallStateDir) ($CallId + '.json')
+}
+
+function Save-CallStart {
+    param([string]$CallId, [hashtable]$State)
+    $dir = Get-CallStateDir
+    if (-not (Test-Path -LiteralPath $dir)) { New-Item -ItemType Directory -Force -Path $dir | Out-Null }
+    $json = $State | ConvertTo-Json -Compress
+    $utf8NoBom = New-Object -TypeName Text.UTF8Encoding -ArgumentList $false
+    [IO.File]::WriteAllText((Get-CallStatePath $CallId), $json, $utf8NoBom)
+}
+
+# Reads and deletes the start-state file of a call; $null when the call never started.
+function Read-CallStart {
+    param([string]$CallId)
+    $path = Get-CallStatePath $CallId
+    if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { return $null }
+    try { return [IO.File]::ReadAllText($path) | ConvertFrom-Json }
+    finally { Remove-Item -LiteralPath $path -Force -ErrorAction SilentlyContinue }
+}
+
+function Remove-StaleCallStates {
+    $dir = Get-CallStateDir
+    if (-not (Test-Path -LiteralPath $dir)) { return }
+    $cutoff = (Get-Date).AddMinutes(-$script:CallStateMaxAgeMinutes)
+    Get-ChildItem -LiteralPath $dir -Filter '*.json' -File |
+        Where-Object { $_.LastWriteTime -lt $cutoff } |
+        Remove-Item -Force -ErrorAction SilentlyContinue
+}
+
+# About one call in 50 sweeps the folder, so the hook does not scan it on every call.
+function Invoke-OpportunisticPrune {
+    if ((Get-Random -Maximum $script:CallStatePruneOdds) -eq 0) { Remove-StaleCallStates }
+}
+
+function Add-BlockedActivity {
+    param([hashtable]$Base, [string]$BlockReason)
+    $reason = if ($BlockReason) { "blocked: $BlockReason" } else { 'blocked' }
+    $detail = Limit-ActivityText -Text ((@($reason, $Base.detail) | Where-Object { $_ }) -join ' | ') -Max 140
+    Add-ActivityRecord -Base $Base -Extra @{ detail = $detail; phase = 'single'; verdict = 'blocked'; status = 'blocked'; source = 'hook' }
+}
+
+function Add-AllowedActivity {
+    param([hashtable]$Base)
+    Add-ActivityRecord -Base $Base -Extra @{ phase = 'start'; verdict = 'allowed'; status = 'running'; source = 'hook' }
+    $state = @{
+        startTicks = [DateTime]::UtcNow.Ticks
+        runId      = $Base.runId
+        category   = $Base.category
+        tool       = $Base.tool
+        target     = $Base.target
+        sessionId  = $Base.sessionId
+        ai         = $Base.ai
+        agentRole  = $Base.agentRole
+        model      = $Base.model
+    }
+    Save-CallStart -CallId $Base.callId -State $state
+    Invoke-OpportunisticPrune
+}
+
+# Verdict 'blocked' records a single blocked call; 'allowed' starts a call that the post hook ends.
+function Invoke-ToolActivityLog {
+    param([string]$RawJson, [string]$Verdict = 'allowed', [string]$BlockReason = '')
     try {
-        if ([string]::IsNullOrWhiteSpace($RawJson)) { return @{ ExitCode = 0; StdOut = ''; StdErr = '' } }
-        $payload = $RawJson.TrimStart([char]0xFEFF) | ConvertFrom-Json
-        if (-not $payload -or -not $payload.PSObject.Properties['tool_name']) {
-            return @{ ExitCode = 0; StdOut = ''; StdErr = '' }
-        }
+        $payload = ConvertFrom-ActivityPayload $RawJson
+        if (-not $payload) { return @{ ExitCode = 0; StdOut = ''; StdErr = '' } }
         $entry = ConvertTo-ActivityEntry -Payload $payload
-        $cwd = if ($payload.PSObject.Properties['cwd']) { [string]$payload.cwd } else { '' }
-        $sessionId = if ($payload.PSObject.Properties['session_id']) { [string]$payload.session_id } else { $null }
-        $runId = Resolve-ActivityRunId -HintPath $entry.hintPath -Cwd $cwd
-        $aiName = if ($env:AI_CALLER) { $env:AI_CALLER } else { 'claude' }
-        $agentRole = if ($env:AI_AGENT_ROLE) { $env:AI_AGENT_ROLE } else { $null }
-        $model = if ($env:AI_MODEL) { $env:AI_MODEL } else { $null }
-        Add-AiToolActivity -RunId $runId -Ai $aiName -Category $entry.category -Tool $entry.tool -Target $entry.target -Detail $entry.detail -SessionId $sessionId -AgentRole $agentRole -Model $model
+        $cwd = [string](Get-PayloadString $payload 'cwd')
+        $sessionId = [string](Get-PayloadString $payload 'session_id')
+        $runId = Resolve-ActivityRunId -HintPath $entry.hintPath -Cwd $cwd -SessionId $sessionId
+        $base = New-ActivityBase -Payload $payload -Entry $entry -RunId $runId -CallId (Get-ActivityCallId $payload)
+        if ($Verdict -eq 'blocked') { Add-BlockedActivity -Base $base -BlockReason $BlockReason }
+        else { Add-AllowedActivity -Base $base }
         return @{ ExitCode = 0; StdOut = ''; StdErr = '' }
     }
     catch {

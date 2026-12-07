@@ -14,6 +14,7 @@ $script:SearchTools = @('Glob', 'Grep') + $script:CommandTools
 
 # Tools = $null means every call; the database guard also checks file reads and edits.
 # Advisory: a failure of the hook itself never blocks (the hook can still block a call by its verdict).
+# tool-activity runs last, after the merge, with the verdict; its result is ignored.
 # Optional: the file belongs to an optional pack of the kit; the hook is skipped when the file is not installed.
 $script:Hooks = @(
     @{ Name = 'db-guard'; File = 'db-guard-hook.ps1'; Tools = $null; Advisory = $false
@@ -31,7 +32,7 @@ $script:Hooks = @(
     @{ Name = 'shell-audit'; File = 'shell-audit-hook.ps1'; Tools = @('Bash', 'PowerShell'); Advisory = $true
         Run = { param($raw) Invoke-ShellAudit -RawJson $raw } }
     @{ Name = 'tool-activity'; File = 'tool-activity-hook.ps1'; Tools = $null; Advisory = $true
-        Run = { param($raw) Invoke-ToolActivityLog -RawJson $raw } }
+        Run = { param($raw, $verdict = 'allowed', $reason = '') Invoke-ToolActivityLog -RawJson $raw -Verdict $verdict -BlockReason $reason } }
 )
 
 # Empty when the payload cannot be read; every guard then runs and rejects it itself.
@@ -51,11 +52,11 @@ function Select-Hook {
 
 # Returns @{ ExitCode; StdOut; StdErr }, also when the hook itself fails.
 function Invoke-OneHook {
-    param($Hook, [string]$RawJson, [string]$Tool)
+    param($Hook, [string]$RawJson, [string]$Tool, [object[]]$Extra = @())
     try {
         $path = Join-Path $PSScriptRoot $Hook.File
         $module = New-Module -ArgumentList $path -ScriptBlock { param($file) . $file; Export-ModuleMember -Function @() }
-        $result = & $module $Hook.Run $RawJson
+        $result = & $module $Hook.Run $RawJson @Extra
         if ($null -eq $result.ExitCode) { throw 'the hook returned no result.' }
         return $result
     }
@@ -96,8 +97,17 @@ function Merge-HookResult {
 function Invoke-PreToolHook {
     param([string]$RawJson)
     $tool = Get-ToolName $RawJson
-    $results = @(foreach ($hook in (Select-Hook $tool)) { Invoke-OneHook $hook $RawJson $tool })
-    return Merge-HookResult $results
+    $hooks = @(Select-Hook $tool)
+    $guards = @($hooks | Where-Object { $_.Name -ne 'tool-activity' })
+    $results = @(foreach ($hook in $guards) { Invoke-OneHook $hook $RawJson $tool })
+    $outcome = Merge-HookResult $results
+    # Activity is recorded with the final verdict; its result is dropped, so it can neither block nor clear a block.
+    $verdict = if ($outcome.ExitCode -eq 2) { 'blocked' } else { 'allowed' }
+    $reason = if ($verdict -eq 'blocked') { [string]$outcome.StdErr } else { '' }
+    foreach ($hook in @($hooks | Where-Object { $_.Name -eq 'tool-activity' })) {
+        $null = Invoke-OneHook $hook $RawJson $tool @($verdict, $reason)
+    }
+    return $outcome
 }
 
 if ($MyInvocation.InvocationName -ne '.') {

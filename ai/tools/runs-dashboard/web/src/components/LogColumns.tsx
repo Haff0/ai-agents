@@ -1,9 +1,9 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Terminal } from '@xterm/xterm';
 import { FitAddon } from '@xterm/addon-fit';
 import { api } from '../api/client';
 import type { RunState } from '../api/types';
-import { getLogDelta } from '../terminal/logDelta';
+import { resolveLiveChunk } from '../terminal/logDelta';
 import '@xterm/xterm/css/xterm.css';
 
 interface LogColumn {
@@ -17,15 +17,23 @@ function LogTerminal({
     runId,
     column,
     refreshKey,
+    resyncKey,
 }: {
     runId: string | null;
     column: LogColumn;
     refreshKey: number;
+    resyncKey: number;
 }) {
     const mount = useRef<HTMLDivElement>(null);
     const written = useRef('');
+    const offsetRef = useRef<number | undefined>(undefined);
     const terminal = useRef<Terminal | null>(null);
     const [error, setError] = useState('');
+    const clearLog = useCallback(() => {
+        written.current = '';
+        offsetRef.current = undefined;
+        terminal.current?.reset();
+    }, []);
     useEffect(() => {
         if (!mount.current) return;
         const instance = new Terminal({
@@ -48,21 +56,27 @@ function LogTerminal({
             instance.dispose();
         };
     }, []);
+    useEffect(() => clearLog(), [clearLog, runId, column.file]);
+    useEffect(() => {
+        if (resyncKey > 0) clearLog();
+    }, [clearLog, resyncKey]);
     useEffect(() => {
         if (!runId || !terminal.current) return;
         let cancelled = false;
+        // A superseded request is cancelled, so the next one still starts from the same offset.
         void api
-            .live(runId, column.file)
+            .live(runId, column.file, { offset: offsetRef.current })
             .then((result) => {
                 if (cancelled) return;
                 const instance = terminal.current;
                 if (!instance) return;
                 const atBottom = instance.buffer.active.viewportY >= instance.buffer.active.baseY;
-                const delta = getLogDelta(written.current, result.content);
-                if (delta.reset) instance.reset();
-                written.current = result.content;
-                if (delta.text)
-                    instance.write(delta.text, () => {
+                const chunk = resolveLiveChunk(written.current, offsetRef.current, result);
+                if (chunk.reset) instance.reset();
+                written.current = chunk.snapshot;
+                offsetRef.current = chunk.nextOffset;
+                if (chunk.text)
+                    instance.write(chunk.text, () => {
                         if (atBottom) instance.scrollToBottom();
                     });
                 setError('');
@@ -74,10 +88,6 @@ function LogTerminal({
             cancelled = true;
         };
     }, [runId, column.file, refreshKey]);
-    useEffect(() => {
-        written.current = '';
-        terminal.current?.reset();
-    }, [runId, column.file]);
     return (
         <article className="log-card">
             <header>
@@ -98,12 +108,14 @@ export function LogColumns({
     liveLogs,
     streamFile,
     streamRunId,
+    streamKind,
     streamVersion,
 }: {
     run: RunState | null;
     liveLogs: string[];
     streamFile?: string;
     streamRunId?: string;
+    streamKind?: string;
     streamVersion: number;
 }) {
     const columns = useMemo(() => {
@@ -126,6 +138,8 @@ export function LogColumns({
             .map((file) => ({ file, role: file, target: file, model: '', status: 'available' }));
         return [...agentColumns, ...extras];
     }, [run?.activeAgents, liveLogs]);
+    // A resync has no run or file of its own, so every column reloads from its cursor reset.
+    const isResync = streamKind === 'resync';
     return (
         <section className="logs-panel panel">
             <div className="panel-heading">
@@ -133,16 +147,18 @@ export function LogColumns({
                 <span>{columns.length} log files</span>
             </div>
             <div className="log-columns">
-                {columns.map((column) => (
-                    <LogTerminal
-                        key={`${run?.runId}:${column.file}`}
-                        runId={run?.runId ?? null}
-                        column={column}
-                        refreshKey={
-                            streamRunId === run?.runId && streamFile === column.file ? streamVersion : 0
-                        }
-                    />
-                ))}
+                {columns.map((column) => {
+                    const isStreamed = streamRunId === run?.runId && streamFile === column.file;
+                    return (
+                        <LogTerminal
+                            key={`${run?.runId}:${column.file}`}
+                            runId={run?.runId ?? null}
+                            column={column}
+                            refreshKey={isResync || isStreamed ? streamVersion : 0}
+                            resyncKey={isResync ? streamVersion : 0}
+                        />
+                    );
+                })}
                 {!columns.length && (
                     <div className="placeholder">Log columns will appear when agents start.</div>
                 )}

@@ -220,6 +220,41 @@ function Add-AiRunEvent {
     Append-JsonlLine -Path (Join-Path $dir 'events.jsonl') -Record $rec
 }
 
+function Limit-ActivityText {
+    param([string]$Value, [int]$MaxLength)
+    if ([string]::IsNullOrEmpty($Value)) { return $Value }
+    if ($Value.Length -le $MaxLength) { return $Value }
+    return $Value.Substring(0, $MaxLength)
+}
+
+function Send-AiActivityIngest {
+    param([string]$Url, [string]$RunId, [System.Collections.IDictionary]$Record)
+    if ([string]::IsNullOrWhiteSpace($Url)) { return $false }
+    $payload = [ordered]@{ runId = (ConvertTo-SafeRunId $RunId) }
+    foreach ($k in $Record.Keys) { $payload[$k] = $Record[$k] }
+    $resp = $null
+    try {
+        $req = [System.Net.HttpWebRequest]([System.Net.WebRequest]::Create($Url))
+        $req.Method = 'POST'
+        $req.ContentType = 'application/json; charset=utf-8'
+        $req.Timeout = 150
+        $req.ReadWriteTimeout = 150
+        $req.AllowAutoRedirect = $false
+        $req.Proxy = $null
+        if ($env:RUNS_DASHBOARD_TOKEN) {
+            $req.Headers['Authorization'] = "Bearer $($env:RUNS_DASHBOARD_TOKEN)"
+        }
+        $bytes = $script:RunStateUtf8.GetBytes(($payload | ConvertTo-Json -Compress -Depth 8))
+        $req.ContentLength = $bytes.Length
+        $stream = $req.GetRequestStream()
+        try { $stream.Write($bytes, 0, $bytes.Length) } finally { $stream.Dispose() }
+        $resp = [System.Net.HttpWebResponse]$req.GetResponse()
+        return ([int]$resp.StatusCode -eq 200)
+    }
+    catch { return $false }
+    finally { if ($resp) { $resp.Dispose() } }
+}
+
 function Add-AiToolActivity {
     param(
         [string]$RunId,
@@ -230,32 +265,34 @@ function Add-AiToolActivity {
         [string]$Detail = '',
         [string]$SessionId = $null,
         [string]$AgentRole = $null,
-        [string]$Model = $null
+        [string]$Model = $null,
+        [string]$CallId = $null,
+        [string]$Phase = $null,
+        [string]$Verdict = $null,
+        [string]$Status = $null,
+        [Nullable[int]]$DurationMs = $null,
+        [Nullable[int]]$ExitCode = $null,
+        [string]$Source = $null
     )
-    $dir = Get-AiRunDir $RunId
-    $now = (Get-Date).ToUniversalTime().ToString('o')
     $rec = [ordered]@{
-        ts        = $now
-        ai        = $(if ($Ai) { $Ai } else { 'unknown' })
-        agentRole = $(if ([string]::IsNullOrEmpty($AgentRole)) { $null } else { $AgentRole })
-        model     = $(if ([string]::IsNullOrEmpty($Model)) { $null } else { $Model })
-        category  = $Category
-        tool      = $Tool
-        target    = $Target
-        detail    = $Detail
-        sessionId = $SessionId
+        ts         = (Get-Date).ToUniversalTime().ToString('o')
+        ai         = $(if ($Ai) { $Ai } else { 'unknown' })
+        agentRole  = $(if ([string]::IsNullOrEmpty($AgentRole)) { $null } else { $AgentRole })
+        model      = $(if ([string]::IsNullOrEmpty($Model)) { $null } else { $Model })
+        category   = $Category
+        tool       = $Tool
+        target     = $(if ($null -eq $Target) { '' } else { Limit-ActivityText $Target 200 })
+        detail     = $(if ($null -eq $Detail) { $null } else { Limit-ActivityText $Detail 160 })
+        sessionId  = $SessionId
+        callId     = $(if ([string]::IsNullOrEmpty($CallId)) { $null } else { Limit-ActivityText $CallId 120 })
+        phase      = $(if ([string]::IsNullOrEmpty($Phase)) { $null } else { $Phase })
+        verdict    = $(if ([string]::IsNullOrEmpty($Verdict)) { $null } else { $Verdict })
+        status     = $(if ([string]::IsNullOrEmpty($Status)) { $null } else { $Status })
+        durationMs = $(if ($null -ne $DurationMs -and $DurationMs -lt 0) { 0 } else { $DurationMs })
+        exitCode   = $ExitCode
+        source     = $(if ([string]::IsNullOrEmpty($Source)) { $null } else { $Source })
     }
-    # The activity line and the counter share one lock so the counter always matches the number of lines written.
-    $lock = Enter-AiRunLock -RunId $RunId
-    try {
-        Append-JsonlLine -Path (Join-Path $dir 'activity.jsonl') -Record $rec
-
-        $state = Get-RunStateObject -RunId $RunId
-        $count = if ($state.Contains('activityCount') -and $null -ne $state['activityCount']) { [int]$state['activityCount'] } else { 0 }
-        $state['activityCount'] = $count + 1
-        $state['lastActivity'] = [ordered]@{ ts = $now; ai = $rec.ai; category = $Category; tool = $Tool; target = $Target }
-        $state['updatedAt'] = $now
-        Write-Utf8Atomic -Path (Join-Path $dir 'state.json') -Content ($state | ConvertTo-Json -Depth 10)
-    }
-    finally { Exit-AiRunLock $lock }
+    if (Send-AiActivityIngest -Url $env:AI_RUNS_INGEST_URL -RunId $RunId -Record $rec) { return }
+    $dir = Get-AiRunDir $RunId
+    Append-JsonlLine -Path (Join-Path $dir 'activity.jsonl') -Record $rec
 }

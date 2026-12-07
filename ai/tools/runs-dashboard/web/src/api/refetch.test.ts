@@ -8,7 +8,8 @@ describe('SSE refetch mapping', () => {
             { runId: 'abc', query: 'activity' },
         ]);
     });
-    it('refreshes runs for global active changes', () => {
+    it('refreshes runs for global active changes and resyncs', () => {
         expect(refetchTargets({ runId: 'abc', kind: 'active' })).toEqual([{ runId: null, query: 'runs' }]);
+        expect(refetchTargets({ runId: '', kind: 'resync' })).toEqual([{ runId: null, query: 'runs' }]);
     });
 });

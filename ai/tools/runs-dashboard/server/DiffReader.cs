@@ -31,6 +31,7 @@ public sealed class DiffReader(ReaderOptions options, RunsStore store)
     {
         var script = Path.Combine(options.KitRoot, "ai", "tools", "git", "Invoke-Git.ps1");
         var start = new ProcessStartInfo("pwsh") { WorkingDirectory = cwd, UseShellExecute = false, RedirectStandardOutput = true, RedirectStandardError = true, CreateNoWindow = true };
+        start.Environment["AI_SKIP_ACTIVITY"] = "1";
         foreach (var arg in new[] { "-NoProfile", "-File", script, "-C", cwd }.Concat(args)) start.ArgumentList.Add(arg);
         using var process = Process.Start(start) ?? throw new InvalidOperationException("Could not start the Git gateway.");
         var stdout = process.StandardOutput.ReadToEndAsync(ct); var stderr = process.StandardError.ReadToEndAsync(ct);

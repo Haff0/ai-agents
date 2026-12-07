@@ -85,6 +85,13 @@
       "type": "command",
       "shell": "powershell",
       "command": "& \"$env:CLAUDE_PROJECT_DIR/ai/hooks/sync-agents-hook.ps1\""
+    },
+    {
+      "event": "PostToolUse",
+      "matcher": "PowerShell|Bash|Monitor|mcp__terminal__run_in_terminal|Read|Grep|Glob|Edit|Write|NotebookEdit|Agent",
+      "type": "command",
+      "shell": "powershell",
+      "command": "$d = $env:CLAUDE_PROJECT_DIR; if (-not $d) { $d = (Get-Location).Path }; try { & \"$d/ai/hooks/post-tool-activity-hook.ps1\" } catch { }; exit 0"
     }
   ],
   "docsExamples": [

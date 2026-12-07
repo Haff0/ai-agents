@@ -14,6 +14,20 @@ function Stop-Gateway {
     exit 3
 }
 
+function ConvertTo-ProcessArgument {
+    param([string]$Value)
+    if ($Value -notmatch '[\s"]') { return $Value }
+    $escaped = $Value -replace '(\\*)"', '$1$1\"'
+    $escaped = $escaped -replace '(\\+)$', '$1$1'
+    return '"' + $escaped + '"'
+}
+
+function Set-ProcessEnvironment {
+    param($Info, [string]$Name, [string]$Value)
+    if ($PSVersionTable.PSVersion.Major -ge 7) { $Info.Environment[$Name] = $Value }
+    else { $Info.EnvironmentVariables[$Name] = $Value }
+}
+
 try {
     $argv = [Environment]::GetCommandLineArgs()
     $start = -1
@@ -26,26 +40,38 @@ try {
 
     . (Join-Path $PSScriptRoot 'lib/GitGateway.ps1')
     $cwd = (Get-Location).ProviderPath
+    $repoHint = $cwd
+    for ($k = 0; $k -lt ($gitArgs.Count - 1); $k++) {
+        if ($gitArgs[$k] -ceq '-C') { $repoHint = [string]$gitArgs[$k + 1]; break }
+    }
     $check = Test-GitInvocation -GitArgs $gitArgs -Cwd $cwd
     Write-GitGatewayLog -GitArgs $gitArgs -Cwd $cwd -Check $check
     if (-not $check.Allowed) {
+        try { . (Join-Path $PSScriptRoot '..\lib\AiActivityHelper.ps1'); Write-GatewayActivity -Category 'shell' -Tool 'Invoke-Git' -Target "git $($gitArgs -join ' ')" -Detail $check.Reason -Verdict 'blocked' -Status 'blocked' -ExitCode 3 -Cwd $cwd -HintPath $repoHint } catch { }
         Stop-Gateway "DENIED - $($check.Reason). Do not work around this; fix the command or ask the user to run it."
     }
 
     # The child inherits the console handles, so output (also binary) passes through unchanged.
     $info = [Diagnostics.ProcessStartInfo]::new('git')
-    foreach ($a in $gitArgs) { $info.ArgumentList.Add($a) }
+    if ($PSVersionTable.PSVersion.Major -ge 7) { foreach ($a in $gitArgs) { $info.ArgumentList.Add($a) } }
+    else { $info.Arguments = (($gitArgs | ForEach-Object { ConvertTo-ProcessArgument ([string]$_) }) -join ' ') }
     $info.UseShellExecute = $false
     $info.WorkingDirectory = $cwd
-    $info.Environment['AI_GIT_GATEWAY'] = '1'
-    $info.Environment['GIT_EDITOR'] = 'true'
-    $info.Environment['GIT_SEQUENCE_EDITOR'] = 'true'
-    $info.Environment['GIT_PAGER'] = 'cat'
-    foreach ($name in @($info.Environment.Keys | Where-Object { $_ -match '^GIT_(CONFIG|EXEC_PATH|EXTERNAL_DIFF)' })) {
-        [void]$info.Environment.Remove($name)
+    Set-ProcessEnvironment $info 'AI_GIT_GATEWAY' '1'
+    Set-ProcessEnvironment $info 'GIT_EDITOR' 'true'
+    Set-ProcessEnvironment $info 'GIT_SEQUENCE_EDITOR' 'true'
+    Set-ProcessEnvironment $info 'GIT_PAGER' 'cat'
+    $environment = if ($PSVersionTable.PSVersion.Major -ge 7) { $info.Environment } else { $info.EnvironmentVariables }
+    foreach ($name in @($environment.Keys | Where-Object { $_ -match '^GIT_(CONFIG|EXEC_PATH|EXTERNAL_DIFF)' })) {
+        [void]$environment.Remove($name)
     }
+    $sw = [Diagnostics.Stopwatch]::StartNew()
     $process = [Diagnostics.Process]::Start($info)
     $process.WaitForExit()
+    $sw.Stop()
+    if (-not ($env:AI_GIT_INTERNAL -eq '1' -and $gitArgs -contains 'rev-parse')) {
+        try { . (Join-Path $PSScriptRoot '..\lib\AiActivityHelper.ps1'); Write-GatewayActivity -Category 'shell' -Tool 'Invoke-Git' -Target "git $($gitArgs -join ' ')" -DurationMs ([int]$sw.ElapsedMilliseconds) -ExitCode $process.ExitCode -Status $(if ($process.ExitCode -eq 0) { 'ok' } else { 'error' }) -Cwd $cwd -HintPath $repoHint } catch { }
+    }
     exit $process.ExitCode
 }
 catch {

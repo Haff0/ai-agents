@@ -45,6 +45,7 @@ $script:Utf8 = New-Object Text.UTF8Encoding($false)
 . (Join-Path $PSScriptRoot '..\hooks\shell-audit-hook.ps1')
 . (Join-Path $PSScriptRoot 'lib\TokenUsage.ps1')
 . (Join-Path $PSScriptRoot 'lib\CodexEvents.ps1')
+. (Join-Path $PSScriptRoot 'lib\AiActivityHelper.ps1')
 
 # True for a PowerShell process started as `pwsh ... -File <...>ask-ai.ps1 ...`. A process whose command line only
 # mentions the script inside -Command text (a shell that launched us) is not an instance of it.
@@ -243,6 +244,7 @@ function Complete-Call {
         usage      = $Audit.Usage   # plan 082: { inputTokens, cachedInputTokens, outputTokens, totalTokens, costUsd } or $null
     }
     Write-CallAudit -Record $record
+    Write-GatewayActivity -Category 'invoke' -Tool 'ask-ai' -Target "$Target$(if ($Model) { "/$Model" })" -DurationMs $DurationMs -ExitCode $Audit.ExitCode -Status $(if ($Ok) { 'ok' } elseif ($ErrorCode -match 'blocked|refus|denied') { 'blocked' } else { 'error' }) -Verdict $(if (-not $Ok -and $ErrorCode -match 'blocked|refus|denied') { 'blocked' } else { 'allowed' }) -Cwd (Get-Location).Path -HintPath $PromptFile
     [Console]::Out.WriteLine(($envelope | ConvertTo-Json -Compress -Depth 4))
     if ($Ok) { exit 0 } else { exit 1 }
 }
@@ -435,6 +437,7 @@ catch {
     # Any unexpected failure still yields an envelope so callers never parse a stack trace.
     $envelope = [ordered]@{ ok = $false; target = $Target; durationMs = 0; summary = (Hide-Secret $_.Exception.Message); truncated = $false; error = 'internal-error'; verified = $null }
     Write-CallAudit -Record ([ordered]@{ type = 'cross-ai-call'; ts = (Get-Date).ToString('o'); ai = $(if ($env:AI_CALLER) { $env:AI_CALLER } else { 'unknown' }); target = $Target; ok = $false; error = 'internal-error' })
+    Write-GatewayActivity -Category 'invoke' -Tool 'ask-ai' -Target "$Target$(if ($Model) { "/$Model" })" -Status 'error' -Cwd (Get-Location).Path -HintPath $PromptFile
     [Console]::Out.WriteLine(($envelope | ConvertTo-Json -Compress -Depth 4))
     exit 1
 }

@@ -30,6 +30,7 @@ $ErrorActionPreference = 'Stop'
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 . (Join-Path $PSScriptRoot 'git/lib/GitGateway.ps1')
 . (Join-Path $PSScriptRoot 'lib/TokenUsage.ps1')
+. (Join-Path $PSScriptRoot 'lib/AiActivityHelper.ps1')
 $gateway = (Join-Path $PSScriptRoot 'git/Invoke-Git.ps1') -replace '\\', '/'
 $gitCall = "pwsh -NoProfile -File $gateway"
 $cfg = Get-Content -Raw -Encoding UTF8 -LiteralPath (Join-Path $repoRoot 'ai/project.json') | ConvertFrom-Json
@@ -37,6 +38,7 @@ $wtTop = ($cfg.paths.worktreesDir -split '[\\/]')[0]
 $extraTools = @($cfg.workerAllowedTools | Where-Object { $_ } | ForEach-Object { "Bash($($_):*)" })
 
 function Out-Result($ok, $exit, $ms, $last, $diff, $err) {
+    Write-GatewayActivity -Category 'invoke' -Tool 'Invoke-AiWorker' -Target "$Target$(if ($model) { "/$model" })" -DurationMs $ms -ExitCode $exit -Verdict $(if (-not $ok -and [string]$err -match 'refus|blocked|denied') { 'blocked' } else { 'allowed' }) -Status $(if ($ok) { 'ok' } elseif ([string]$err -match 'refus|blocked|denied') { 'blocked' } else { 'error' }) -Cwd $Worktree -HintPath $Worktree
     [Console]::Out.WriteLine(([ordered]@{ ok = $ok; target = $Target; exitCode = $exit; durationMs = $ms; lastMessageFile = $last; diffStat = $diff; error = $err } | ConvertTo-Json -Compress))
     exit ($(if ($ok) { 0 } else { 1 }))
 }
@@ -204,7 +206,10 @@ $job = Start-Job -ArgumentList $cmd, $argv, $runDir, $prompt, $envMap, $promptAs
     $codexState = $null
     $stat = @{ activities = 0 }
     $claudeOk = $false
-    if ($isClaude) { try { . (Join-Path $libDir 'TokenUsage.ps1'); $claudeOk = $true } catch { $claudeOk = $false } }   # stream-json lines become readable live-log text
+    if ($isClaude) { try { . (Join-Path $libDir 'TokenUsage.ps1'); . (Join-Path $libDir 'ClaudeStreamEvents.ps1'); $claudeOk = $true } catch { $claudeOk = $false } }
+    if ($isClaude -and $claudeOk -and $taskRunId) {
+        try { . (Join-Path $libDir 'RunState.ps1'); $recordOk = $true } catch { $recordOk = $false }
+    }
     if ($isCodex) {
         try {
             . (Join-Path $libDir 'CodexEvents.ps1')
@@ -220,7 +225,7 @@ $job = Start-Job -ArgumentList $cmd, $argv, $runDir, $prompt, $envMap, $promptAs
     $addActivity = {
         param($act)
         try {
-            Add-AiToolActivity -RunId $taskRunId -Ai 'codex' -Category $act.Category -Tool $act.Tool -Target $act.Target -Detail $act.Detail -AgentRole $agentRole -Model $model
+            Add-AiToolActivity -RunId $taskRunId -Ai $(if ($isClaude) { 'claude' } else { 'codex' }) -Category $act.Category -Tool $act.Tool -Target $act.Target -Detail $act.Detail -AgentRole $agentRole -Model $model
             $stat.activities++
         }
         catch { }
@@ -253,7 +258,14 @@ $job = Start-Job -ArgumentList $cmd, $argv, $runDir, $prompt, $envMap, $promptAs
         $prompt | & $cmd @argv 2>&1 | ForEach-Object {
             $line = "$_"
             [void]$buf.AppendLine($line)   # the raw line stays in the result buffer
-            $shown = if ($codexOk) { & $liveText $line } elseif ($claudeOk) { try { ConvertFrom-ClaudeStreamLine -Line $line } catch { $line } } else { $line }
+            if ($claudeOk) {
+                try {
+                    $claudeEvent = ConvertFrom-ClaudeEventLine -Line $line
+                    $shown = if ($claudeEvent) { $claudeEvent.Text } else { $line }
+                    if ($recordOk -and $claudeEvent) { foreach ($act in $claudeEvent.Activities) { & $addActivity $act } }
+                } catch { $shown = $line }
+            }
+            else { $shown = if ($codexOk) { & $liveText $line } else { $line } }
             if ($liveLog -and $null -ne $shown -and ($shown -ne '' -or -not $codexOk)) { try { [IO.File]::AppendAllText($liveLog, "$shown`n", $utf8) } catch { } }
         }
     }

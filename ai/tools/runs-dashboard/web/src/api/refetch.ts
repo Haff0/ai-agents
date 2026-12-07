@@ -7,9 +7,9 @@ export interface RefetchTarget {
 }
 
 export function refetchTargets(change: StreamChange): RefetchTarget[] {
-    if (change.kind === 'active') return [{ runId: null, query: 'runs' }];
+    if (change.kind === 'active' || change.kind === 'resync') return [{ runId: null, query: 'runs' }];
     const targets: RefetchTarget[] = [{ runId: change.runId, query: 'run' }];
-    const queries: Record<Exclude<StreamChange['kind'], 'active'>, QueryKey[]> = {
+    const queries: Record<Exclude<StreamChange['kind'], 'active' | 'resync'>, QueryKey[]> = {
         state: ['runs'],
         events: ['events'],
         activity: ['activity'],

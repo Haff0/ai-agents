@@ -97,9 +97,13 @@ if ($Branch) {
 $ok = (-not $Branch) -or [bool]$wt.ok
 if ($ok) {
     try {
-        . (Join-Path $PSScriptRoot 'lib/RunState.ps1')
+        . (Join-Path $PSScriptRoot 'lib/RunRouting.ps1')
         $wtFull = if ($wt -and $wt.path) { [string]$wt.path } else { '' }
-        Set-ActiveAiRun -RunId $id -Key $Key.ToUpperInvariant() -Repo $Repo -Worktree $wtFull
+        if ($wtFull) {
+            Register-AiWorktreeRun -RunId $id -Worktree $wtFull -Key $Key.ToUpperInvariant() -Source 'jira' -Repo $Repo -Branch $Branch
+        } else {
+            Set-ActiveAiRun -RunId $id -Key $Key.ToUpperInvariant() -Repo $Repo -Worktree ''
+        }
         [void](Update-AiRunState -RunId $id -Patch @{
                 key          = $Key.ToUpperInvariant()
                 repo         = $Repo

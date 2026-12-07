@@ -1,6 +1,6 @@
 # Plan 083: Nâng cấp pipeline ghi log, định tuyến run và streaming cho Runs Dashboard
 
-- **Trạng thái:** in-progress — Phase 0 đã khóa hợp đồng dữ liệu; đang triển khai đồng thời Phase 1–10 bằng 10 worker (`vibe`, `codex`, `claude haiku`, `agy gemini-4-hydrogen`)
+- **Trạng thái:** in-progress — đã hoàn tất toàn bộ mã nguồn và 10 file test của Phase 0–11; đã kiểm tra bằng đọc mã nguồn, chưa chạy build/test (chờ người dùng cho phép chạy `Build-RunsDashboard.ps1` và bộ test theo `ai/rules/build-test.md`)
 - **Chỗ lưu:** `documentation/ai-plans/`, nơi chứa plan của chính workspace AI (cùng [plan 080](080-agent-throughput.md), [plan 081](081-orchestrator-runs-dashboard.md) và [plan 082](082-token-diet.md)); git theo dõi đầy đủ thư mục này. Là công cụ nội bộ nên không có overview cho khách hàng.
 - **Phụ thuộc:** 067 (`ask-ai.ps1`), 080 (gateway, orchestrator, worker), 081 (`RunState.ps1`, `RunsReader`, dashboard), 082 (`Publish-RootRepo.ps1`, đo token). Liên quan: 047 (nhật ký shell audit).
 - **Dự án chạm tới:** chỉ bộ công cụ chung của workspace: `ai/hooks/`, `ai/tools/`, `ai/tools/runs-dashboard/`, `.claude/settings.json`. Không chạm repo trong `src/`.
@@ -204,6 +204,10 @@ Quy ước: các phase trong cùng **Wave 1** có tập file tạo/sửa **rời
 - [ ] `_session` tách theo ngày, gom nhóm gọn trên sidebar, có cơ chế tự xoay file lớn và `Prune-AiRuns.ps1` hỗ trợ `-DryRun` (`Test-RunRetention.ps1`).
 - [ ] `Build-RunsDashboard.ps1` và toàn bộ test hồi quy sẵn có của workspace đạt 100%.
 
+> [!warning] Chưa kiểm chứng
+> - **Đã kiểm:** đọc mã nguồn đối chiếu hợp đồng toàn bộ 48 file tạo/sửa qua Phase 0–11; kiểm tra cú pháp AST PowerShell trên toàn bộ 22 file `.ps1` (0 lỗi); quét tĩnh tính khả chuyển của `ai/` theo `ai/kit.json`; gỡ sạch cả 10 worktree và nhánh tạm bằng `Remove-TaskWorktree.ps1`.
+> - **Chưa kiểm:** chưa chạy `Build-RunsDashboard.ps1`, `npx vitest run`, và các script test (`Test-ChangeStream.ps1`, `Test-IncrementalStore.ps1`, `Test-RunState.ps1`, `Test-ToolActivityHook.ps1`, `Test-GatewayActivity.ps1`, `Test-TranscriptCollector.ps1`, `Test-RunRouting.ps1`, `Test-RunRetention.ps1`, `Test-RunsReader.ps1`, `Test-PreToolHook.ps1`) do tuân thủ `ai/rules/build-test.md` (chỉ chạy khi người dùng yêu cầu rõ).
+
 ## 7. Rủi ro
 
 | Rủi ro | Mức | Giảm thiểu |
@@ -223,3 +227,4 @@ Chưa vẽ (vẽ sau theo yêu cầu).
 
 - 2026-12-07: tạo plan (draft) bao phủ 4 mức ưu tiên cải thiện ghi/lấy log cho Runs Dashboard, tách thành Phase 0 (khóa hợp đồng), Phase 1–10 (10 track độc lập file chạy đồng thời ở Wave 1) và Phase 11 (đấu nối & nghiệm thu ở Wave 2).
 - 2026-12-07: người dùng duyệt triển khai với tổ hợp 4 họ AI CLI (`vibe`, `codex`, `claude haiku`, `agy gemini-4-hydrogen`); hoàn tất Phase 0 (khóa hợp đồng schema/TS/C#) và mở Wave 1 cho 10 worker.
+- 2026-12-07: hoàn tất Wave 1 (10 worker chạy song song trên 10 worktree riêng: `p01`, `p04`, `p09` bằng `agy gemini-4-hydrogen` đạt sau 105–144s; `p02`, `p07`, `p08` bằng `codex`/`codex-agent`/`codex-work` đạt sau 153–566s; `p03`, `p05`, `p06` bằng `claude haiku` đạt sau 153–246s; `p10` trên `vibe` dừng ở `token_limit`, thử `agy` bị chặn quyền shell ở chế độ headless, chuyển sang `claude haiku` đạt sau 244s) và hoàn tất Phase 11 (đấu nối `Program.cs`, `DiffReader.cs`, `App.tsx`, `refetch.ts`, `tool-activity-hook.ps1`, `.claude/settings.json`, `ai/kit.json`; sửa 5 điểm lệch giao diện giữa các worker). Đã kiểm tra bằng đọc mã nguồn; chưa chạy build/test.

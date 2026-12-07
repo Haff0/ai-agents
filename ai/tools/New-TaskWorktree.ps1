@@ -82,6 +82,23 @@ $br = (Invoke-Git -Root $path -GitArgs @('branch', '--show-current')).Lines -joi
 $st = (Invoke-Git -Root $path -GitArgs @('status', '--short')).Lines
 $rem = (Invoke-Git -Root $path -GitArgs @('remote', '-v')).Lines | Select-Object -First 1
 $ok = ($br -eq $Branch) -and (@($st).Count -eq 0) -and ([bool]$rem)
+if ($ok) {
+    try {
+        . (Join-Path $PSScriptRoot 'lib/RunRouting.ps1')
+        $runSource = if ($Plan) { 'plan' } else { 'jira' }
+        $jiraMatch = [regex]::Match("$Branch $Slug", '(?i)\b([a-z]{2,10}-\d{2,6})\b')
+        $runKey = if (-not $Plan -and $jiraMatch.Success) { $jiraMatch.Groups[1].Value.ToUpperInvariant() } else { '' }
+        $rawRunId = if ($Plan) {
+            if ($Plan -match '^plan-') { $Plan } else { "plan-$Plan" }
+        } elseif ($jiraMatch.Success) {
+            $jiraMatch.Groups[1].Value
+        } else {
+            $Slug
+        }
+        Register-AiWorktreeRun -RunId $rawRunId -Worktree $path -Key $runKey -Source $runSource -Repo $Repo -Branch $Branch
+    }
+    catch { }
+}
 [pscustomobject]@{
     ok = $ok; path = $path; branch = $br; base = $Base; startPoint = $start; toplevel = $top; statusClean = (@($st).Count -eq 0); remote = $rem
     fetchSkipped = [bool]$fetchRes.Skipped; sparseCheckout = $useSparse

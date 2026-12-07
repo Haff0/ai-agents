@@ -3,6 +3,7 @@ import type { RunState } from '../api/types';
 import type { SelectedNodeDetail } from './GraphView';
 import { DiffPanel } from '../panels/DiffPanel';
 import { renderPlan } from '../panels/planHtml';
+import { formatDuration } from '../graph/buildGraph';
 
 type Tab = 'Plan' | 'Diff' | 'Detail';
 function PlanPanel({ plan }: { plan: string }) {
@@ -18,6 +19,32 @@ function PlanPanel({ plan }: { plan: string }) {
     }, [plan]);
     if (!plan) return <p>No plan yet.</p>;
     return <div className="rendered-plan" dangerouslySetInnerHTML={{ __html: html }} />;
+}
+function StatusRows({ detail }: { detail: SelectedNodeDetail }) {
+    return (
+        <>
+            <dt>Status</dt>
+            <dd>{detail.status}</dd>
+            {detail.verdict && (
+                <>
+                    <dt>Verdict</dt>
+                    <dd>{detail.verdict}</dd>
+                </>
+            )}
+            {detail.durationMs !== null && (
+                <>
+                    <dt>Duration</dt>
+                    <dd>{formatDuration(detail.durationMs)}</dd>
+                </>
+            )}
+            {detail.sources.length > 0 && (
+                <>
+                    <dt>Sources</dt>
+                    <dd>{detail.sources.join(', ')}</dd>
+                </>
+            )}
+        </>
+    );
 }
 function DetailPanel({ detail }: { detail: SelectedNodeDetail | null }) {
     if (!detail) return <p>Select a graph node to see its details.</p>;
@@ -39,6 +66,7 @@ function DetailPanel({ detail }: { detail: SelectedNodeDetail | null }) {
                 </dd>
                 <dt>Count</dt>
                 <dd>{detail.count}</dd>
+                <StatusRows detail={detail} />
             </dl>
             <h4>Targets</h4>
             <ul>

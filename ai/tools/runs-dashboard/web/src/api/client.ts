@@ -23,6 +23,18 @@ async function request<T>(path: string): Promise<T> {
     return (await response.json()) as T;
 }
 
+type QueryValue = string | number | undefined;
+
+/** Appends only the defined params, so callers can pass optional cursors straight through. */
+function withQuery(path: string, params: Record<string, QueryValue>): string {
+    const pairs = Object.entries(params)
+        .filter((entry): entry is [string, string | number] => entry[1] !== undefined)
+        .map(([key, value]) => `${key}=${encodeURIComponent(String(value))}`);
+    return pairs.length ? `${path}?${pairs.join('&')}` : path;
+}
+
+const runPath = (id: string) => `/api/runs/${encodeURIComponent(id)}`;
+
 export async function createSession(token: string): Promise<void> {
     const response = await fetch('/api/session', {
         method: 'POST',
@@ -41,20 +53,34 @@ export const api = {
     runs: () => request<RunsResponse>('/api/runs'),
     run: (id: string) =>
         request<{ ok: boolean; runId: string; state: RunState; liveLogs: string[]; hasPlan: boolean }>(
-            `/api/runs/${encodeURIComponent(id)}`,
+            runPath(id),
         ),
-    events: (id: string) =>
-        request<Collection<RunEvent>>(`/api/runs/${encodeURIComponent(id)}/events?limit=250`),
-    activity: (id: string) =>
-        request<Collection<RunActivity>>(`/api/runs/${encodeURIComponent(id)}/activity?limit=1000`),
-    plan: (id: string) => request<ContentResponse>(`/api/runs/${encodeURIComponent(id)}/plan`),
-    live: (id: string, file: string) =>
+    events: (id: string, opts?: { limit?: number; afterOffset?: number }) =>
+        request<Collection<RunEvent>>(
+            withQuery(`${runPath(id)}/events`, {
+                limit: opts?.limit ?? 250,
+                afterOffset: opts?.afterOffset,
+            }),
+        ),
+    activity: (id: string, opts?: { limit?: number; before?: string; afterOffset?: number }) =>
+        request<Collection<RunActivity>>(
+            withQuery(`${runPath(id)}/activity`, {
+                limit: opts?.limit ?? 1000,
+                before: opts?.before,
+                afterOffset: opts?.afterOffset,
+            }),
+        ),
+    plan: (id: string) => request<ContentResponse>(`${runPath(id)}/plan`),
+    live: (id: string, file: string, opts?: { tailChars?: number; offset?: number }) =>
         request<ContentResponse>(
-            `/api/runs/${encodeURIComponent(id)}/live/${encodeURIComponent(file)}?tailChars=60000`,
+            withQuery(`${runPath(id)}/live/${encodeURIComponent(file)}`, {
+                tailChars: opts?.tailChars ?? 60000,
+                offset: opts?.offset,
+            }),
         ),
-    diff: (id: string) => request<DiffResponse>(`/api/runs/${encodeURIComponent(id)}/diff`),
+    diff: (id: string) => request<DiffResponse>(`${runPath(id)}/diff`),
     diffFile: (id: string, path: string) =>
         request<DiffFileResponse>(
-            `/api/runs/${encodeURIComponent(id)}/diff/file?path=${encodeURIComponent(path)}`,
+            `${runPath(id)}/diff/file?path=${encodeURIComponent(path)}`,
         ),
 };

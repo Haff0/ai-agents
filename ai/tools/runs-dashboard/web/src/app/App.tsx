@@ -42,6 +42,11 @@ export function App() {
     const onChange = useCallback(
         (change: Parameters<typeof refetchTargets>[0]) => {
             setStreamChange((current) => ({ ...change, version: current.version + 1 }));
+            if (change.kind === 'resync') {
+                void runs.refresh();
+                if (selectedId) void run.refresh(change);
+                return;
+            }
             for (const target of refetchTargets(change)) {
                 if (target.query === 'runs') void runs.refresh();
                 if (target.runId === selectedId) void run.refresh(change);
@@ -119,6 +124,7 @@ export function App() {
                                     liveLogs={selected?.liveLogs ?? []}
                                     streamFile={streamChange.file}
                                     streamRunId={streamChange.runId}
+                                    streamKind={streamChange.kind}
                                     streamVersion={streamChange.version}
                                 />
                             </Panel>
@@ -133,8 +139,9 @@ export function App() {
                         plan={run.plan}
                         detail={selectedNode}
                         refreshKey={
-                            streamChange.runId === selectedId &&
-                            ['activity', 'state'].includes(streamChange.kind)
+                            streamChange.kind === 'resync' ||
+                            (streamChange.runId === selectedId &&
+                                ['activity', 'state'].includes(streamChange.kind))
                                 ? streamChange.version
                                 : 0
                         }
