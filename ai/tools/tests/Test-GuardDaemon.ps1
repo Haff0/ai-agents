@@ -138,6 +138,13 @@ try {
     Assert-That ($noGuards.Code -eq 2) 'missing guards block the call' "code=$($noGuards.Code)"
     Assert-That ($noGuards.Err -match 'not found') 'missing guards say why' $noGuards.Err
 
+    # --- a dispatcher that cannot load blocks the call (pwsh -File would only exit 1, which does not block) ---
+    $broken = Join-Path $temp 'broken'
+    New-Item -ItemType Directory -Force -Path "$broken\ai\hooks" | Out-Null
+    Set-Content -LiteralPath "$broken\ai\hooks\pre-tool-hook.ps1" -Value 'function Broken {'
+    $brokenResult = Invoke-Client $cases['shell allowed'] @{ CLAUDE_PROJECT_DIR = $broken }
+    Assert-That ($brokenResult.Code -eq 2) 'a broken dispatcher blocks the call' "code=$($brokenResult.Code) err=$($brokenResult.Err)"
+
     # --- speed: warm daemon against a fresh PowerShell per call ---
     $null = Invoke-Client $cases['shell allowed']
     $warm = 1..8 | ForEach-Object { (Measure-Command { $null = Invoke-Client $cases['shell allowed'] }).TotalMilliseconds }

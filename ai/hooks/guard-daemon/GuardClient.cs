@@ -358,7 +358,12 @@ static class GuardClient
             catch (Exception) { }
             var psi = new ProcessStartInfo();
             psi.FileName = FindPowerShell();
-            psi.Arguments = "-NoProfile -ExecutionPolicy Bypass -File \"" + dispatcher + "\"";
+            // Same wrapper as the plain PowerShell hook command: a dispatcher that cannot even load (exit 1 under -File,
+            // which does not block) must block the call, so the exit code starts at 2 and only the script resets it.
+            psi.Arguments =
+                "-NoProfile -ExecutionPolicy Bypass -Command \"$global:LASTEXITCODE = 2; try { & '"
+                + dispatcher.Replace("'", "''")
+                + "' } catch { [Console]::Error.WriteLine('[guard-client] pre-tool-hook failed, call blocked: ' + $_) }; exit $LASTEXITCODE\"";
             psi.UseShellExecute = false;
             psi.CreateNoWindow = true;
             psi.RedirectStandardInput = true;
