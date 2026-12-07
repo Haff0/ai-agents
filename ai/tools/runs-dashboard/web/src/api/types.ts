@@ -17,12 +17,17 @@ export interface Collection<T> {
     runId: string;
     items: T[];
     hasMore: boolean;
+    nextOffset?: number;
+    reset?: boolean;
 }
 export interface ContentResponse {
     ok: boolean;
     runId: string;
+    file?: string;
     exists: boolean;
     content: string;
+    nextOffset?: number;
+    reset?: boolean;
 }
 export interface DiffFile {
     path: string;
@@ -42,7 +47,7 @@ export interface DiffFileResponse {
 }
 export interface StreamChange {
     runId: string;
-    kind: 'state' | 'events' | 'activity' | 'plan' | 'live' | 'active';
+    kind: 'state' | 'events' | 'activity' | 'plan' | 'live' | 'active' | 'resync';
     file?: string;
 }
 export type { RunActivity, RunEvent, RunState };

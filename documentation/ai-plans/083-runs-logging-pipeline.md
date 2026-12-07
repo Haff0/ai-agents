@@ -1,6 +1,6 @@
 # Plan 083: Nâng cấp pipeline ghi log, định tuyến run và streaming cho Runs Dashboard
 
-- **Trạng thái:** draft — đã chia 10 phase độc lập file ở Wave 1 để chạy 10 worker đồng thời; chờ người dùng chốt cơ chế chạy và thông số dọn log
+- **Trạng thái:** in-progress — Phase 0 đã khóa hợp đồng dữ liệu; đang triển khai đồng thời Phase 1–10 bằng 10 worker (`vibe`, `codex`, `claude haiku`, `agy gemini-4-hydrogen`)
 - **Chỗ lưu:** `documentation/ai-plans/`, nơi chứa plan của chính workspace AI (cùng [plan 080](080-agent-throughput.md), [plan 081](081-orchestrator-runs-dashboard.md) và [plan 082](082-token-diet.md)); git theo dõi đầy đủ thư mục này. Là công cụ nội bộ nên không có overview cho khách hàng.
 - **Phụ thuộc:** 067 (`ask-ai.ps1`), 080 (gateway, orchestrator, worker), 081 (`RunState.ps1`, `RunsReader`, dashboard), 082 (`Publish-RootRepo.ps1`, đo token). Liên quan: 047 (nhật ký shell audit).
 - **Dự án chạm tới:** chỉ bộ công cụ chung của workspace: `ai/hooks/`, `ai/tools/`, `ai/tools/runs-dashboard/`, `.claude/settings.json`. Không chạm repo trong `src/`.
@@ -222,3 +222,4 @@ Chưa vẽ (vẽ sau theo yêu cầu).
 ## 9. Nhật ký thay đổi
 
 - 2026-12-07: tạo plan (draft) bao phủ 4 mức ưu tiên cải thiện ghi/lấy log cho Runs Dashboard, tách thành Phase 0 (khóa hợp đồng), Phase 1–10 (10 track độc lập file chạy đồng thời ở Wave 1) và Phase 11 (đấu nối & nghiệm thu ở Wave 2).
+- 2026-12-07: người dùng duyệt triển khai với tổ hợp 4 họ AI CLI (`vibe`, `codex`, `claude haiku`, `agy gemini-4-hydrogen`); hoàn tất Phase 0 (khóa hợp đồng schema/TS/C#) và mở Wave 1 cho 10 worker.

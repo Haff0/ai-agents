@@ -123,7 +123,7 @@ export interface RunActivity {
      */
     ts: string;
     /**
-     * Which AI made the call: claude, codex, or the AI_CALLER value.
+     * Which AI made the call: claude, codex, agy, vibe, or the AI_CALLER value.
      */
     ai: string;
     /**
@@ -145,5 +145,33 @@ export interface RunActivity {
     target: string;
     detail?: string | null;
     sessionId?: string | null;
+    /**
+     * Correlation identifier linking start and end records of the same tool invocation.
+     */
+    callId?: string | null;
+    /**
+     * Lifecycle phase of the record: start (PreToolUse), end (PostToolUse), or single (one-shot record).
+     */
+    phase?: 'start' | 'end' | 'single' | null;
+    /**
+     * Guard verdict when evaluated before execution.
+     */
+    verdict?: 'allowed' | 'blocked' | null;
+    /**
+     * Execution outcome of the tool call.
+     */
+    status?: 'running' | 'ok' | 'error' | 'blocked' | null;
+    /**
+     * Elapsed execution duration in milliseconds when known.
+     */
+    durationMs?: number | null;
+    /**
+     * Process or tool exit code when applicable.
+     */
+    exitCode?: number | null;
+    /**
+     * Subsystem that emitted this activity record.
+     */
+    source?: 'hook' | 'gateway' | 'stream' | 'transcript' | 'ingest' | null;
     [k: string]: unknown;
 }

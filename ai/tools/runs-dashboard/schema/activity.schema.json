@@ -7,7 +7,7 @@
   "required": ["ts", "ai", "category", "tool", "target"],
   "properties": {
     "ts": { "type": "string", "format": "date-time", "description": "UTC time of the call (ISO 8601 round-trip format)." },
-    "ai": { "type": "string", "description": "Which AI made the call: claude, codex, or the AI_CALLER value." },
+    "ai": { "type": "string", "description": "Which AI made the call: claude, codex, agy, vibe, or the AI_CALLER value." },
     "agentRole": {
       "type": ["string", "null"],
       "description": "Orchestrator role when known: planner, planner-<phase>, helper, executor, verify. Null for an interactive session."
@@ -17,7 +17,30 @@
     "tool": { "type": "string", "description": "Tool name as the AI reported it (Read, Grep, Edit, PowerShell, command_execution, ...)." },
     "target": { "type": "string", "maxLength": 200, "description": "File path, search path, command head or agent name; masked, one line." },
     "detail": { "type": ["string", "null"], "maxLength": 160 },
-    "sessionId": { "type": ["string", "null"] }
+    "sessionId": { "type": ["string", "null"] },
+    "callId": { "type": ["string", "null"], "maxLength": 120, "description": "Correlation identifier linking start and end records of the same tool invocation." },
+    "phase": {
+      "type": ["string", "null"],
+      "enum": ["start", "end", "single", null],
+      "description": "Lifecycle phase of the record: start (PreToolUse), end (PostToolUse), or single (one-shot record)."
+    },
+    "verdict": {
+      "type": ["string", "null"],
+      "enum": ["allowed", "blocked", null],
+      "description": "Guard verdict when evaluated before execution."
+    },
+    "status": {
+      "type": ["string", "null"],
+      "enum": ["running", "ok", "error", "blocked", null],
+      "description": "Execution outcome of the tool call."
+    },
+    "durationMs": { "type": ["integer", "null"], "minimum": 0, "description": "Elapsed execution duration in milliseconds when known." },
+    "exitCode": { "type": ["integer", "null"], "description": "Process or tool exit code when applicable." },
+    "source": {
+      "type": ["string", "null"],
+      "enum": ["hook", "gateway", "stream", "transcript", "ingest", null],
+      "description": "Subsystem that emitted this activity record."
+    }
   },
   "additionalProperties": true
 }
