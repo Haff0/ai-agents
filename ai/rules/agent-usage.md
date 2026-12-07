@@ -6,9 +6,9 @@
 
 Mọi skill và rule khác chỉ trỏ về đây, không tự nêu lại chính sách.
 
-1. **Mặc định: không dùng subagent và không gọi AI khác.** Lệnh cấm nằm ở `AGENTS.md`. AI chính tự làm, kể cả các bước kiểm tra bằng script (`plan-groups.py`, `Publish-Docs.ps1`...).
+1. **Subagent (Agent tool, agent trong `ai/agents/`) được dùng tùy ý**, AI chính tự quyết khi có lợi, không cần người dùng yêu cầu. **Gọi AI khác (`ask-ai.ps1`, gateway, worker, orchestrator, `codex exec`, `claude -p`) vẫn chỉ khi người dùng yêu cầu rõ**, vì nội dung bị gửi sang nhà cung cấp khác. Quy định nằm ở `AGENTS.md`. Các bước kiểm tra bằng script (`plan-groups.py`, `Publish-Docs.ps1`...) AI chính vẫn tự chạy.
 2. **Quyền thường trực (người dùng đã cho): chỉ script `ai/tools/Publish-RootRepo.ps1`** (không phải agent), chạy ở cuối lượt có sửa file của repo gốc (`AGENTS.md`, mục "Workspace root Git repo"). Không có quyền thường trực nào khác; muốn thêm thì ghi vào `AGENTS.md`.
-3. **Khi người dùng yêu cầu rõ** (ví dụ "review bằng reviewer", "hỏi Codex", "chia việc cho các agent"), chọn theo bảng dưới và chỉ dùng cho đúng loại việc được yêu cầu:
+3. Chọn theo bảng dưới. Agent cùng nhà cung cấp (`repo-explorer`, `change-reviewer`) dùng tự do; mọi dòng gọi AI khác (codex, agy, `ask-ai.ps1`, gateway, worker, orchestrator) chỉ khi người dùng yêu cầu rõ (ví dụ "hỏi Codex", "chia việc cho các agent") và chỉ cho đúng loại việc được yêu cầu:
 
 | Việc | Dùng | Ghi chú |
 |---|---|---|

@@ -16,7 +16,7 @@
 
 # Repository instructions
 
-Do not use subagents unless the user explicitly requests their use. Which agent for which job: `ai/rules/agent-usage.md`.
+Subagents (the Agent tool, agents in `ai/agents/`) may be used freely whenever they help; no explicit user request needed. Calling other AI CLIs or providers (`ask-ai.ps1`, gateway, workers, orchestrator, `codex exec`, `claude -p`) still needs an explicit user request. Which agent for which job: `ai/rules/agent-usage.md`.
 
 ## Reporting subagent results
 
