@@ -1,10 +1,10 @@
 # LESSONS: rule đang có hiệu lực
 
-> File được dựng lại ngày 2026-12-07 sau khi bản gốc bị mất (trước đây bị `.gitignore` loại, chưa từng nằm trong Git). Chỉ giữ các rule còn dấu vết trong mã nguồn của workspace; `L-002`..`L-004` chưa khôi phục được nên bỏ trống, không suy đoán. Quy trình và mẫu: [`README.md`](README.md).
+> Dựng lại 2026-12-07 (bản gốc đã mất); `L-002`..`L-004` chưa khôi phục được nên bỏ trống. Quy trình và mẫu: [`README.md`](README.md).
 
 ## L-001 · Văn bản Git chỉ viết tiếng Anh
 - Rule: tên branch, commit message và tiêu đề/mô tả PR chỉ dùng tiếng Anh (ASCII), không ký tự non-ASCII.
-- Vì sao: script `New-GitNames.ps1` và `Deliver-JiraTask.ps1` từ chối non-ASCII; commit tiếng Việt có dấu làm hỏng quy ước chung của repo dự án.
+- Vì sao: hai script ở mục Nguồn từ chối non-ASCII; commit có dấu làm hỏng quy ước chung của repo.
 - Áp dụng: `src/**`, `worktree/**` (mọi thao tác commit, branch, PR).
 - Nguồn: `ai-project/tools/New-GitNames.ps1:35`, `ai-project/tools/Deliver-JiraTask.ps1:163`
 - Cưỡng chế: script kiểm non-ASCII trước khi commit và push (`ai-project/tools/Deliver-JiraTask.ps1`, `ai-project/tools/New-GitNames.ps1`)
@@ -12,7 +12,7 @@
 
 ## L-005 · Base branch là `devBranch` của đúng repo
 - Rule: nhánh base khi tạo worktree, cập nhật, rồi tạo PR lấy từ `devBranch` của repo đó trong `ai-project/repos.json`; không giả định `origin/dev`.
-- Vì sao: Ticketing và Stock dùng chung một remote nhưng khác nhánh dev (`dev-generic-ticket`, `dev-generic-mobile`); Partner dùng `develop`.
+- Vì sao: các repo dùng chung remote vẫn khác nhánh dev (giá trị ở `ai-project/repos.json`).
 - Áp dụng: `src/**`, `worktree/**`
 - Nguồn: `ai-project/repos.json`, `ai-project/workspace.md:11`, `ai/rules/worktree.md:30`
 - Cưỡng chế: `ai/tools/New-TaskWorktree.ps1` đọc `devBranch` từ `ai-project/repos.json`

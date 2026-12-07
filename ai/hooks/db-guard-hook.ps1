@@ -7,6 +7,8 @@
 # Exit 2 blocks the call. An internal failure also blocks shell and read tools (fail closed); file edits stay possible
 # so a broken guard can be repaired. Dot-source to get the functions (tests); run directly as a hook to process stdin.
 
+. (Join-Path $PSScriptRoot 'hook-json.ps1')
+
 $script:ShellTools = @('Bash', 'PowerShell', 'Monitor', 'mcp__terminal__run_in_terminal')
 $script:ReadTools = @('Read', 'Grep')
 $script:WriteTools = @('Edit', 'Write', 'NotebookEdit')
@@ -18,7 +20,7 @@ $script:PassiveWords = '^(?:git|cat|type|gc|Get-Content|Get-Item|Get-ChildItem|g
 function Get-DbGuardConfig {
     param([string]$Root = (Join-Path $PSScriptRoot '..\..'))
     $rootPath = [IO.Path]::GetFullPath($Root)
-    $project = Get-Content -Raw -LiteralPath (Join-Path $rootPath 'ai\project.json') | ConvertFrom-Json
+    $project = Read-HookJson (Join-Path $rootPath 'ai\project.json')
     $policy = Get-Content -Raw -LiteralPath (Join-Path $rootPath 'ai\rules\db-guard-policy.json') | ConvertFrom-Json
     $connect = ([string]$project.paths.dbConnectDir -replace '\\', '/').Trim('/')
     if (-not $connect) { throw 'ai/project.json has no paths.dbConnectDir.' }

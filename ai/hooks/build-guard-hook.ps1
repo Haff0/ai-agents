@@ -9,6 +9,8 @@
 # Keep compatible with Windows PowerShell 5.1.
 param([string]$Client = 'claude')
 
+. (Join-Path $PSScriptRoot 'hook-json.ps1')
+
 $script:ShellTools = @('Bash', 'bash', 'PowerShell', 'powershell', 'Monitor', 'mcp__terminal__run_in_terminal', 'run_shell_command', 'run_command', 'shell')
 
 function Get-BuildGuardConfig {
@@ -18,7 +20,7 @@ function Get-BuildGuardConfig {
     if (-not (Test-Path -LiteralPath $projectPath)) {
         return @{ Enabled = $false; Root = ($rootPath -replace '\\', '/').TrimEnd('/') }
     }
-    $project = Get-Content -Raw -Encoding UTF8 -LiteralPath $projectPath | ConvertFrom-Json
+    $project = Read-HookJson $projectPath
     $skillsDir = ([string]$project.projectSkillsDir -replace '\\', '/').Trim('/')
     $fastBuildSkill = if ($skillsDir) { Join-Path $rootPath ($skillsDir -replace '/', '\') | Join-Path -ChildPath 'fast-build\SKILL.md' } else { '' }
     $enabled = [bool]($fastBuildSkill -and (Test-Path -LiteralPath $fastBuildSkill))
