@@ -17,7 +17,7 @@ Task lớn nhiều workstream vẫn dùng `documentation/engineering-director/<s
 
 | Key | Tiêu đề | Status | Log |
 | --- | --- | --- | --- |
-| YS-12383 | API: Defer Downgrade Plan Changes Until Renewal | Đã code và kiểm chứng trong fast-build, commit local, chờ push/PR | [log](jt-Membership/ys-12383/log.md) |
+| YS-12383 | API: Defer Downgrade Plan Changes Until Renewal | PR #2292 into dev, waiting for review | [log](jt-Membership/ys-12383/log.md) |
 | YT-2617 | BE - API returns 500 on AvailableTickets when creating booking in Partner Portal | PR pending (#297 -> develop); worktree cleaned; unbuilt | [log](jt-Partner/yt-2617/log.md) |
 | YT-2616 | BE - Update the store procedures to use the correct database | PR pending (#19348 -> dev-generic-ticket); pushed MainSynonymSql move; worktrees cleaned | [log](jt-Ticketing/yt-2616/log.md) |
 | DEP-348 | Cadw Pre-live Deployment BO HF xx/xx/2026 | PR #19345 pending vào hotfix/cadw/DEP-348 (Ticketing) | [log](jt-Ticketing/dep-348/log.md) |
