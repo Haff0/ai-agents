@@ -31,7 +31,8 @@
   "trustedScripts": [
     "^ai/tools/db/Invoke-DbQuery\\.ps1$",
     "^ai/tools/db/Update-DbConnectionList\\.ps1$",
-    "^ai/tools/tests/Test-DbReadOnly\\.ps1$"
+    "^ai/tools/tests/Test-DbReadOnly\\.ps1$",
+    "^ai/tools/tests/Test-GuardDaemon\\.ps1$"
   ],
   "protectedFiles": [
     "^ai/tools/db/",
