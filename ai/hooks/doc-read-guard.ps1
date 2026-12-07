@@ -9,6 +9,8 @@
 # A failure of the hook itself never blocks. Dot-source to get the functions (tests); run directly as a hook.
 # Keep compatible with Windows PowerShell 5.1.
 
+. (Join-Path $PSScriptRoot 'hook-json.ps1')
+
 $script:ShellTools = @('Bash', 'PowerShell', 'Monitor', 'mcp__terminal__run_in_terminal')
 $script:MaxBytes = 40KB
 # Commands that read, search or list files. A word counts only when it stands alone (not inside a name or an option).
@@ -17,7 +19,7 @@ $script:ReaderWords = '(?<![\w.-])(?:rg|grep|egrep|fgrep|findstr|sls|Select-Stri
 function Get-DocGuardConfig {
     param([string]$Root = (Join-Path $PSScriptRoot '..\..'))
     $rootPath = ([IO.Path]::GetFullPath($Root) -replace '\\', '/').TrimEnd('/')
-    $project = Get-Content -Raw -Encoding UTF8 -LiteralPath (Join-Path $Root 'ai/project.json') | ConvertFrom-Json
+    $project = Read-HookJson (Join-Path $Root 'ai/project.json')
     $clean = { param($p) ([string]$p -replace '\\', '/').Trim('/') }
     $docs = & $clean $project.paths.docsDir
     if (-not $docs) { throw 'ai/project.json has no paths.docsDir.' }
