@@ -112,6 +112,8 @@ documentation/**
 !documentation/**/
 !documentation/**/README.md
 !documentation/**/.gitkeep
+# Lessons loaded into every session by CLAUDE.md (@import): must be tracked.
+!documentation/lessons/LESSONS.md
 !documentation/temp/
 # Plans of the AI workspace itself (kit, hooks, gateway, dashboard) are tracked in full.
 !documentation/ai-plans/**
