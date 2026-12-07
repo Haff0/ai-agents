@@ -3,7 +3,7 @@ name: daily-lessons-distill
 description: Mỗi ngày tổng hợp corrections.log.md thành các rule trong LESSONS.md (và archive.md) cho workspace Claude.
 ---
 
-Làm việc trong thư mục gốc workspace (thư mục chứa `.claude/`; là một Git repo riêng chỉ theo dõi phần AI và tài liệu; các repo code là Git root riêng, xem AGENTS.md). Không dùng subagent. Trả lời bằng tiếng Việt.
+Làm việc trong thư mục gốc workspace (thư mục chứa `.claude/`; là một Git repo riêng chỉ theo dõi phần AI và tài liệu; các repo code là Git root riêng, xem AGENTS.md). Trả lời bằng tiếng Việt.
 
 Mục tiêu: chắt lọc lessons hằng ngày. Người dùng đã cho phép tác vụ này tự cập nhật documentation/lessons/LESSONS.md và documentation/lessons/archive.md mà không cần duyệt từng lần (theo AGENTS.md). Không sửa file nào khác.
 
