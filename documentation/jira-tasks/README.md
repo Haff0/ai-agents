@@ -17,6 +17,7 @@ Task lớn nhiều workstream vẫn dùng `documentation/engineering-director/<s
 
 | Key | Tiêu đề | Status | Log |
 | --- | --- | --- | --- |
+| YS-12386 | BE: Create a MemberPlanChangeJob that runs daily | mới tạo log, chưa làm gì | [log](jt-Membership/ys-12386/log.md) |
 | YS-12383 | API: Defer Downgrade Plan Changes Until Renewal | PR #2292 into dev, waiting for review | [log](jt-Membership/ys-12383/log.md) |
 | YT-2617 | BE - API returns 500 on AvailableTickets when creating booking in Partner Portal | PR pending (#297 -> develop); worktree cleaned; unbuilt | [log](jt-Partner/yt-2617/log.md) |
 | YT-2616 | BE - Update the store procedures to use the correct database | PR pending (#19348 -> dev-generic-ticket); pushed MainSynonymSql move; worktrees cleaned | [log](jt-Ticketing/yt-2616/log.md) |
