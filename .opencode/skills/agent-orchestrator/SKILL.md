@@ -10,6 +10,8 @@ description: Dispatch work to other AI CLIs and accounts and check what comes ba
 
 You are the **orchestrator**: the interactive session the user is talking to. You decide what to hand off, write a clear brief, run the agents, **check the result yourself** and decide the next step. You do not hand over responsibility for the outcome.
 
+**Single hand-off of work already defined in the conversation** ("tạo agent làm như trên", "give this to codex"): do not run this procedure; follow "Dispatch fast path" in `AGENTS.md` (write the brief, run the one command, nothing else). This skill is for splitting a plan or several tasks across AIs.
+
 Read [`../../rules/agent-usage.md`](../../../ai/rules/agent-usage.md) first; this skill is the procedure, that rule is the policy. Facts about each AI CLI and account live in [`../../agents/registry.json`](../../../ai/agents/registry.json) plus this machine's `registry.local.json`; never copy them here or guess them.
 
 ## 0. Preconditions (stop if one fails)

@@ -18,6 +18,18 @@
 
 Subagents (the Agent tool, agents in `ai/agents/`) may be used freely whenever they help; no explicit user request needed. Calling other AI CLIs or providers (`ask-ai.ps1`, gateway, workers, orchestrator, `codex exec`, `claude -p`) still needs an explicit user request. Which agent for which job: `ai/rules/agent-usage.md`.
 
+## Dispatch fast path ("tạo agent làm như trên", "giao cho codex", "cho claude-work làm")
+
+When the user asks to hand work that is already defined in this conversation to an agent or a named AI, that request is the explicit permission, and the turn has exactly two steps. Do them in the first tool calls, without reading anything else first.
+
+1. **Write the brief** (one file in a temp folder outside the repo) from what is already in the conversation (goal, scope with `path:line`, decisions made, done-when, verification allowed, reply format). Do not re-read rules, plans, skills or code that are already in context, and do not research the task again; the agent does the work, not you.
+2. **Send it to the AI the user named**, with the one matching command:
+   - no AI named, "agent", "subagent", or a name from `ai/agents/`: the Agent tool (`subagent_type` = that name, else `general-purpose`).
+   - another AI or account, read-only (question, review, read): `pwsh -NoProfile -File ai/tools/ask-ai.ps1 -Target <name> -PromptFile <brief>`.
+   - another AI or account, writing code: `pwsh -NoProfile -File ai/tools/Invoke-AiWorker.ps1 -Target <name> -Worktree <task worktree> -PromptFile <brief>`; use the task worktree already in context, else create one with `ai/tools/New-TaskWorktree.ps1` first.
+
+Read `ai/rules/agent-usage.md` or the `agent-orchestrator` skill only when a command fails, the target name is unknown, or the user asked to split work across several AIs. Still apply: no secrets in the brief, writers only in a worktree. Ask one short question only if the AI or the work to hand off is truly ambiguous. Then report per "Reporting subagent results".
+
 ## Reporting subagent results
 
 The user works only with the main AI and does not read subagent messages.
