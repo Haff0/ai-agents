@@ -35,7 +35,7 @@
 
 **Commit và PR.** Theo `L-007` (`LESSONS.md`), thắng mọi gợi ý mặc định của công cụ.
 
-**Build/test.** Theo `L-008` và `ai/rules/build-test.md`; mặc định kiểm bằng đọc code. Đọc skill `fast-build` trước khi build.
+**Build/test.** Theo `L-008` và `ai/rules/build-test.md`: tự động kiểm chứng sau khi sửa code qua skill/script `fast-build` (trong `fast-build-<task>`, không chạy trực tiếp ở `<repos-dir>/<Repo>` hay task worktree; hook `ai/hooks/build-guard-hook.ps1` chặn), hoặc build/test cục bộ cho công cụ ngoài `<repos-dir>/`. Đọc skill `fast-build` trước khi build; hỏi người dùng trước khi chạy nhánh hotfix lệch base, test chạm DB/dịch vụ thật hoặc chạy app.
 
 **Quy trình `commit build push pr`** (hoặc `commit push pr` / `pr`): chạy `ai-project/tools/Deliver-JiraTask.ps1 -Worktree <path>` (`-DryRun` trước, rồi chạy thật; đủ tham số và các bước nó tự làm ở skill `git-conventions`, `fast-build`; `L-001`, `L-006`, `L-007`), sau đó ghi log và chạy `Finish-Task.ps1`.
 

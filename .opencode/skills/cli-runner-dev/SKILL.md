@@ -25,4 +25,4 @@ Knowledge specific to this feature. This skill describes another project's .NET 
 - Async end to end, pass `CancellationToken`; follow the neighbouring file style (file-scoped namespace, `sealed` for concrete classes).
 
 ## Verification
-Planned checks: build `AI-Tool-Management.sln` and run `dotnet test` with a fake CLI (echo script) for the cases success, exit != 0, timeout, schema-invalid JSON. Tests needing a real CLI carry `[Trait("Category","Manual")]`. Per `ai/rules/build-test.md`, run them only when the user explicitly asks; otherwise state they are unverified.
+Planned checks: build `AI-Tool-Management.sln` and run `dotnet test` with a fake CLI (echo script) for the cases success, exit != 0, timeout, schema-invalid JSON. Tests needing a real CLI carry `[Trait("Category","Manual")]`. Per `ai/rules/build-test.md`, local build and fake-CLI unit tests (`--filter "Category!=Manual"`) run automatically during verification, whereas `[Trait("Category","Manual")]`, real-provider, or DB tests require an explicit user request (otherwise state they are unverified).

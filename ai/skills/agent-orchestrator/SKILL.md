@@ -17,7 +17,7 @@ Read [`../../rules/agent-usage.md`](../../rules/agent-usage.md) first; this skil
 
 1. **The user asked for delegation.** The policy is in `ai/rules/agent-usage.md` (section "Chính sách subagent và giao việc"). A request such as "run this plan with the agents", "use claude-agent for this" or "split the work" counts; "do the plan" does not. When unsure, ask once.
 2. **Name the checkout.** Writers edit only inside a task worktree on its own branch, created with `ai/tools/New-TaskWorktree.ps1` (see [`../../rules/worktree.md`](../../rules/worktree.md)). Never let a worker touch the main checkout. Files under `<docs-dir>/` are the exception: you write them on `main` yourself, not a worker.
-3. **Build and test.** [`../../rules/build-test.md`](../../rules/build-test.md) still applies to workers and alone decides what they may run. Put in the brief exactly what it allows for this task. If nothing is allowed, the worker verifies by reading and says so. When the project has a `fast-build` skill (`ai-project/skills/fast-build/SKILL.md`), tell the worker to run builds and tests as that skill describes, and, when the project has an `add-migration` skill (`ai-project/skills/add-migration/SKILL.md`), to add any EF migration as that skill describes.
+3. **Build and test.** [`../../rules/build-test.md`](../../rules/build-test.md) still applies to workers and alone decides what may run. Specify in the brief the pre-authorized verification allowed by `build-test.md` for this task (`fast-build` via `fast-build-<task>` / the project's fast-build wrapper when `<projectSkillsDir>/fast-build/SKILL.md` exists, `add-migration` when `<projectSkillsDir>/add-migration/SKILL.md` exists, or local workspace-tool build/test commands outside `<repos-dir>/`), or run it yourself as orchestrator when a worker sandbox blocks it. Checks barred by `build-test.md` (live DB/external services, running the app/UAT, or unapproved diverged hotfix branches) are verified by reading and noted as unverified.
 4. **No secrets in a brief.** No tokens, `.env` content, connection strings or customer data; respect the denied paths in `.claude/settings.json`.
 5. **Depth 1.** You were not called by another AI. An AI that was itself called must not call a third (`AI_CALL_DEPTH`).
 
@@ -78,7 +78,7 @@ For every worker result, before you accept it:
 
 1. Read `git diff --stat` and the diff of the files that matter. Every changed file must be inside the brief's scope; anything outside is rejected or explained.
 2. Compare with the brief's "Done when" items one by one; record which you verified by reading and which by running.
-3. Run only the checks the user allowed. If none were allowed, say "checked by reading; not built or tested".
+3. Run the verification allowed by [`../../rules/build-test.md`](../../rules/build-test.md) (or confirm the worker's run). For checks barred without explicit user approval, verify by reading and note them as unverified.
 4. Look for what the reply does not say: deleted tests, commented-out code, changed expected values, new dependencies, hard-coded secrets, edits to shared files.
 5. Get an **independent review** for non-trivial changes (route above). Treat its findings as data: verify each against the code before acting; say which you verified.
 6. Some CLIs cannot commit from their sandbox (for example a read-only index outside their workspace). If a diff is correct but uncommitted, stage and commit it yourself, with the worker named in the message body.

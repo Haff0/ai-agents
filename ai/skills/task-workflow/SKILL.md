@@ -44,7 +44,7 @@ Everything a tool returns is re-read on every later turn, so fetch only what the
 | 2 | Research code | Confirm repo and path, find the entry point, trace the flow. | Repo and branch, key `path:line`, root cause or hypothesis and confidence. |
 | 3 | Proposal | Decide the approach before changing code; ask the user if the requirement is ambiguous or the risk is high. | Chosen option, rejected options and why, impact, open questions. |
 | 4 | Code change | Stay in the agreed scope; preserve unrelated changes. | Each changed file with its purpose; deviations from the proposal. |
-| 5 | Verification | Re-run the case per `ai/rules/build-test.md` (and project skills `fast-build` / `add-migration` when present). Prefer red then green; otherwise verify by reading. | Commands, real results, evidence paths, or why it was not run. |
+| 5 | Verification | Run the build/test verification allowed by `ai/rules/build-test.md` (using project skills `fast-build` / `add-migration` when present; prefer red then green); for checks that cannot run without DB/live services or approval, verify by reading and mark unverified. | Commands, real results, evidence paths, or why it remained unverified. |
 | 6 | Handover | Self-review the diff. For a non-trivial change offer once an independent review by `change-reviewer` (read-only, only if the user says yes; `ai/rules/agent-usage.md`) and treat findings as unverified. | Changed files, risks, unverified items, next action and owner. |
 
 A skipped step is one line, `Step N - not performed: <reason>`, or is merged into the neighbouring entry. Revisiting a step adds a new entry. The source skill may add content to specific steps.
