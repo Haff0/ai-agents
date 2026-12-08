@@ -39,8 +39,6 @@ pwsh ai/tools/agent-gateway/scripts/agent-gateway.ps1 validate                  
 
 Pass long or `--`-leading prompts with `--prompt-file` or stdin (`--prompt -`). Output is one JSON document. Exit codes: `0` ok, `1` every step failed, `2` bad config or arguments, `3` blocked by policy (nothing was sent).
 
-`validate` prints `unusedConnections`: connections that no combo uses. A connection listed there is not an error; it stays unused until it is added to a combo. For example, `cohere` and `zhipu` are listed as unused until they are added to a combo.
-
 ## Policy
 
 The policy runs before any provider is called and is configured in `Gateway:Policy`. The strictest reading applies whenever something is missing.
