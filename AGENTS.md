@@ -41,7 +41,7 @@ The user works only with the main AI and does not read subagent messages.
 
 # Tools
 
-Lavish-axi with listening from UI
+
 
 # Học từ chỉnh sửa
 

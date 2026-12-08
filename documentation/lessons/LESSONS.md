@@ -41,3 +41,11 @@
 - Nguồn: `ai/rules/build-test.md`
 - Cưỡng chế: `ai/hooks/build-guard-hook.ps1`
 - Kiểm tra lần cuối: 2026-12-07
+
+## L-009 · Giao agent: chỉ viết brief rồi gửi đi
+- Rule: khi người dùng bảo giao việc đã có trong cuộc trò chuyện cho agent hoặc AI được nêu tên ("tạo agent làm như trên"), lượt đó chỉ có hai bước: viết brief từ ngữ cảnh sẵn có, rồi chạy đúng một lệnh gửi đi; không đọc rule, skill, plan hay code để nghiên cứu thêm trước đó.
+- Vì sao: người dùng chỉ ra AI đọc lan man thay vì giao ngay, lặp lại nhiều lần (`COR-20261208-001`).
+- Áp dụng: `**`
+- Nguồn: COR-20261208-001, `AGENTS.md` (mục "Dispatch fast path")
+- Cưỡng chế: none
+- Kiểm tra lần cuối: 2026-12-08
