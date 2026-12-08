@@ -61,6 +61,8 @@ Xem nhật ký: `ai/tools/wezterm/Show-AiShellLog.ps1 [-Date yyyy-MM-dd|all] [-D
 
 Chỉ **Claude** được ghi nhật ký và cảnh báo (hook). **Codex, agy, Copilot, Cursor, opencode chưa vào nhật ký này**; chỉ nhìn thấy được lệnh của chúng trong pane WezTerm tương ứng. Riêng lệnh git của mọi AI được chặn và ghi log theo `rules/git-gateway.md`.
 
+**Rovo Dev** không có cấu hình cấp dự án và chưa có tài liệu về hook chặn lệnh, nên trên mỗi máy phải sửa tay `~/.rovodev/config.yml`: mục `toolPermissions.powershell.env` đặt `AI_AGENT: rovodev` để git hook (`hooks/git/ai-session-guard.sh`) nhận ra phiên AI và chặn git gọi thẳng. Giữ `toolPermissions.powershell.default: ask` (mỗi lệnh đều hỏi người dùng), không chạy `--yolo` và không dùng `--worktree` của Rovo Dev (tạo worktree trong `<repo>/.rovodev/worktrees` từ nhánh mặc định, trái `rules/worktree.md`). `build-guard`, `db-guard`, `search-guard` chưa áp được cho Rovo Dev.
+
 Quy tắc làm việc chung nằm ở `AGENTS.md`; quy tắc worktree nằm ở `rules/worktree.md`; bài học rút ra từ lỗi ở `<lessons-dir>/LESSONS.md`.
 
 ## Điểm vào theo từng AI (chỉ trỏ về đây, không chứa quy tắc riêng)
@@ -76,6 +78,7 @@ Mọi file điểm vào dùng cùng một chỉ dẫn: đọc `rules/workspace-c
 | Cursor | `.cursor/rules/repo-rules.mdc`, `.cursorrules` (file cũ) | `.cursor/agents/` | chưa có thư mục riêng (chưa cài, chưa kiểm chứng) |
 | opencode | `AGENTS.md` | `.opencode/agents/` | `.opencode/skills/` |
 | Mistral Vibe | `AGENTS.md` (tự nạp), `.vibe/config.toml` (quyền, deny, skill_paths) | `.vibe/agents/*.toml` | `.agents/skills/` (qua `skill_paths`) |
+| Rovo Dev (`acli rovodev`) | `AGENTS.md` (tự nạp ở thư mục đang chạy và thư mục cha); cấu hình chỉ có cấp máy `~/.rovodev/config.yml` | chưa sinh agent | `.agents/skills/` (tự đọc) |
 | Cline | `.clinerules` | chưa sinh agent | chưa có thư mục riêng |
 | Windsurf | `.windsurfrules` | chưa sinh agent | chưa có thư mục riêng |
 
