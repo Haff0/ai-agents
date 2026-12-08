@@ -45,9 +45,13 @@ Log (3-5 lines, do not paste the ticket): requirement in one sentence, expected 
 - Step 5 (Verification): prefer reproducing the failure as described in the ticket (red) then green.
 - Step 6 (Handover): one entry; state what is unverified (UAT, DB...) and the owner of the next action.
 
+## Keyword `jira agents`
+
+If the user's request for a Jira task contains **`jira agents`**, the user has explicitly asked to do this task with agents. Use the delegation rules in `ai/rules/agent-usage.md` ("Quyền gọi" and the step table in `ai/agents/README.md`) for this task only. Without the keyword, do the task yourself. The keyword does not allow calling other AIs outside that table, and it does not allow the gateway unless the user names a combo.
+
 ## Optional: Paired Orchestrator mode (`Invoke-JiraOrchestrator.ps1`)
 
-Use **only when the user explicitly requests** running the Jira task with the paired Planner + Fast Executor orchestrator (`ai/rules/agent-usage.md`). Skip it for `Quick` / `Small` (T1) tasks where CLI startup overhead costs more than doing the edit directly.
+Use **only when the user explicitly requests** running the Jira task with the paired Planner + Fast Executor orchestrator (`ai/rules/agent-usage.md`), for example with the `jira agents` keyword plus a request for the orchestrator. Skip it for `Quick` / `Small` (T1) tasks where CLI startup overhead costs more than doing the edit directly.
 
 1. Complete **Step 1 (Intake)** yourself first (`twg`/MCP + `Start-JiraTask.ps1`, filter out PII/secrets).
 2. Run `Invoke-JiraOrchestrator.ps1` against the task worktree. Add `-UseFastBuild` (with optional `-TestProjects`) when the project has the `fast-build` skill so verification runs via `Deliver-JiraTask.ps1 -NoPush` instead of building inside the task worktree:
