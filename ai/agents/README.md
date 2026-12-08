@@ -32,6 +32,9 @@ Instructions for the agent (the body is copied unchanged to every CLI).
 | GitHub Copilot | `.github/agents/<name>.agent.md` | name, description, tools, model |
 | Cursor | `.cursor/agents/<name>.md` | name, description, model (`inherit` when unmapped), readonly |
 | opencode | `.opencode/agents/<name>.md` | description, mode, model, tools (write, edit, bash) |
+| Mistral Vibe | `.vibe/agents/<name>.toml` | display_name, description, default_approval_policy (`accept-edits`), enabled_tools, active_model, instructions |
+
+Vibe's project config is `.vibe/config.toml` (hand-written, not generated: deny rules, `outside_workdir = "deny"`, `include_commit_signature = false`). The Vibe agent keys above are **not yet verified** against `vibe --agent <name>`; the config keys were checked with `vibe config schema`.
 
 The formats follow each vendor's documented agent file layout. Checked against the real CLI on 2026-11-25: Claude Code (used here), GitHub Copilot (`copilot --agent repo-explorer` runs; an unknown name is rejected) and Cursor (it lists all generated agents). Codex and opencode files are generated but **not yet verified against the CLI**. Antigravity (`agy`) has no subagent file format, so nothing is generated for it: it reads rules from `GEMINI.md`/`AGENTS.md` and skills from `.agents/skills/`; it can still be called through `ask-ai.ps1` (`agy-reader`). If a CLI rejects its file, fix the renderer in `Sync-Agents.ps1`, not the generated file.
 

@@ -137,7 +137,7 @@ elseif ($family -eq 'vibe') {
     $vibePrompt = Join-Path $vibeDir 'prompt.md'
     $maxTokens = 300000
     if ($leanCfg -and $leanCfg.PSObject.Properties['maxTokensByTier'] -and $tierName -and $leanCfg.maxTokensByTier.PSObject.Properties[$tierName]) { $maxTokens = [int]$leanCfg.maxTokensByTier.$tierName }
-    $argv = @('--workdir', $wt, '--prompt-file', $vibePrompt, '--approval-policy', 'accept-edits', '--output', 'json', '--max-price', '0', '--max-tokens', "$maxTokens", '--time-limit', "$([Math]::Max(60, $TimeoutSec - 30))", '--trust', '--output-dir', $vibeDir) + $(if ($model) { @('--model', $model) } else { @() }) + $leanWorker
+    $argv = @('--workdir', $wt, '--prompt-file', $vibePrompt, '--approval-policy', 'accept-edits', '--output', 'json', '--max-price', '0', '--max-tokens', "$maxTokens", '--time-limit', "$([Math]::Max(60, $TimeoutSec - 30))", '--trust', '--output-dir', $vibeDir) + $(if ($model) { @('--model', $model) } else { @() }) + $(if ($Effort) { @('--thinking', $Effort) } else { @() }) + $leanWorker
 }
 elseif ($family -eq 'agy') {
     $cmd = if ($cmdOverride) { $cmdOverride } else { 'agy' }
@@ -165,7 +165,7 @@ if ($family -eq 'claude') {
     $prompt = "Work ONLY inside this task worktree: $wt (branch $branch). Edit files there by absolute path and run the project's build or test commands from that directory. Never edit or commit in $repoRoot itself (edits there are denied). The worktree already exists: do not create or remove worktrees. Do not write task logs or documentation files; report what you did in your final reply and the orchestrator logs it.`n`n" + $prompt
 }
 elseif ($family -eq 'vibe') {
-    $prompt = "Work ONLY inside this task worktree: $wt (branch $branch). Never edit outside $wt and never create or remove worktrees. Do not run git or shell commands except through the build or test tools named in the task. Do not write task logs or documentation files; report what you did in your final reply.`n`n" + $prompt
+    $prompt = "Work ONLY inside this task worktree: $wt (branch $branch). Use paths relative to $wt; never read or write anything outside $wt and never create or remove worktrees. Do not write task logs or documentation files; report what you did in your final reply.`n`n" + $prompt
     New-Item -ItemType Directory -Force -Path $vibeDir | Out-Null
     # A long-running parent (for example the Claude desktop app) may predate the user setting MISTRAL_API_KEY:
     # take it from the user scope so vibe can start. The value is never printed.
@@ -173,6 +173,7 @@ elseif ($family -eq 'vibe') {
         $userKey = [Environment]::GetEnvironmentVariable('MISTRAL_API_KEY', 'User')
         if ($userKey) { $env:MISTRAL_API_KEY = $userKey }
     }
+    # The git gateway line is written once, into the file vibe reads; the generic prefix further down never reaches this file.
     [IO.File]::WriteAllText($vibePrompt, ("Never start git directly. Every git command goes through the gateway: $gitCall -C `"$wt`" <git command> ... Do not push.`n`n" + $prompt), [Text.UTF8Encoding]::new($false))
 }
 elseif ($family -eq 'agy') {

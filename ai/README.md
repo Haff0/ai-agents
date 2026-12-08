@@ -75,6 +75,7 @@ Mọi file điểm vào dùng cùng một chỉ dẫn: đọc `rules/workspace-c
 | GitHub Copilot | `.github/copilot-instructions.md` | `.github/agents/*.agent.md` | `.github/skills/` |
 | Cursor | `.cursor/rules/repo-rules.mdc`, `.cursorrules` (file cũ) | `.cursor/agents/` | chưa có thư mục riêng (chưa cài, chưa kiểm chứng) |
 | opencode | `AGENTS.md` | `.opencode/agents/` | `.opencode/skills/` |
+| Mistral Vibe | `AGENTS.md` (tự nạp), `.vibe/config.toml` (quyền, deny, skill_paths) | `.vibe/agents/*.toml` | `.agents/skills/` (qua `skill_paths`) |
 | Cline | `.clinerules` | chưa sinh agent | chưa có thư mục riêng |
 | Windsurf | `.windsurfrules` | chưa sinh agent | chưa có thư mục riêng |
 

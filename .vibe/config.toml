@@ -1,0 +1,44 @@
+# Mistral Vibe project config for this workspace root (read by `vibe` when run from here).
+# Mirrors the Claude guardrails in .claude/settings.json: no sensitive reads, no direct git/db/build commands.
+# Shared rules come from AGENTS.md (Vibe loads it automatically). Git goes only through ai/tools/git/Invoke-Git.ps1.
+
+include_commit_signature = false   # workspace rule L-007: no AI attribution in commits
+outside_workdir = "deny"           # headless: the agent is told why and keeps working with in-workdir paths
+default_approval_policy = "accept-edits"
+enable_mcp = false
+enable_connectors = false
+skill_paths = [".agents/skills"]
+agent_paths = [".vibe/agents"]
+
+[tools.read_file]
+permission = "always"
+outside_workdir = "deny"
+denylist = ["documentation/plans/done-verified", "documentation/temp", "documentation/archive", "Sql/base-ecr/base", ".env"]
+
+[tools.grep]
+permission = "always"
+outside_workdir = "deny"
+denylist = ["documentation/plans/done-verified", "documentation/temp", "documentation/archive", "Sql/base-ecr/base", ".env"]
+
+[tools.edit]
+outside_workdir = "deny"
+denylist = ["documentation/plans/done-verified", "documentation/temp", "documentation/archive", "Sql/base-ecr/base", ".env", ".git/"]
+
+[tools.write_file]
+outside_workdir = "deny"
+denylist = ["documentation/plans/done-verified", "documentation/temp", "documentation/archive", "Sql/base-ecr/base", ".env", ".git/"]
+
+[tools.powershell]
+outside_workdir = "deny"
+allowlist = ["pwsh -NoProfile -File", "Get-ChildItem", "Get-Content", "Test-Path", "rg "]
+denylist = ["git ", "git.exe", "sqlcmd", "bcp", "sqlpackage", "Invoke-Sqlcmd", "dotnet ef database", "dotnet build", "dotnet test", "msbuild"]
+
+[tools.bash]
+outside_workdir = "deny"
+allowlist = ["pwsh -NoProfile -File", "ls", "cat", "head", "tail", "rg "]
+denylist = ["git ", "git.exe", "sqlcmd", "bcp", "sqlpackage", "Invoke-Sqlcmd", "dotnet ef database", "dotnet build", "dotnet test", "msbuild"]
+
+[tools.git_bash]
+outside_workdir = "deny"
+allowlist = ["pwsh -NoProfile -File", "ls", "cat", "head", "tail", "rg "]
+denylist = ["git ", "git.exe", "sqlcmd", "bcp", "sqlpackage", "Invoke-Sqlcmd", "dotnet ef database", "dotnet build", "dotnet test", "msbuild"]

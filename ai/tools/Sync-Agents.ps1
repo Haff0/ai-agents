@@ -9,7 +9,7 @@
 [CmdletBinding()]
 param(
     [switch]$Check,
-    [ValidateSet('claude', 'codex', 'copilot', 'cursor', 'opencode')][string[]]$Target
+    [ValidateSet('claude', 'codex', 'copilot', 'cursor', 'opencode', 'vibe')][string[]]$Target
 )
 $ErrorActionPreference = 'Stop'
 
@@ -21,6 +21,7 @@ $utf8 = New-Object Text.UTF8Encoding($false)
 $toolMap = @{
     claude  = @{ read = @('Read'); search = @('Grep', 'Glob'); shell = @('Bash'); edit = @('Edit', 'Write') }
     copilot = @{ read = @('read'); search = @('search'); shell = @('execute'); edit = @('edit') }
+    vibe    = @{ read = @('read_file'); search = @('grep'); shell = @('powershell', 'bash'); edit = @('edit', 'write_file') }
 }
 
 function Format-Yaml([string]$Text) { '"' + $Text.Replace('\', '\\').Replace('"', '\"') + '"' }
@@ -69,6 +70,14 @@ $targets = [ordered]@{
             if ($model) { $l += "model: $model" }
             $l += @('tools:', "  write: $(& $on 'edit')", "  edit: $(& $on 'edit')", "  bash: $(& $on 'shell')")
             Get-Header $a ($l -join "`n") } }
+    vibe     = @{ Dir = '.vibe/agents'; Filter = '*.toml'; Suffix = '.toml'; Render = {
+            param($a, $model)
+            if ($a.Body.Contains("'''")) { throw "agent '$($a.Name)': body contains ''' which cannot go into a TOML literal string" }
+            $tools = (Convert-Tools $a 'vibe' | ForEach-Object { Format-Toml $_ }) -join ', '
+            $l = @("# $marker from ai/agents/$($a.Name).md. Do not edit.", "display_name = $(Format-Toml $a.Name)", "description = $(Format-Toml $a.Description)", 'default_approval_policy = "accept-edits"', "enabled_tools = [$tools]")
+            if ($model) { $l += "active_model = $(Format-Toml $model)" }
+            $l += "instructions = '''`n$($a.Body)`n'''"
+            ($l -join "`n") + "`n" } }
 }
 
 # --- read sources and registry -------------------------------------------------------------------------------------

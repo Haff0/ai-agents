@@ -66,13 +66,15 @@
       "installCheck": "vibe --version",
       "installed": true,
       "nonInteractive": [],
-      "readOnlyFlags": [],
+      "readOnlyFlags": ["--trust", "--max-price", "0", "--enabled-tools", "read_file", "--enabled-tools", "grep"],
       "promptViaStdin": false,
-      "outputFlags": ["--output", "json"],
+      "outputFlags": ["--output", "json", "-p"],
       "forbiddenFlags": ["--auto-approve", "--yolo", "--add-dir"],
-      "roles": ["implement-light"],
+      "roles": ["implement-light", "review", "read-large"],
       "leanFlags": {
         "worker": [],
+        "readOnly": [],
+        "effortByTier": { "T1": "low", "T2": "medium", "T3": "high", "T4": "high" },
         "maxTokensByTier": { "T1": 150000, "T2": 300000, "T3": 500000, "T4": 800000 },
         "helpChecked": "vibe 3.2.1, 2026-12-06",
         "notes": "Worker only (Invoke-AiWorker.ps1, family vibe): --workdir, --prompt-file, --approval-policy accept-edits, --output json, --max-price 0, --max-tokens by tier, --time-limit, --trust, --output-dir; usage and cost_usd from export.json. All flags are in vibe --help. No read-only role: ask-ai.ps1 refuses vibe because no read-only mode was confirmed (the ask policy was not exercised)."

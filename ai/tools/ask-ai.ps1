@@ -338,11 +338,12 @@ function Invoke-AskAi {
     $extraFlags = @()
     if ($Model) {
         if ($baseName -eq 'codex') { $extraFlags += @('-m', $Model) }
-        elseif ($baseName -in 'claude', 'agy') { $extraFlags += @('--model', $Model) }
+        elseif ($baseName -in 'claude', 'agy', 'vibe') { $extraFlags += @('--model', $Model) }
     }
     if ($Effort) {
         if ($baseName -eq 'codex') { $extraFlags += @('-c', "model_reasoning_effort=`"$Effort`"") }
         elseif ($baseName -in 'claude', 'agy') { $extraFlags += @('--effort', $Effort) }
+        elseif ($baseName -eq 'vibe') { $extraFlags += @('--thinking', $Effort) }
     }
     $argList = @($base) + $extraFlags
     # Plan 082: token-saving flags are registry data (leanFlags.readOnly); an entry without them is called as before.
@@ -404,6 +405,7 @@ function Invoke-AskAi {
                 $j = $r.StdOut | ConvertFrom-Json
                 if ($null -ne $j.result) { $body = [string]$j.result; $audit.Usage = Get-ClaudeJsonUsage -Json $j }   # claude, cursor-agent (usage: plan 082; $null when the object has none)
                 elseif ($null -ne $j.response) { $body = [string]$j.response }  # agy
+                else { foreach ($k in 'text', 'content', 'message') { if ($j.$k -is [string] -and $j.$k) { $body = $j.$k; break } } }  # vibe: string reply field
             }
             catch { } } # keep the raw stdout
         }
