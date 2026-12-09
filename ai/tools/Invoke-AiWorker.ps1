@@ -104,6 +104,10 @@ if (-not $model -and $tierName -and (Test-Path -LiteralPath $registryPath)) {
 
 if (-not $Effort -and $tierName -and $leanCfg -and $leanCfg.PSObject.Properties['effortByTier'] -and $leanCfg.effortByTier.PSObject.Properties[$tierName]) { $Effort = [string]$leanCfg.effortByTier.$tierName }
 
+# vibe runs only the free model (--max-price 0), which accepts the thinking levels low, high and max. Any other level is an API 400
+# ("reasoning_effort 'medium' is not supported"), so map the levels the callers use (profiles, -Effort) onto the nearest supported one.
+if ($family -eq 'vibe' -and $Effort) { $Effort = switch ($Effort) { 'medium' { 'low' } 'xhigh' { 'max' } default { $Effort } } }
+
 # The task worktree lives under <repo>/<worktreesDir>/, so deny edits to every other top-level folder of the main checkout and to each file already in its root (new files in the root are not covered by a rule).
 $denyMain = @(Get-ChildItem -LiteralPath $repoRoot -Force | Where-Object { $_.Name -ne $wtTop } | ForEach-Object { if ($_.PSIsContainer) { "Edit(/$($_.Name)/**)" } else { "Edit(/$($_.Name))" } })
 $lastFile = Join-Path $wt ".ai-worker-$Target-last.md"
@@ -173,8 +177,13 @@ elseif ($family -eq 'vibe') {
         $userKey = [Environment]::GetEnvironmentVariable('MISTRAL_API_KEY', 'User')
         if ($userKey) { $env:MISTRAL_API_KEY = $userKey }
     }
-    # The git gateway line is written once, into the file vibe reads; the generic prefix further down never reaches this file.
-    [IO.File]::WriteAllText($vibePrompt, ("Never start git directly. Every git command goes through the gateway: $gitCall -C `"$wt`" <git command> ... Do not push.`n`n" + $prompt), [Text.UTF8Encoding]::new($false))
+    # Header written once, into the file vibe reads; the generic prefix further down never reaches this file.
+    # accept-edits cannot ask anyone in a headless run, so every call that needs approval is rejected at once ("Tool call denied ... needs approval,
+    # which a headless run cannot give"). Checked on vibe 3.2.1: edit/write_file, ls, find, cat, head, wc, echo and grep on named files or globs run;
+    # recursive grep (-r), rg, findstr, sed, Get-ChildItem, pwsh (so the git gateway too), git grep, dotnet and python are rejected. Tell the model, so it
+    # does not burn its turns on calls that cannot succeed. Build, test and commit are done by the caller, not by this worker.
+    $vibeHeader = "This is a headless run and nobody can approve a tool call, so any call that needs approval is rejected at once. Use read_file, edit and write_file for files; for the shell use only ls, find, cat, head, wc and grep on named files or globs (for example: grep -n PATTERN path/to/file.cs or path/*.cs). Never use recursive grep (-r), rg, findstr, sed, Get-ChildItem, pwsh, git, dotnet or python: they are rejected, and retrying a rejected call does not help. Do not run git, builds or tests and do not push; the caller does that after you finish.`n`n"
+    [IO.File]::WriteAllText($vibePrompt, ($vibeHeader + $prompt), [Text.UTF8Encoding]::new($false))
 }
 elseif ($family -eq 'agy') {
     $prompt = "Work ONLY inside this task worktree: $wt (branch $branch). Never edit outside $wt and never create or remove worktrees. Do not write task logs or documentation files; report what you did in your final reply.`n`n" + $prompt
@@ -300,6 +309,7 @@ if ($isCodex -and $taskRunId -and [int]$res.codexActivities -eq 0) {
     catch { }
 }
 $usage = $null
+$vibeNote = $null
 if ($family -eq 'claude') {
     # stream-json: the reply and usage come from the final `result` event; without one the assistant text is kept and usage stays null.
     $reply = $res.out
@@ -308,14 +318,47 @@ if ($family -eq 'claude') {
 }
 elseif ($family -eq 'vibe') {
     # --output json: the answer is a string field of the object when there is one (names unconfirmed), else the raw text. Usage and cost come from export.json.
-    $reply = $res.out
+    # vibe writes "Tool call denied: <tool> (needs approval, ...)" lines to stderr (merged into the output here): count them and keep them out of the JSON.
+    $outLines = @(([string]$res.out) -split "`r?`n")
+    $deniedLines = @($outLines | Where-Object { $_ -match '^Tool call denied: ' })
+    $body = ($outLines | Where-Object { $_ -notmatch '^Tool call denied: ' }) -join "`n"
+    $reply = $body
     try {
-        $parsed = $res.out | ConvertFrom-Json -ErrorAction Stop
-        foreach ($n in 'response', 'result', 'text', 'content', 'message') { if ($parsed.PSObject.Properties[$n] -and $parsed.$n -is [string] -and $parsed.$n) { $reply = [string]$parsed.$n; break } }
+        $parsed = $body | ConvertFrom-Json -ErrorAction Stop
+        if ($parsed -is [array]) {
+            # The real output is a list of journal entries; the answer is the text of the last assistant message.
+            $last = @($parsed | Where-Object { $_.PSObject.Properties['type'] -and $_.type -eq 'message' -and $_.PSObject.Properties['role'] -and $_.role -eq 'assistant' }) | Select-Object -Last 1
+            if ($last -and $last.PSObject.Properties['content']) {
+                $txt = (@($last.content) | Where-Object { $_.PSObject.Properties['text'] -and $_.text } | ForEach-Object { [string]$_.text }) -join "`n"
+                if ($txt) { $reply = $txt }
+            }
+        }
+        else {
+            foreach ($n in 'response', 'result', 'text', 'content', 'message') { if ($parsed.PSObject.Properties[$n] -and $parsed.$n -is [string] -and $parsed.$n) { $reply = [string]$parsed.$n; break } }
+        }
     }
     catch { }
+    $exportPath = Join-Path $vibeDir 'export.json'
+    $notes = @()
+    if (Test-Path -LiteralPath $exportPath) {
+        try {
+            $exp = Get-Content -Raw -Encoding UTF8 -LiteralPath $exportPath | ConvertFrom-Json -ErrorAction Stop
+            $o = if ($exp.PSObject.Properties['outcome'] -and $exp.outcome) { "outcome=$($exp.outcome)" } else { $null }
+            $s = if ($exp.PSObject.Properties['stop_reason'] -and $exp.stop_reason) { "stop_reason=$($exp.stop_reason)" } else { $null }
+            $e = if ($exp.PSObject.Properties['error'] -and $exp.error) { "error=$($exp.error)" } else { $null }
+            $notes += @($o, $s, $e | Where-Object { $_ })
+        }
+        catch { }
+    }
+    if ($deniedLines.Count -gt 0) {
+        # "rejected", not "denied": Out-Result marks an error containing the latter as a gateway block.
+        $names = ($deniedLines | ForEach-Object { if ($_ -match '^Tool call denied: (\S+)') { $Matches[1] } } | Group-Object | ForEach-Object { "$($_.Name) x$($_.Count)" }) -join ', '
+        $notes += "$($deniedLines.Count) tool call(s) rejected because the headless run cannot approve them ($names)"
+    }
+    if ($notes.Count -gt 0) { $vibeNote = $notes -join '; ' }
+    if ($deniedLines.Count -gt 0) { $reply = "[worker note: $vibeNote]`n`n$reply" }
     Set-Content -LiteralPath $lastFile -Value $reply -Encoding UTF8
-    $usage = Get-VibeExportUsage -Path (Join-Path $vibeDir 'export.json')
+    $usage = Get-VibeExportUsage -Path $exportPath
     Remove-Item -LiteralPath $vibeDir -Force -ErrorAction SilentlyContinue -Recurse
 }
 elseif ($family -eq 'agy') {
@@ -330,5 +373,6 @@ elseif ($family -eq 'agy') {
 $diff = $null
 try { $diff = (Invoke-GatedGit -Root $wt -GitArgs 'diff', '--stat', 'HEAD' 2>$null) -join "`n" } catch { $diff = "diff unavailable: $($_.Exception.Message)" }   # git can fail without a console when run in the background
 if ($isCodex) { $usage = ConvertTo-UsageRecordOrNull $res.codexUsage }
+$failText = if ($res.exit -ne 0) { 'CLI exited non-zero, see lastMessageFile' + $(if ($vibeNote) { " ($vibeNote)" } else { '' }) } else { $null }
 Write-WorkerAudit ($res.exit -eq 0) $res.exit $sw.ElapsedMilliseconds $(if ($res.exit -ne 0) { 'cli-exit-nonzero' } else { $null }) $brief $usage
-Out-Result ($res.exit -eq 0) $res.exit $sw.ElapsedMilliseconds $lastFile $diff $(if ($res.exit -ne 0) { 'CLI exited non-zero, see lastMessageFile' } else { $null })
+Out-Result ($res.exit -eq 0) $res.exit $sw.ElapsedMilliseconds $lastFile $diff $failText

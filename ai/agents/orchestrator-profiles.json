@@ -83,7 +83,7 @@
       "description": "No Claude quota (plan 082): Codex read-only Planner + vibe Executor (free model, --max-price 0).",
       "planner": { "target": "codex", "model": "gpt-6-luna", "effort": "high" },
       "effortByPhase": { "plan": "high", "replan": "medium", "acceptance": "low" },
-      "executor": { "target": "vibe", "model": null },
+      "executor": { "target": "vibe", "model": null, "effort": "low" },
       "acceptance": "auto",
       "limits": {
         "executorFailuresBeforeReplan": 2,
@@ -113,7 +113,7 @@
       "description": "Claude Sonnet read-only Planner + vibe Executor (free model): Claude spends tokens on planning and acceptance only.",
       "planner": { "target": "claude", "model": "sonnet", "effort": "high" },
       "effortByPhase": { "plan": "high", "replan": "medium", "acceptance": "low" },
-      "executor": { "target": "vibe", "model": null },
+      "executor": { "target": "vibe", "model": null, "effort": "low" },
       "acceptance": "auto",
       "limits": {
         "executorFailuresBeforeReplan": 2,

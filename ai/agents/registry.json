@@ -74,10 +74,10 @@
       "leanFlags": {
         "worker": [],
         "readOnly": [],
-        "effortByTier": { "T1": "low", "T2": "medium", "T3": "high", "T4": "high" },
+        "effortByTier": { "T1": "low", "T2": "low", "T3": "high", "T4": "high" },
         "maxTokensByTier": { "T1": 150000, "T2": 300000, "T3": 500000, "T4": 800000 },
-        "helpChecked": "vibe 3.2.1, 2026-12-06",
-        "notes": "Worker only (Invoke-AiWorker.ps1, family vibe): --workdir, --prompt-file, --approval-policy accept-edits, --output json, --max-price 0, --max-tokens by tier, --time-limit, --trust, --output-dir; usage and cost_usd from export.json. All flags are in vibe --help. No read-only role: ask-ai.ps1 refuses vibe because no read-only mode was confirmed (the ask policy was not exercised)."
+        "helpChecked": "vibe 3.2.1, 2026-12-09",
+        "notes": "Thinking level: the free model (--max-price 0) accepts only low, high and max; 'medium' is an API 400, so no tier uses it and Invoke-AiWorker.ps1 maps medium to low and xhigh to max. Headless approval (checked 2026-12-09, accept-edits): nobody can answer a prompt, so calls that need approval are rejected ('Tool call denied ... needs approval'); edit/write_file, ls, find, cat, head, wc, echo and grep on named files or globs run; recursive grep, rg, findstr, sed, Get-ChildItem, pwsh (so the git gateway), git grep, dotnet and python are rejected. smart-approve is no way out: its classifier costs money and --max-price 0 stops the run (exit 3, price_limit). The worker prompt tells the model this and the worker reports the rejected calls. Worker only (Invoke-AiWorker.ps1, family vibe): --workdir, --prompt-file, --approval-policy accept-edits, --output json, --max-price 0, --max-tokens by tier, --time-limit, --trust, --output-dir; usage and cost_usd from export.json. All flags are in vibe --help. No read-only role: ask-ai.ps1 refuses vibe because no read-only mode was confirmed (the ask policy was not exercised)."
       },
       "tiers": { "T1": null, "T2": null, "T3": null, "T4": null },
       "strengths": ["small, well-specified code edits at no cost (free model)", "cheap first pass before a stronger reviewer"],

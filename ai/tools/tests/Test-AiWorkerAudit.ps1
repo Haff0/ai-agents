@@ -79,6 +79,14 @@ try {
     Check 'dry run vibe: accept-edits, free-only, token cap by tier, no auto-approve' ($va -match '--approval-policy accept-edits' -and $va -match '--max-price 0' -and $va -match '--max-tokens 300000' -and $va -match '--output json' -and $va -match '--prompt-file' -and $va -match '--output-dir' -and $va -notmatch 'auto-approve|yolo') $va
     $vibeT3 = (& pwsh -NoProfile -File $worker -Target vibe -Worktree $worktree -PromptFile $promptFile -Tier T3 -DryRun | Out-String) | ConvertFrom-Json
     Check 'dry run vibe: tier T3 raises the token cap' (($vibeT3.args -join ' ') -match '--max-tokens 500000')
+    # The free vibe model accepts only low/high/max thinking: the default (tier T2) and a requested medium must both reach vibe as low.
+    $vibeEff = @{}
+    foreach ($e in '', 'medium', 'xhigh', 'high') {
+        $dryArgs = @('-Target', 'vibe', '-Worktree', $worktree, '-PromptFile', $promptFile, '-DryRun') + $(if ($e) { @('-Effort', $e) } else { @() })
+        $vibeEff[$e] = (& pwsh -NoProfile -File $worker @dryArgs | Out-String) | ConvertFrom-Json
+    }
+    $thinkOf = { param($d) $a = @($d.args); $k = [Array]::IndexOf($a, '--thinking'); if ($k -ge 0) { $a[$k + 1] } else { $null } }
+    Check 'dry run vibe: default effort is low, medium maps to low, xhigh to max, high stays (never medium)' ((& $thinkOf $vibeEff['']) -eq 'low' -and (& $thinkOf $vibeEff['medium']) -eq 'low' -and (& $thinkOf $vibeEff['xhigh']) -eq 'max' -and (& $thinkOf $vibeEff['high']) -eq 'high' -and $vibeEff['medium'].effort -eq 'low')
     Set-Content -LiteralPath (Join-Path $fakeDir 'vibe.cmd') -Value ('@pwsh -NoProfile -File "' + (Join-Path $testRoot 'fake-vibe.ps1') + '" %*') -Encoding ASCII
     Set-Content -LiteralPath (Join-Path $testRoot 'fake-vibe.ps1') -Encoding UTF8 -Value @'
 $i = [Array]::IndexOf($args, '--output-dir')
@@ -86,6 +94,7 @@ $dir = $args[$i + 1]
 $p = $args[[Array]::IndexOf($args, '--prompt-file') + 1]
 $seen = Test-Path -LiteralPath $p
 '{"outcome":"success","stop_reason":"end_turn","usage":{"prompt_tokens":1200,"completion_tokens":80},"cost_usd":0,"exit_code":0}' | Set-Content -LiteralPath (Join-Path $dir 'export.json')
+if ($env:FAKE_VIBE_DENY) { 1..2 | ForEach-Object { [Console]::Error.WriteLine('Tool call denied: grep (needs approval, which a headless run cannot give)') }; [Console]::Error.WriteLine('Tool call denied: file_system.bash (needs approval, which a headless run cannot give)') }
 [Console]::Out.Write((@{ response = "vibe says hi (prompt file seen: $seen)" } | ConvertTo-Json -Compress))
 exit ([int]$env:FAKE_VIBE_EXIT)
 '@
@@ -97,7 +106,11 @@ exit ([int]$env:FAKE_VIBE_EXIT)
     $env:FAKE_VIBE_EXIT = '3'
     $vibeFail = (& pwsh -NoProfile -File $worker -Target vibe -Worktree $worktree -PromptFile $promptFile -TimeoutSec 120 | Out-String) | ConvertFrom-Json
     Check 'vibe worker: exit 3 (time limit) is reported as failure' ($vibeFail.ok -eq $false -and $vibeFail.exitCode -eq 3)
-    Remove-Item Env:FAKE_VIBE_EXIT -ErrorAction SilentlyContinue
+    $env:FAKE_VIBE_EXIT = '3'; $env:FAKE_VIBE_DENY = '1'
+    $vibeDeny = (& pwsh -NoProfile -File $worker -Target vibe -Worktree $worktree -PromptFile $promptFile -TimeoutSec 120 | Out-String) | ConvertFrom-Json
+    $denyReply = Get-Content -Raw -LiteralPath $vibeDeny.lastMessageFile
+    Check 'vibe worker: calls rejected by the headless approval are counted in the error and the reply file' ($vibeDeny.ok -eq $false -and $vibeDeny.error -match '3 tool call\(s\) rejected' -and $vibeDeny.error -match 'grep x2' -and $vibeDeny.error -match 'file_system\.bash x1' -and $vibeDeny.error -match 'outcome=success' -and $denyReply -match '^\[worker note' -and $denyReply -notmatch 'Tool call denied:' -and $denyReply -match 'vibe says hi') ($vibeDeny | ConvertTo-Json -Compress)
+    Remove-Item Env:FAKE_VIBE_EXIT, Env:FAKE_VIBE_DENY -ErrorAction SilentlyContinue
     Remove-Item -LiteralPath (Join-Path $worktree '.ai-worker-vibe-last.md') -ErrorAction SilentlyContinue   # the worker's reply file would block the worktree cleanup
 
     $dryDir = Join-Path $auditRoot 'dry-run'
