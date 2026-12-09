@@ -115,7 +115,8 @@
           {
             "type": "command",
             "shell": "bash",
-            "command": "c=\"$LOCALAPPDATA/AiKit/bin/guard-client.exe\"; if [ -f \"$c\" ]; then \"$c\"; exit $?; fi; p=pwsh; command -v pwsh >/dev/null 2>&1 || p=powershell.exe; command -v \"$p\" >/dev/null 2>&1 || { echo '[pre-tool-hook] no PowerShell found, call blocked' >&2; exit 2; }; exec \"$p\" -NoProfile -Command '$global:LASTEXITCODE = 2; $d = $env:CLAUDE_PROJECT_DIR; if (-not $d) { $d = (Get-Location).Path }; try { & \"$d/ai/hooks/pre-tool-hook.ps1\" } catch { [Console]::Error.WriteLine(\"pre-tool-hook failed, call blocked: $_\") }; exit $LASTEXITCODE'"
+            "command": "c=\"$LOCALAPPDATA/AiKit/bin/guard-client.exe\"; if [ -f \"$c\" ]; then \"$c\"; exit $?; fi; p=pwsh; command -v pwsh >/dev/null 2>&1 || p=powershell.exe; command -v \"$p\" >/dev/null 2>&1 || { echo '[pre-tool-hook] no PowerShell found, call blocked' >&2; exit 2; }; exec \"$p\" -NoProfile -Command '$global:LASTEXITCODE = 2; $d = $env:CLAUDE_PROJECT_DIR; if (-not $d) { $d = (Get-Location).Path }; try { & \"$d/ai/hooks/pre-tool-hook.ps1\" } catch { [Console]::Error.WriteLine(\"pre-tool-hook failed, call blocked: $_\") }; exit $LASTEXITCODE'",
+            "windows": "$d = $env:CLAUDE_PROJECT_DIR; if (-not $d) { $d = (Get-Location).Path }; $global:LASTEXITCODE = 2; try { & \"$d/ai/hooks/pre-tool-hook.ps1\" } catch { [Console]::Error.WriteLine(\"pre-tool-hook failed, call blocked: $_\"); exit 2 }; exit $LASTEXITCODE"
           }
         ]
       }
