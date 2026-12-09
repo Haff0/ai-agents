@@ -68,7 +68,7 @@ Gateway là một dịch vụ chạy nền (tác vụ `AgentGateway`, `127.0.0.1
 
 - Gọi chéo sang AI khác chịu cùng chính sách ở mục đầu: chỉ giao khi người dùng yêu cầu rõ hoặc đã cho phép thường trực cho đúng loại việc đó. `plan-groups.md` không có ngoại lệ (AI chính tự chạy script).
 - Gọi chéo gửi nội dung prompt sang nhà cung cấp khác. Người dùng phải biết điều đó khi cho phép.
-- **Từ khóa `jira agents`** trong yêu cầu làm một task Jira là người dùng yêu cầu rõ việc đó làm bằng agent, chỉ cho task đó. Khi có từ khóa, được dùng subagent và worker theo bảng "Which step uses which agent" (`ai/agents/README.md`) ở các bước có ghi "if the user allows or asks", và chế độ Orchestrator của `jira-task`. Từ khóa không cho phép gọi AI khác ngoài các dòng trong bảng đó, không cho phép gọi gateway (vẫn cần nêu combo), và không bỏ qua mục "Cách giao" (bí mật, mức dữ liệu, độ sâu). Không có từ khóa thì làm tại chỗ như mặc định.
+- **Từ khóa `jira agents`** trong yêu cầu làm một task Jira là người dùng yêu cầu rõ việc đó làm bằng agent, chỉ cho task đó. Khi có từ khóa, được dùng subagent và worker theo bảng "Which step uses which agent" (`ai/agents/README.md`) ở các bước có ghi "if the user allows or asks", và chế độ Orchestrator của `jira-task`. Từ khóa không cho phép gọi AI khác ngoài các dòng trong bảng đó, không cho phép gọi gateway (vẫn cần nêu combo), và không bỏ qua mục "Cách giao" (bí mật, mức dữ liệu, độ sâu). Không có từ khóa thì làm tại chỗ như mặc định. Cách chọn đường theo tier (T1 tự làm, T2-T3 Orchestrator, T3-T4 nhiều phần chia spec/tasks và chạy song song) và hai điểm duyệt (kế hoạch, diff): skill `jira-task`, mục "Keyword `jira agents`".
 
 ## Cách giao
 
