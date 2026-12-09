@@ -128,7 +128,7 @@ if ($family -eq 'codex') {
     }
 }
 elseif ($family -eq 'vibe') {
-    # Plan 082 phase 10: vibe (Mistral) as a light code-writing worker. accept-edits (never auto-approve, so shell commands are not auto-run),
+    # Plan 082 phase 10: vibe (Mistral) as a light code-writing worker. auto-approve (a headless run cannot answer prompts; accept-edits rejected most shell calls),
     # --max-price 0 (never spends money), a token cap by tier, a time limit below the worker timeout, usage and cost from export.json in --output-dir.
     $cmd = if ($cmdOverride) { $cmdOverride } else { 'vibe' }
     if ($IsWindows -and -not (Get-Command $cmd -ErrorAction SilentlyContinue)) {
@@ -141,7 +141,7 @@ elseif ($family -eq 'vibe') {
     $vibePrompt = Join-Path $vibeDir 'prompt.md'
     $maxTokens = 300000
     if ($leanCfg -and $leanCfg.PSObject.Properties['maxTokensByTier'] -and $tierName -and $leanCfg.maxTokensByTier.PSObject.Properties[$tierName]) { $maxTokens = [int]$leanCfg.maxTokensByTier.$tierName }
-    $argv = @('--workdir', $wt, '--prompt-file', $vibePrompt, '--approval-policy', 'accept-edits', '--output', 'json', '--max-price', '0', '--max-tokens', "$maxTokens", '--time-limit', "$([Math]::Max(60, $TimeoutSec - 30))", '--trust', '--output-dir', $vibeDir) + $(if ($model) { @('--model', $model) } else { @() }) + $(if ($Effort) { @('--thinking', $Effort) } else { @() }) + $leanWorker
+    $argv = @('--workdir', $wt, '--prompt-file', $vibePrompt, '--approval-policy', 'auto-approve', '--output', 'json', '--max-price', '0', '--max-tokens', "$maxTokens", '--time-limit', "$([Math]::Max(60, $TimeoutSec - 30))", '--trust', '--output-dir', $vibeDir) + $(if ($model) { @('--model', $model) } else { @() }) + $(if ($Effort) { @('--thinking', $Effort) } else { @() }) + $leanWorker
 }
 elseif ($family -eq 'agy') {
     $cmd = if ($cmdOverride) { $cmdOverride } else { 'agy' }
@@ -178,11 +178,10 @@ elseif ($family -eq 'vibe') {
         if ($userKey) { $env:MISTRAL_API_KEY = $userKey }
     }
     # Header written once, into the file vibe reads; the generic prefix further down never reaches this file.
-    # accept-edits cannot ask anyone in a headless run, so every call that needs approval is rejected at once ("Tool call denied ... needs approval,
-    # which a headless run cannot give"). Checked on vibe 3.2.1: edit/write_file, ls, find, cat, head, wc, echo and grep on named files or globs run;
-    # recursive grep (-r), rg, findstr, sed, Get-ChildItem, pwsh (so the git gateway too), git grep, dotnet and python are rejected. Tell the model, so it
-    # does not burn its turns on calls that cannot succeed. Build, test and commit are done by the caller, not by this worker.
-    $vibeHeader = "This is a headless run and nobody can approve a tool call, so any call that needs approval is rejected at once. Use read_file, edit and write_file for files; for the shell use only ls, find, cat, head, wc and grep on named files or globs (for example: grep -n PATTERN path/to/file.cs or path/*.cs). Never use recursive grep (-r), rg, findstr, sed, Get-ChildItem, pwsh, git, dotnet or python: they are rejected, and retrying a rejected call does not help. Do not run git, builds or tests and do not push; the caller does that after you finish.`n`n"
+    # The run is headless and nobody can answer an approval prompt. Under accept-edits every shell call outside a small read-only allowlist was rejected
+    # ("Tool call denied ... needs approval, which a headless run cannot give"; checked on vibe 3.2.1), so the worker uses auto-approve (set by the user 2026-12-09).
+    # What still limits it: the free model only (--max-price 0), a token cap, a time limit, and the rules told here. The shell tool of vibe is bash.
+    $vibeHeader = "This is a headless run: tool calls run without approval. The shell tool is bash. Stay inside the task worktree; do not touch anything outside it. Never start git directly: every git command goes through the gateway: $gitCall -C `"$wt`" <git command> ... Never push, never force, never delete branches or worktrees, never change the git config, never install software and never print or read secrets.`n`n"
     [IO.File]::WriteAllText($vibePrompt, ($vibeHeader + $prompt), [Text.UTF8Encoding]::new($false))
 }
 elseif ($family -eq 'agy') {

@@ -76,7 +76,7 @@ try {
     # Plan 082 phase 10: vibe worker. Fake vibe.cmd -> fake-vibe.ps1 writes export.json into --output-dir and prints a JSON answer.
     $vibeDry = (& pwsh -NoProfile -File $worker -Target vibe -Worktree $worktree -PromptFile $promptFile -DryRun | Out-String) | ConvertFrom-Json
     $va = $vibeDry.args -join ' '
-    Check 'dry run vibe: accept-edits, free-only, token cap by tier, no auto-approve' ($va -match '--approval-policy accept-edits' -and $va -match '--max-price 0' -and $va -match '--max-tokens 300000' -and $va -match '--output json' -and $va -match '--prompt-file' -and $va -match '--output-dir' -and $va -notmatch 'auto-approve|yolo') $va
+    Check 'dry run vibe: auto-approve policy, free-only, token cap by tier, no --yolo/--auto-approve flag' ($va -match '--approval-policy auto-approve' -and $va -notmatch 'accept-edits' -and $va -match '--max-price 0' -and $va -match '--max-tokens 300000' -and $va -match '--output json' -and $va -match '--prompt-file' -and $va -match '--output-dir' -and $va -notmatch '--yolo' -and $va -notmatch '--auto-approve ') $va
     $vibeT3 = (& pwsh -NoProfile -File $worker -Target vibe -Worktree $worktree -PromptFile $promptFile -Tier T3 -DryRun | Out-String) | ConvertFrom-Json
     Check 'dry run vibe: tier T3 raises the token cap' (($vibeT3.args -join ' ') -match '--max-tokens 500000')
     # The free vibe model accepts only low/high/max thinking: the default (tier T2) and a requested medium must both reach vibe as low.
