@@ -79,7 +79,7 @@ if (-not $SkipBaseUpdate) {
         throw "Merging origin/$dev into local/fast-build failed and was aborted: $($m.Lines -join ' | ')"
     }
     $suffix = if ($fetchSkipped) { " (fetch cached $($f.AgeSeconds)s ago)" } else { '' }
-    $baseUpdate = (if (($m.Lines -join ' ') -match 'Already up to date') { 'already up to date' } else { 'merged origin/' + $dev }) + $suffix
+    $baseUpdate = $(if (($m.Lines -join ' ') -match 'Already up to date') { 'already up to date' } else { 'merged origin/' + $dev }) + $suffix
 }
 $baseHead = (Invoke-Git -Root $basePath -GitArgs @('rev-parse', '--short', 'HEAD')).Lines -join ''
 $result = [ordered]@{ ok = $true; repo = $Repo; base = $basePath; baseHead = $baseHead; baseUpdate = $baseUpdate; fetchSkipped = $fetchSkipped }
