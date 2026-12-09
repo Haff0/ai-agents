@@ -257,6 +257,8 @@ function Test-GitCommit {
 
 function Test-GitPush {
     param($Rest, $Context, $Rules, $Config)
+    # A worker started by Invoke-AiWorker / ask-ai runs with AI_CALL_DEPTH=1: it may commit locally but never pushes; the main AI delivers.
+    if ([int]($env:AI_CALL_DEPTH) -ge 1) { return 'workers never push (AI_CALL_DEPTH >= 1); the orchestrating AI pushes after checking the diff' }
     $o = Read-GitOptions $Rest '-u --set-upstream -n --dry-run -v --verbose -q --quiet --porcelain --progress'
     if ($o.Error) { return "$($o.Error) (force, delete, mirror, tag and no-verify pushes are never allowed)" }
     if (Test-HasFlag $o '-n', '--dry-run') { return $null }

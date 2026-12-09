@@ -150,16 +150,22 @@ elseif ($family -eq 'agy') {
 }
 elseif ($family -eq 'copilot') {
     # GitHub Copilot CLI: -C sets the working directory, which also limits file access to the worktree (plus temp).
-    # -p runs deny every tool no allow rule approves: allow file writes and the build/test tools of workerAllowedTools;
-    # deny every direct git command (deny wins over allow). Never --allow-all/--yolo/--add-dir. Prompt is the value of -p.
+    # -p runs deny every tool no allow rule approves: allow file writes, the build/test tools of workerAllowedTools and
+    # `ai-git` (ai/tools/git/bin, put first on PATH: git through the gateway; shell rules match by command name only, so the
+    # gateway's own pwsh command line cannot be allowed without allowing every pwsh). Deny every direct git command (deny
+    # wins over allow). Never --allow-all/--yolo/--add-dir. Prompt is the value of -p.
     $cmd = if ($cmdOverride) { $cmdOverride } else { 'copilot' }
-    $argv = @('-C', $wt, '--allow-tool', 'write') + @($cfg.workerAllowedTools | Where-Object { $_ } | ForEach-Object { '--allow-tool'; "shell($($_):*)" }) +
+    $argv = @('-C', $wt, '--allow-tool', 'write', '--allow-tool', 'shell(ai-git:*)') + @($cfg.workerAllowedTools | Where-Object { $_ } | ForEach-Object { '--allow-tool'; "shell($($_):*)" }) +
         @('--deny-tool', 'shell(git:*)', '--deny-tool', 'shell(git.exe:*)') + $(if ($model) { @('--model', $model) } else { @() }) + @('-s', '-p')
+    if (-not $envMap.ContainsKey('PATH')) { $envMap['PATH'] = (Join-Path $PSScriptRoot 'git\bin') + [IO.Path]::PathSeparator + $env:PATH }
     $promptAsArg = $true
 }
 elseif ($family -eq 'cursor') {
-    # Cursor Agent: --print edits files but rejects shell commands without --force, so the worker edits and never runs
-    # git or builds (the orchestrator verifies). --trust trusts only --workspace. Never --force/--yolo/--sandbox/--add-dir.
+    # Cursor Agent: --print rejects every shell command without --force, and ignores allow/deny rules of .cursor/cli.json.
+    # So the worker runs with --force and the guard is a beforeShellExecution hook in <worktree>/.cursor/hooks.json
+    # (git-guard: direct git blocked, the gateway allowed; build-guard: builds only as build-test.md allows), written
+    # for the run and removed afterwards (see $cursorHooks below). The gateway refuses push at AI_CALL_DEPTH >= 1.
+    # --trust trusts only --workspace. Never --yolo/--sandbox/--add-dir/--approve-mcps.
     $cmd = if ($cmdOverride) { $cmdOverride } else { 'cursor-agent' }
     $pre = @()
     if ($IsWindows) {
@@ -174,8 +180,21 @@ elseif ($family -eq 'cursor') {
             if ($ver) { $cmd = Join-Path $ver.FullName 'node.exe'; $pre = @((Join-Path $ver.FullName 'index.js')) }
         }
     }
-    $argv = $pre + @('-p', '--trust', '--workspace', $wt, '--output-format', 'json') + $(if ($model) { @('--model', $model) } else { @() })
+    $argv = $pre + @('-p', '--force', '--trust', '--workspace', $wt, '--output-format', 'json') + $(if ($model) { @('--model', $model) } else { @() })
     $promptAsArg = $true
+    # The worktree's own .cursor/hooks.json is used only when it already runs git-guard; otherwise the worker is refused.
+    $cursorHooksPath = Join-Path $wt '.cursor\hooks.json'
+    $cursorHooksDirNew = -not (Test-Path -LiteralPath (Join-Path $wt '.cursor'))
+    $cursorHooks = $null
+    if (Test-Path -LiteralPath $cursorHooksPath) {
+        if ((Get-Content -Raw -LiteralPath $cursorHooksPath) -notmatch 'git-guard-hook\.ps1') { Out-Result $false $null 0 $null $null "$cursorHooksPath exists without git-guard-hook.ps1: refusing a cursor worker with --force" }
+    }
+    else {
+        $hookCmd = { param($name) "pwsh -NoProfile -ExecutionPolicy Bypass -File `"$((Join-Path $repoRoot "ai/hooks/$name") -replace '\\', '/')`" -Client cursor" }
+        $cursorHooks = ([ordered]@{ version = 1; hooks = [ordered]@{ beforeShellExecution = @(
+                        [ordered]@{ command = (& $hookCmd 'git-guard-hook.ps1'); timeout = 30; failClosed = $true },
+                        [ordered]@{ command = (& $hookCmd 'build-guard-hook.ps1'); timeout = 30; failClosed = $true }) } } | ConvertTo-Json -Depth 6)
+    }
 }
 else {
     $cmd = if ($cmdOverride) { $cmdOverride } else { 'claude' }
@@ -216,7 +235,21 @@ elseif ($family -eq 'vibe') {
 elseif ($family -in 'agy', 'copilot', 'cursor') {
     $prompt = "Work ONLY inside this task worktree: $wt (branch $branch). Never edit outside $wt and never create or remove worktrees. Do not write task logs or documentation files; report what you did in your final reply.`n`n" + $prompt
 }
-$prompt = "Never start git directly. Every git command goes through the gateway: $gitCall -C `"$wt`" <git command> ... Do not push.`n`n" + $prompt
+$gitHow = if ($family -eq 'copilot') { "ai-git -C `"$wt`" <git command> ... (ai-git is the gateway wrapper on PATH; no other shell form of git is allowed)" } else { "$gitCall -C `"$wt`" <git command> ..." }
+$prompt = "Never start git directly. Every git command goes through the gateway: $gitHow Do not push (the gateway refuses it for workers).`n`n" + $prompt
+if ($family -eq 'cursor') {
+    # The guard hook for --force lives in the worktree only during the run; nothing of it may reach the diff.
+    $removeCursorHooks = {
+        if (-not $cursorHooks) { return }
+        Remove-Item -LiteralPath $cursorHooksPath -Force -ErrorAction SilentlyContinue
+        if ($cursorHooksDirNew) { Remove-Item -LiteralPath (Join-Path $wt '.cursor') -Force -Recurse -ErrorAction SilentlyContinue }
+    }
+    if ($cursorHooks) {
+        New-Item -ItemType Directory -Force -Path (Split-Path -Parent $cursorHooksPath) | Out-Null
+        [IO.File]::WriteAllText($cursorHooksPath, $cursorHooks, [Text.UTF8Encoding]::new($false))
+    }
+}
+else { $removeCursorHooks = {} }
 $taskRunId = $env:AI_TASK_RUN_ID
 $isCodex = ($family -eq 'codex')
 $libDir = Join-Path $PSScriptRoot 'lib'
@@ -316,10 +349,12 @@ $job = Start-Job -ArgumentList $cmd, $argv, $runDir, $prompt, $envMap, $promptAs
 }
 if (-not (Wait-Job $job -Timeout $TimeoutSec)) {
     Stop-Job $job; Remove-Job $job -Force
+    & $removeCursorHooks
     Write-WorkerAudit $false $null $sw.ElapsedMilliseconds "timeout after ${TimeoutSec}s" $brief
     Out-Result $false $null $sw.ElapsedMilliseconds $null $null "timeout after ${TimeoutSec}s"
 }
 $res = Receive-Job $job; Remove-Job $job -Force
+& $removeCursorHooks
 if ($isCodex -and $taskRunId -and [int]$res.codexActivities -eq 0) {
     # No usable event reached the run (old CLI, other event shape): record the files the worktree shows as changed.
     try {

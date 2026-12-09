@@ -5,7 +5,7 @@
       {
         "type": "command",
         "matcher": "Bash",
-        "command": "pwsh -NoProfile -ExecutionPolicy Bypass -File \"C:/Users/user/source/repos/Claude/ai/hooks/build-guard-hook.ps1\" -Client copilot",
+        "command": "pwsh -NoProfile -ExecutionPolicy Bypass -File \"C:/Users/user/source/repos/ai-agents/ai/hooks/build-guard-hook.ps1\" -Client copilot",
         "timeoutSec": 30
       }
     ]
