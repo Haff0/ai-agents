@@ -108,5 +108,6 @@ public static class TranscriptParsers
 
     private static string Text(JsonElement element, string name) => element.ValueKind == JsonValueKind.Object && element.TryGetProperty(name, out var value) ? value.ToString() : "";
     private static string Short(string value, int length) { var masked = SecretMasker.Hide(value).Replace('\r', ' ').Replace('\n', ' '); return masked.Length <= length ? masked : masked[..length]; }
-    private static string? Empty(string value) => string.IsNullOrWhiteSpace(value) ? null : value;
+
+    private static string? Empty(string? value) => string.IsNullOrWhiteSpace(value) ? null : value;
 }
