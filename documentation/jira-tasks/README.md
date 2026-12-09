@@ -18,7 +18,7 @@ Task lớn nhiều workstream vẫn dùng `documentation/engineering-director/<s
 | Key | Tiêu đề | Status | Log |
 | --- | --- | --- | --- |
 | YC-966 | Compute self-service upgrade price on the server | mới tạo log, chưa làm gì | [log](jt-Membership/yc-966/log.md) |
-| YC-964 | [CR-3] Card renewal endpoints charge the card, then fail before recording the payment | PR #2294: legacy route removed, rovo fixes built, not pushed | [log](jt-Membership/yc-964/log.md) |
+| YC-964 | [CR-3] Card renewal endpoints charge the card, then fail before recording the payment | PR #2294 updated (51840734); CI Sonar token issue, UAT pending | [log](jt-Membership/yc-964/log.md) |
 | YC-962 | Release blocker: dev DeleteMemberJob deletes unpaid POA purchases (CR-1) | Regression test added (14 pass); UAT and env log check pending | [log](jt-Membership/yc-962/log.md) |
 | DEP-360 | TFW Live BO hotfix - mobile adjustments still use pack cost | Analysed: mobile adj/count cost comes from device payload; BO hotfix cannot change it | [log](jt-Stock/dep-360/log.md) |
 | YS-12386 | BE: Create a MemberPlanChangeJob that runs daily | PR pending | [log](jt-Membership/ys-12386/log.md) |
