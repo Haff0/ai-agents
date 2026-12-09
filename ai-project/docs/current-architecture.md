@@ -275,7 +275,7 @@ Diem dang chu y:
 | Async bi block bang `.Wait()`/`.Result` | Gift Aid sync, SQS send, email/render/cache, Stripe/member flows co `.Wait()`/`.Result` | Tang nguy co deadlock/thread starvation, kho scale |
 | HTTP proxy tu tao `HttpClient` | `MembershipServiceBase` giu va tao `HttpClient` truc tiep | Kho quan ly connection lifetime, retry, timeout, resiliency |
 | Domain model bi gan voi EF/framework | Entities chua `DbContext`, IdentityDbContext, EF packages; entity base nam trong project ten `Infrastructure` | Domain rule kho tach thanh pure domain |
-| Khong co test project trong cac solution | Doi chieu 2026-10-09: ca ba `BoApi.sln` (Membership, Ticketing, Stock) chi co 7 project san xuat, khong co `*Test*.csproj`; `src\Ticketing\BoApi\Tests` ton tai nhung rong. Kiem thu nam ngoai solution, o workspace: `Test\ticketing\GiftAidRegression\GiftAidRegression.csproj` va `Test\PostmanTest\PostmanPlaywrightRunner` | Refactor kien truc van rui ro ngoai pham vi Gift Aid/Postman neu khong them characterization tests |
+| Khong co test project trong cac solution | Doi chieu 2026-10-09: ca ba `BoApi.sln` (Membership, Ticketing, Stock) chi co 7 project san xuat, khong co `*Test*.csproj`; `src\Ticketing\BoApi\Tests` ton tai nhung rong. Kiem thu nam ngoai solution, o workspace: `tests\ticketing\GiftAidRegression\GiftAidRegression.csproj` va `tests\PostmanTest\PostmanPlaywrightRunner` | Refactor kien truc van rui ro ngoai pham vi Gift Aid/Postman neu khong them characterization tests |
 
 ## Clean Architecture target state de huong toi
 

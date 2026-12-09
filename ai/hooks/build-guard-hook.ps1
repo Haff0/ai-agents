@@ -3,7 +3,7 @@
 # - BLOCKS direct dotnet build/test/msbuild/publish/run or msbuild commands targeting <reposDir>/<Repo>
 #   or <worktreesDir>/wt-<Repo>/<non-fast-build> (including via PowerShell $var assignments or cd/Set-Location).
 # - ALLOWS builds inside <worktreesDir>/wt-<Repo>/fast-build, fast-build-*, or migration-*, paths outside
-#   the wrapped project repos (e.g. Test/ or workspace tools), and the explicit hotfix build wrapper script.
+#   the wrapped project repos (e.g. tests/ or workspace tools), and the explicit hotfix build wrapper script.
 # - Fails closed on internal error. Dot-source for tests; run directly as a hook to process stdin.
 # -Client selects payload/response format: claude, codex, copilot, cursor, gemini, agy.
 # Keep compatible with Windows PowerShell 5.1.

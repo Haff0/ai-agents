@@ -83,12 +83,12 @@ try {
     Check 'combining -UseFastBuild and -VerifyCommand rejected' ($r.Exit -eq 1 -and $r.Json.status -eq 'invalid-args') $r.Raw
 
     # 3. DryRun with -UseFastBuild wires Deliver-JiraTask.ps1 -NoPush and masks secrets in task.md.
-    $r = Invoke-JiraOrch @('-Key', 'ABC-123', '-Repo', $testRepo, '-Worktree', $wtPath, '-Summary', 'Fix filter with token api_key=sk-1234567890abcdef1234567890', '-Profile', 'claude-codex', '-UseFastBuild', '-TestProjects', 'Test/a.csproj', '-DryRun')
+    $r = Invoke-JiraOrch @('-Key', 'ABC-123', '-Repo', $testRepo, '-Worktree', $wtPath, '-Summary', 'Fix filter with token api_key=sk-1234567890abcdef1234567890', '-Profile', 'claude-codex', '-UseFastBuild', '-TestProjects', 'tests/a.csproj', '-DryRun')
     $taskText = if ($r.Json -and $r.Json.taskFile -and (Test-Path -LiteralPath $r.Json.taskFile)) { Get-Content -Raw -LiteralPath $r.Json.taskFile } else { '' }
     Check 'dry run wires fast-build verify command, resolves logFile, and masks secrets in brief' (
         $r.Exit -eq 0 -and $r.Json.ok -eq $true -and $r.Json.verifyMode -eq 'fast-build' -and
         $r.Json.verifyCommand -match 'Deliver-JiraTask\.ps1' -and $r.Json.verifyCommand -match '-NoPush' -and
-        $r.Json.verifyCommand -match 'Test/a\.csproj' -and $r.Json.logFile -match 'abc-123[\\/]log\.md$' -and
+        $r.Json.verifyCommand -match 'tests/a\.csproj' -and $r.Json.logFile -match 'abc-123[\\/]log\.md$' -and
         $taskText -match 'Jira Task: ABC-123' -and $taskText -notmatch 'sk-1234567890abcdef1234567890'
     ) $r.Raw
 

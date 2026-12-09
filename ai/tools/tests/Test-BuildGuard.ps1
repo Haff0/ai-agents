@@ -58,7 +58,7 @@ Assert-Case 'Allow dotnet build in fast-build-<task> worktree (Claude)' 'claude'
 Assert-Case 'Allow dotnet build in fast-build-<task> worktree (agy)' 'agy' (Make-AgyPayload "dotnet build -c Debug `"$wtFast\BoApi\BoApi\BoApi.csproj`"") $false
 Assert-Case 'Allow dotnet build in base fast-build worktree (cache refresh)' 'claude' (Make-ClaudePayload "dotnet build -c Debug `"$wtBase\BoApi\BoApi\BoApi.csproj`"") $false
 Assert-Case 'Allow dotnet build in migration-<task> worktree' 'claude' (Make-ClaudePayload "dotnet build `"$wtMig\BoApi\Entities\Entities.csproj`"") $false
-Assert-Case 'Allow dotnet test for external Test/ project' 'claude' (Make-ClaudePayload "dotnet test `"$root\Test\sample\Sample.Tests.csproj`"") $false
+Assert-Case 'Allow dotnet test for external tests/ project' 'claude' (Make-ClaudePayload "dotnet test `"$root\tests\sample\Sample.Tests.csproj`"") $false
 Assert-Case 'Allow Invoke-HotfixBuild.ps1 wrapper' 'agy' (Make-AgyPayload "pwsh -NoProfile -File ai-project/tools/Invoke-HotfixBuild.ps1 -Worktree `"$wtTask`" -Reason `"hotfix`"") $false
 Assert-Case 'Allow Deliver-JiraTask.ps1 wrapper' 'agy' (Make-AgyPayload "pwsh -NoProfile -File ai-project/tools/Deliver-JiraTask.ps1 -Worktree `"$wtTask`" -DryRun") $false
 Assert-Case 'Allow non-build command mentioning task worktree' 'agy' (Make-AgyPayload "Get-Content `"$wtTask\BoApi\BoApi\BoApi.csproj`"") $false

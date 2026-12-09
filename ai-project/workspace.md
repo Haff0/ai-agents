@@ -13,7 +13,7 @@ Ticketing and Stock share one remote, so they are told apart only by folder. Dev
 ## Other local folders
 
 - `worktree/wt-<repo>/<slug>`: task checkouts (`worktreesDir`). The checkout rules are in `ai/rules/worktree.md`.
-- `Test/` (`Test/PostmanTest/PostmanPlaywrightRunner` is its own Git repo), `Script/`, `Sql/`: local tooling, ignored by the workspace repo.
+- `tests/` (the only test folder; `tests/PostmanTest/PostmanPlaywrightRunner` and `tests/PostmanTest/postman` are their own Git repos), `Script/`, `Sql/`: local tooling, ignored by the workspace repo (`tests/` keeps only its `.gitkeep`).
 
 ## Jira
 
@@ -43,4 +43,4 @@ These apply only to the projects listed above; entry files such as `.cursorrules
 - Prelive branch names change over time: never assume one; ask the user which prelive branch to use.
 - C# code follows the `csharp-coding-standards` skill (`ai-project/skills/csharp-coding-standards/SKILL.md`). Seat calculation: `Quantity * (PassengerType.Number ?? 1)`.
 - Build-generated files that do not block removing a worktree: `?? .vscode/` and ` M BoApi/BoApi/BoApi.xml`.
-- Test projects are created under `Test/<repo>/<Name>/`.
+- Test projects are created under `tests/<repo>/<Name>/` (lowercase `tests`, `<repo>` lowercase: `membership`, `ticketing`, `stock`); never in a `Test/` folder or inside a project repo or worktree.

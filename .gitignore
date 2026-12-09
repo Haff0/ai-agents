@@ -49,7 +49,6 @@ worktree/
 !/director/.gitkeep
 /Script/
 /Sql/
-/test/
 /web/*
 !/web/.gitkeep
 
