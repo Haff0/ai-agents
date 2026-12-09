@@ -17,6 +17,7 @@ Task lớn nhiều workstream vẫn dùng `documentation/engineering-director/<s
 
 | Key | Tiêu đề | Status | Log |
 | --- | --- | --- | --- |
+| YC-962 | Release blocker: dev DeleteMemberJob deletes unpaid POA purchases (CR-1) | Fix already on dev (PR 2287); UAT and env log check pending | [log](jt-Membership/yc-962/log.md) |
 | DEP-360 | TFW Live BO hotfix - mobile adjustments still use pack cost | Analysed: mobile adj/count cost comes from device payload; BO hotfix cannot change it | [log](jt-Stock/dep-360/log.md) |
 | YS-12386 | BE: Create a MemberPlanChangeJob that runs daily | PR pending | [log](jt-Membership/ys-12386/log.md) |
 | YS-12383 | API: Defer Downgrade Plan Changes Until Renewal | PR #2292 into dev, waiting for review | [log](jt-Membership/ys-12383/log.md) |
