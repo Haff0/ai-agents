@@ -1,4 +1,4 @@
-# Run ONE implementation task in another AI CLI (codex / claude accounts) inside a task worktree, so the
+# Run ONE implementation task in another AI CLI (codex / claude accounts, agy, vibe, copilot, cursor) inside a task worktree, so the
 # orchestrating AI only dispatches and checks. Counterpart of ask-ai.ps1, which is read-only and cannot edit files.
 #
 #   pwsh -NoProfile -File ai/tools/Invoke-AiWorker.ps1 -Target codex-agent -Worktree <path> -PromptFile task.md [-TimeoutSec 1800] [-DryRun]
@@ -80,9 +80,9 @@ if (Test-Path -LiteralPath $localPath) {
 }
 if ($entry -and $entry.env) { foreach ($p in $entry.env.PSObject.Properties) { $envMap[$p.Name] = [string]$p.Value } }
 $baseFamily = if ($entry -and $entry.extends) { [string]$entry.extends } else { $Target }
-$family = if ($baseFamily -like 'codex*') { 'codex' } elseif ($baseFamily -like 'claude*') { 'claude' } elseif ($baseFamily -like 'agy*') { 'agy' } elseif ($baseFamily -like 'vibe*') { 'vibe' } else { $null }
+$family = if ($baseFamily -like 'codex*') { 'codex' } elseif ($baseFamily -like 'claude*') { 'claude' } elseif ($baseFamily -like 'agy*') { 'agy' } elseif ($baseFamily -like 'vibe*') { 'vibe' } elseif ($baseFamily -like 'copilot*') { 'copilot' } elseif ($baseFamily -like 'cursor*') { 'cursor' } else { $null }
 if (-not $family) { Out-Result $false $null 0 $null $null "unknown target family: $Target" }
-if ($Target -notin 'codex', 'claude', 'agy', 'vibe' -and -not $entry) { Out-Result $false $null 0 $null $null "target '$Target' is not in registry.local.json" }
+if ($Target -notin 'codex', 'claude', 'agy', 'vibe', 'copilot', 'cursor' -and -not $entry) { Out-Result $false $null 0 $null $null "target '$Target' is not in registry.local.json" }
 if ($Model -and $Model -notmatch '^[A-Za-z0-9][A-Za-z0-9._:/-]*$') { Out-Result $false $null 0 $null $null "invalid model id: $Model" }
 
 # Plan 082: lean flags and the default effort by tier come from the registry entry of the family.
@@ -148,6 +148,35 @@ elseif ($family -eq 'agy') {
     $argv = @('--mode', 'accept-edits', '--add-dir', $wt) + $(if ($model) { @('--model', $model) } else { @() }) + $(if ($Effort) { @('--effort', $Effort) } else { @() }) + @('--output-format', 'json', '--print')
     $promptAsArg = $true
 }
+elseif ($family -eq 'copilot') {
+    # GitHub Copilot CLI: -C sets the working directory, which also limits file access to the worktree (plus temp).
+    # -p runs deny every tool no allow rule approves: allow file writes and the build/test tools of workerAllowedTools;
+    # deny every direct git command (deny wins over allow). Never --allow-all/--yolo/--add-dir. Prompt is the value of -p.
+    $cmd = if ($cmdOverride) { $cmdOverride } else { 'copilot' }
+    $argv = @('-C', $wt, '--allow-tool', 'write') + @($cfg.workerAllowedTools | Where-Object { $_ } | ForEach-Object { '--allow-tool'; "shell($($_):*)" }) +
+        @('--deny-tool', 'shell(git:*)', '--deny-tool', 'shell(git.exe:*)') + $(if ($model) { @('--model', $model) } else { @() }) + @('-s', '-p')
+    $promptAsArg = $true
+}
+elseif ($family -eq 'cursor') {
+    # Cursor Agent: --print edits files but rejects shell commands without --force, so the worker edits and never runs
+    # git or builds (the orchestrator verifies). --trust trusts only --workspace. Never --force/--yolo/--sandbox/--add-dir.
+    $cmd = if ($cmdOverride) { $cmdOverride } else { 'cursor-agent' }
+    $pre = @()
+    if ($IsWindows) {
+        # The installer's cursor-agent.cmd cannot carry a multi-line prompt argument: start its bundled node.exe + index.js
+        # (newest version folder) instead. The install folder may be only in the saved user PATH of an older parent process.
+        $dirs = @($env:PATH -split ';') + @('User', 'Machine' | ForEach-Object { [Environment]::GetEnvironmentVariable('PATH', $_) -split ';' }) | Where-Object { $_ }
+        $launcher = @($dirs | ForEach-Object { Join-Path $_ "$cmd.cmd" } | Where-Object { Test-Path -LiteralPath $_ -PathType Leaf }) | Select-Object -First 1
+        if ($launcher) {
+            $ver = @(Get-ChildItem -LiteralPath (Join-Path (Split-Path -Parent $launcher) 'versions') -Directory -ErrorAction SilentlyContinue |
+                    Where-Object { (Test-Path -LiteralPath (Join-Path $_.FullName 'node.exe')) -and (Test-Path -LiteralPath (Join-Path $_.FullName 'index.js')) } |
+                    Sort-Object Name -Descending) | Select-Object -First 1
+            if ($ver) { $cmd = Join-Path $ver.FullName 'node.exe'; $pre = @((Join-Path $ver.FullName 'index.js')) }
+        }
+    }
+    $argv = $pre + @('-p', '--trust', '--workspace', $wt, '--output-format', 'json') + $(if ($model) { @('--model', $model) } else { @() })
+    $promptAsArg = $true
+}
 else {
     $cmd = if ($cmdOverride) { $cmdOverride } else { 'claude' }
     # The session is saved (so /resume shows it) under the repo root, which is the cwd for claude; the task worktree is added as an allowed directory.
@@ -184,7 +213,7 @@ elseif ($family -eq 'vibe') {
     $vibeHeader = "This is a headless run: tool calls run without approval. The shell tool is bash. Stay inside the task worktree; do not touch anything outside it. Never start git directly: every git command goes through the gateway: $gitCall -C `"$wt`" <git command> ... Never push, never force, never delete branches or worktrees, never change the git config, never install software and never print or read secrets.`n`n"
     [IO.File]::WriteAllText($vibePrompt, ($vibeHeader + $prompt), [Text.UTF8Encoding]::new($false))
 }
-elseif ($family -eq 'agy') {
+elseif ($family -in 'agy', 'copilot', 'cursor') {
     $prompt = "Work ONLY inside this task worktree: $wt (branch $branch). Never edit outside $wt and never create or remove worktrees. Do not write task logs or documentation files; report what you did in your final reply.`n`n" + $prompt
 }
 $prompt = "Never start git directly. Every git command goes through the gateway: $gitCall -C `"$wt`" <git command> ... Do not push.`n`n" + $prompt
@@ -368,6 +397,26 @@ elseif ($family -eq 'agy') {
     }
     catch { }
     Set-Content -LiteralPath $lastFile -Value $reply -Encoding UTF8
+}
+elseif ($family -eq 'cursor') {
+    # --output-format json: one `result` object; usage uses camelCase names (cacheReadTokens = cached input).
+    $reply = $res.out
+    try {
+        $parsed = @($res.out -split "`n" | Where-Object { $_.TrimStart().StartsWith('{') } | ForEach-Object { $_ | ConvertFrom-Json -ErrorAction Stop } |
+                Where-Object { $_.PSObject.Properties['type'] -and $_.type -eq 'result' }) | Select-Object -Last 1
+        if ($parsed) {
+            if ($null -ne $parsed.result) { $reply = [string]$parsed.result }
+            $u = $parsed.usage
+            if ($u -and $null -ne $u.inputTokens -and $null -ne $u.outputTokens) {
+                $usage = ConvertTo-UsageRecordOrNull @{ inputTokens = $u.inputTokens; outputTokens = $u.outputTokens; cachedInputTokens = $(if ($null -ne $u.cacheReadTokens) { $u.cacheReadTokens } else { 0 }); cacheWriteTokens = $u.cacheWriteTokens }
+            }
+        }
+    }
+    catch { }
+    Set-Content -LiteralPath $lastFile -Value $reply -Encoding UTF8
+}
+elseif ($family -eq 'copilot') {
+    Set-Content -LiteralPath $lastFile -Value $res.out -Encoding UTF8   # -s: the reply only, plain text
 }
 $diff = $null
 try { $diff = (Invoke-GatedGit -Root $wt -GitArgs 'diff', '--stat', 'HEAD' 2>$null) -join "`n" } catch { $diff = "diff unavailable: $($_.Exception.Message)" }   # git can fail without a console when run in the background
