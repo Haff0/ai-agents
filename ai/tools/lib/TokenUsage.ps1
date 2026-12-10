@@ -183,22 +183,30 @@ function ConvertFrom-ClaudeStreamLine {
     return ($parts -join "`n")
 }
 
-# Final answer of a stream: @{ Reply; Usage } from the last `result` event whose `result` is a string; Usage is $null when absent.
-# Without such an event Reply is the text of the assistant events (or the raw output when there is none) and Usage is $null.
+# Final answer of a stream: @{ Reply; Usage; Subtype } from the last `result` event whose `result` is a string; Usage is $null when absent.
+# Without such an event Reply is the text of the assistant events (or the raw output when there is none). A `result` event without
+# a string (for example subtype error_max_turns) still gives Usage and Subtype.
 function Get-ClaudeStreamResult {
     [CmdletBinding()]
     param([string]$Text)
-    $last = $null; $assistant = @()
+    $last = $null; $lastAny = $null; $assistant = @()
     foreach ($line in ($Text -split "`r?`n")) {
         if (-not $line.TrimStart().StartsWith('{')) { continue }
         try { $e = $line | ConvertFrom-Json -ErrorAction Stop } catch { continue }
-        if ($e.type -eq 'result' -and $e.PSObject.Properties['result'] -and $e.result -is [string]) { $last = $e }
+        if ($e.type -eq 'result') {
+            $lastAny = $e
+            if ($e.PSObject.Properties['result'] -and $e.result -is [string]) { $last = $e }
+        }
         elseif ($e.type -eq 'assistant' -and $e.message) {
             foreach ($b in @($e.message.content)) { if ($b -and $b.type -eq 'text' -and $b.text) { $assistant += [string]$b.text } }
         }
     }
-    if ($last) { return @{ Reply = [string]$last.result; Usage = (Get-ClaudeJsonUsage -Json $last) } }
-    return @{ Reply = $(if ($assistant.Count) { $assistant -join "`n" } else { $Text }); Usage = $null }
+    $subtype = if ($lastAny -and $lastAny.PSObject.Properties['subtype']) { [string]$lastAny.subtype } else { $null }
+    if ($last) { return @{ Reply = [string]$last.result; Usage = (Get-ClaudeJsonUsage -Json $last); Subtype = $subtype } }
+    return @{
+        Reply = $(if ($assistant.Count) { $assistant -join "`n" } else { $Text })
+        Usage = $(if ($lastAny) { Get-ClaudeJsonUsage -Json $lastAny } else { $null }); Subtype = $subtype
+    }
 }
 
 # --- vibe --output-dir export.json (plan 082 phase 10) ---------------------------------------------------------------------

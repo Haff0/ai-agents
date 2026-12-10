@@ -47,11 +47,12 @@
         "--add-dir"
       ],
       "leanFlags": {
-        "readOnly": ["--strict-mcp-config", "--disable-slash-commands", "--no-session-persistence", "--exclude-dynamic-system-prompt-sections", "--append-system-prompt", "Answer briefly. Cite file:line. Do not restate the question."],
+        "readOnly": ["--strict-mcp-config", "--disable-slash-commands", "--no-session-persistence", "--exclude-dynamic-system-prompt-sections", "--max-turns", "30", "--append-system-prompt", "Answer briefly. Cite file:line. Do not restate the question."],
         "worker": ["--strict-mcp-config", "--disable-slash-commands", "--exclude-dynamic-system-prompt-sections", "--append-system-prompt", "Be brief. Cite file:line. Do not restate the task."],
         "effortByTier": { "T1": "low", "T2": "medium", "T3": "high", "T4": "high" },
+        "maxTurnsByTier": { "T1": 30, "T2": 60, "T3": 100, "T4": 150 },
         "helpChecked": "Claude Code 2.1.330, 2026-12-06",
-        "notes": "All flags are in claude --help. Workers keep session persistence so /resume still works. --strict-mcp-config without --mcp-config loads no MCP server."
+        "notes": "All flags are in claude --help. Workers keep session persistence so /resume still works. --strict-mcp-config without --mcp-config loads no MCP server. --max-turns (hard stop, the final result event gets subtype error_max_turns and still carries usage and total_cost_usd): readOnly calls get 30; workers get maxTurnsByTier, T2 when no tier is given. --max-budget-usd is not used: its USD figure is a client estimate and needs Claude Code 2.1.217+; total_cost_usd is only logged in the usage record."
       },
       "tiers": { "T1": "haiku", "T2": "sonnet", "T3": "sonnet", "T4": "opus" },
       "strengths": ["repo-aware reading with project rules and skills", "second opinion from the primary workspace model"],

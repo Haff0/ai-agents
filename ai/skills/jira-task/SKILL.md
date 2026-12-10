@@ -27,6 +27,12 @@ Always name the fields you need; `view: evidence` and unfiltered results are mos
 - Parent: `getJiraIssue` with `fields: ["summary","description","status"]`; read its comments when the requirement is unclear or contradictory.
 - Siblings: one JQL search (`parent = <PARENT-KEY>`) with `fields: ["summary","status"]`. Open a sibling's description only when the task depends on it.
 
+Which tool (measured on one issue, 2026-12-09):
+
+- Reading the requirement (description, comments): Atlassian MCP as above, or `twg jira workitem get <KEY>` in its default text output (about 6 KB). Both keep the description's headings, lists and code blocks.
+- Quick facts in a script or check (summary, status, assignee): `acli jira workitem view <KEY> --fields "summary,status,assignee"` in plain text (about 3 KB). Its plain-text description loses headings and line breaks, so do not read the requirement from it.
+- Do not read an issue as JSON from `acli` (`--json`) or `twg` (`--output json`): 27-35 KB per issue, mostly avatars, metadata and ADF, even with `--fields`.
+
 Create the log and, for code changes, the worktree in one call. Omit `-Branch`/`-Type` for read-only tasks. Use `-Type` + `-BranchDescription` (and optional parent/target/related fields) to generate Git names, or pass `-Branch` explicitly.
 
 ```

@@ -104,6 +104,11 @@ if (-not $model -and $tierName -and (Test-Path -LiteralPath $registryPath)) {
 
 if (-not $Effort -and $tierName -and $leanCfg -and $leanCfg.PSObject.Properties['effortByTier'] -and $leanCfg.effortByTier.PSObject.Properties[$tierName]) { $Effort = [string]$leanCfg.effortByTier.$tierName }
 
+# claude: hard turn cap by tier (T2 when no tier is given), so a stuck worker stops with a result and usage instead of being killed at the timeout.
+$maxTurns = $null
+$turnTier = if ($tierName) { $tierName } else { 'T2' }
+if ($family -eq 'claude' -and $leanCfg -and $leanCfg.PSObject.Properties['maxTurnsByTier'] -and $leanCfg.maxTurnsByTier.PSObject.Properties[$turnTier]) { $maxTurns = [int]$leanCfg.maxTurnsByTier.$turnTier }
+
 # vibe runs only the free model (--max-price 0), which accepts the thinking levels low, high and max. Any other level is an API 400
 # ("reasoning_effort 'medium' is not supported"), so map the levels the callers use (profiles, -Effort) onto the nearest supported one.
 if ($family -eq 'vibe' -and $Effort) { $Effort = switch ($Effort) { 'medium' { 'low' } 'xhigh' { 'max' } default { $Effort } } }
@@ -199,7 +204,7 @@ elseif ($family -eq 'cursor') {
 else {
     $cmd = if ($cmdOverride) { $cmdOverride } else { 'claude' }
     # The session is saved (so /resume shows it) under the repo root, which is the cwd for claude; the task worktree is added as an allowed directory.
-    $argv = @('-p', '--output-format', 'stream-json', '--verbose') + $(if ($model) { @('--model', $model) } else { @() }) + $(if ($Effort) { @('--effort', $Effort) } else { @() }) + @('--permission-mode', 'acceptEdits', '--add-dir', $wt) + $leanWorker + @('--allowedTools') + $extraTools +
+    $argv = @('-p', '--output-format', 'stream-json', '--verbose') + $(if ($model) { @('--model', $model) } else { @() }) + $(if ($Effort) { @('--effort', $Effort) } else { @() }) + $(if ($maxTurns) { @('--max-turns', "$maxTurns") } else { @() }) + @('--permission-mode', 'acceptEdits', '--add-dir', $wt) + $leanWorker + @('--allowedTools') + $extraTools +
         @("Bash($($gitCall):*)",
         '--disallowedTools', "Bash($gitCall push*)", "Bash($gitCall * push*)") + $denyMain
 }
@@ -373,10 +378,12 @@ if ($isCodex -and $taskRunId -and [int]$res.codexActivities -eq 0) {
 }
 $usage = $null
 $vibeNote = $null
+$hitMaxTurns = $false
 if ($family -eq 'claude') {
     # stream-json: the reply and usage come from the final `result` event; without one the assistant text is kept and usage stays null.
     $reply = $res.out
-    try { $sr = Get-ClaudeStreamResult -Text $res.out; $reply = $sr.Reply; $usage = $sr.Usage } catch { }
+    try { $sr = Get-ClaudeStreamResult -Text $res.out; $reply = $sr.Reply; $usage = $sr.Usage; if ($sr.Subtype -eq 'error_max_turns') { $hitMaxTurns = $true } } catch { }
+    if ($hitMaxTurns) { $reply = "[worker note: stopped at the turn limit ($maxTurns turns); the work may be unfinished, check the diff]`n`n$reply" }
     Set-Content -LiteralPath $lastFile -Value $reply -Encoding UTF8
 }
 elseif ($family -eq 'vibe') {
@@ -456,6 +463,9 @@ elseif ($family -eq 'copilot') {
 $diff = $null
 try { $diff = (Invoke-GatedGit -Root $wt -GitArgs 'diff', '--stat', 'HEAD' 2>$null) -join "`n" } catch { $diff = "diff unavailable: $($_.Exception.Message)" }   # git can fail without a console when run in the background
 if ($isCodex) { $usage = ConvertTo-UsageRecordOrNull $res.codexUsage }
-$failText = if ($res.exit -ne 0) { 'CLI exited non-zero, see lastMessageFile' + $(if ($vibeNote) { " ($vibeNote)" } else { '' }) } else { $null }
-Write-WorkerAudit ($res.exit -eq 0) $res.exit $sw.ElapsedMilliseconds $(if ($res.exit -ne 0) { 'cli-exit-nonzero' } else { $null }) $brief $usage
-Out-Result ($res.exit -eq 0) $res.exit $sw.ElapsedMilliseconds $lastFile $diff $failText
+$workerOk = $res.exit -eq 0 -and -not $hitMaxTurns
+$failText = if ($hitMaxTurns) { "stopped at the turn limit ($maxTurns turns): partial work, check diffStat and lastMessageFile" }
+elseif ($res.exit -ne 0) { 'CLI exited non-zero, see lastMessageFile' + $(if ($vibeNote) { " ($vibeNote)" } else { '' }) } else { $null }
+$auditError = if ($hitMaxTurns) { 'max-turns' } elseif ($res.exit -ne 0) { 'cli-exit-nonzero' } else { $null }
+Write-WorkerAudit $workerOk $res.exit $sw.ElapsedMilliseconds $auditError $brief $usage
+Out-Result $workerOk $res.exit $sw.ElapsedMilliseconds $lastFile $diff $failText

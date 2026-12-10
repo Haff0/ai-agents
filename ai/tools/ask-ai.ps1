@@ -404,6 +404,7 @@ function Invoke-AskAi {
             else { try {
                 $j = $r.StdOut | ConvertFrom-Json
                 if ($null -ne $j.result) { $body = [string]$j.result; $audit.Usage = Get-ClaudeJsonUsage -Json $j }   # claude, cursor-agent (usage: plan 082; $null when the object has none)
+                elseif ($j.subtype -eq 'error_max_turns') { $body = 'Stopped at the --max-turns limit (registry leanFlags.readOnly) before a final answer; narrow the question.'; $audit.Usage = Get-ClaudeJsonUsage -Json $j }  # claude
                 elseif ($null -ne $j.response) { $body = [string]$j.response }  # agy
                 else { foreach ($k in 'text', 'content', 'message') { if ($j.$k -is [string] -and $j.$k) { $body = $j.$k; break } } }  # vibe: string reply field
             }
