@@ -37,17 +37,10 @@ Trước khi gọi script, test project hoặc công cụ chưa rõ hành vi, đ
 5. Dữ liệu do app ghi khi xử lý request đã được đồng ý nằm trong phạm vi cho phép. Truy vấn database trực tiếp vẫn chỉ SELECT (`ai/rules/database-access.md`). Không gọi request xóa dữ liệu khi người dùng chưa yêu cầu rõ.
 6. Hook hoặc bộ phân loại quyền chặn thì dừng và báo người dùng, không lách.
 
-## Đọc soát mã nguồn và báo cáo trung thực
+## Ghi kết quả
 
-- Build/test xanh không thay thế việc tự đọc soát mã nguồn: luôn đọc toàn bộ diff thuộc task, đối chiếu yêu cầu và lần theo các nơi gọi, phụ thuộc, cấu hình, kiểu dữ liệu, các nhánh hành vi, trường hợp biên và luồng xử lý liên quan. Với mỗi kết luận quan trọng, nêu căn cứ bằng `file:dòng` khi có thể.
-- Báo cáo rõ ràng, tách bạch phần **đã chạy thật** (lệnh/wrapper, phạm vi project/test, kết quả thật) với phần **chưa xác minh thực thi** (test chạm DB/server thật, luồng UAT, manual check, nhánh hotfix chưa được duyệt chạy).
-- Không bao giờ khẳng định kiểm tra DB, UAT hay manual chưa chạy là đã pass; kết quả chạy có sẵn từ trước phải ghi rõ nguồn/phạm vi, không trình bày như đã chạy lại cho thay đổi hiện tại.
-- Khi không có phép chạy nào áp dụng được (ví dụ task chỉ đọc hoặc toàn bộ test liên quan đều cần DB/dịch vụ thật chưa được duyệt), ghi rõ: **"Đã kiểm tra bằng đọc mã nguồn; chưa chạy build/test cho phần <phạm vi/lý do>."**
-
-## Quan hệ với task-workflow và worktree
-
-- Bước 5 (Verification) của skill `task-workflow` dùng đúng quy tắc này: tự động chạy phần build/test được phép sẵn ở trên kèm tự đọc soát diff, còn các mục cần xin phép chỉ chạy khi người dùng đã đồng ý.
-- Mọi thao tác build/test của repo dự án thực hiện trong worktree theo `ai/rules/worktree.md`, không chạy ở checkout chính `<repos-dir>/<Repo>`, và ghi lệnh cùng kết quả thật vào log task. Nếu dự án có skill `fast-build` (`<projectSkillsDir>/fast-build/SKILL.md`) thì build/test của các repo dùng `fast-build` chạy trong worktree `fast-build-<task>` (hoặc qua wrapper chuẩn của dự án), không chạy trực tiếp trong worktree của task. Nếu task cần EF migration và dự án có skill `add-migration` (`<projectSkillsDir>/add-migration/SKILL.md`) thì tạo migration theo skill đó rồi cherry-pick về worktree của task. Nếu mới tạo test project thì đặt theo vị trí test mà tài liệu workspace của dự án hoặc `LESSONS.md` quy định cho repo đó.
+- Ghi lệnh và kết quả thật vào log task. Phần không chạy được (DB, UAT, manual, hotfix chưa được duyệt) ghi rõ là chưa xác minh.
+- Test project mới đặt theo vị trí mà tài liệu workspace của dự án hoặc `LESSONS.md` quy định cho repo đó.
 
 ## Output gọn: không đưa log vào ngữ cảnh
 

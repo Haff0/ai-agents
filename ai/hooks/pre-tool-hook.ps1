@@ -1,5 +1,5 @@
 # The one PreToolUse hook registered for Claude Code (.claude/settings.json). It runs the database guard, the git guard,
-# the build guard, the search scope guard, the docs reading guard, the format guard (pack dotnet) and the shell audit in one
+# the build guard, the search scope guard, the docs reading guard, the format guard (pack dotnet), the turn budget guard and the shell audit in one
 # PowerShell process instead of one process per hook.
 # - Each hook is loaded into its own module: the scripts use the same variable names with different values.
 # - A guard that cannot load or run blocks the call. File edits stay possible so a broken guard can be repaired.
@@ -29,6 +29,8 @@ $script:Hooks = @(
         Run = { param($raw) Invoke-DocReadGuard -RawJson $raw } }
     @{ Name = 'format-guard'; File = 'format-guard-hook.ps1'; Tools = $script:CommandTools; Advisory = $true; Optional = $true
         Run = { param($raw) Invoke-FormatGuard -RawJson $raw } }
+    @{ Name = 'budget-guard'; File = 'budget-guard-hook.ps1'; Tools = $null; Advisory = $true
+        Run = { param($raw) Invoke-BudgetGuard -RawJson $raw } }
     @{ Name = 'shell-audit'; File = 'shell-audit-hook.ps1'; Tools = @('Bash', 'PowerShell'); Advisory = $true
         Run = { param($raw) Invoke-ShellAudit -RawJson $raw } }
     @{ Name = 'tool-activity'; File = 'tool-activity-hook.ps1'; Tools = $null; Advisory = $true

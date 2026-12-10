@@ -27,7 +27,7 @@ Pick the size at intake (for `Small`/`Full`, write it in the first entry). Move 
 |---|---|---|
 | Quick | One-turn lookup, quick question, or brief read-only check with no code changes or follow-up actions | Optional: reply directly without creating a worktree or log; create a log only if follow-up work or persistent notes are needed. |
 | Small | Read-only analysis or review, or a fix in a few files with a clear cause and no migration, backport or high risk | Two: `Step 1-3` (before any change) and `Step 4-6` (handover). Skip the second part that did not happen. |
-| Full | Everything else, and every plan phase | One per step, written before moving on; adjacent short steps may share one. |
+| Full | Everything else, and every plan phase | Same two entries as Small. Add one more only when a decision changes the plan (rework after review, scope change, blocked) or the task pauses across sessions. |
 
 ## Keep context small
 
@@ -48,7 +48,7 @@ Everything a tool returns is re-read on every later turn, so fetch only what the
 | 5 | Verification | Run the build/test verification allowed by `ai/rules/build-test.md` (using project skills `fast-build` / `add-migration` when present; prefer red then green); for checks that cannot run without DB/live services or approval, verify by reading and mark unverified. | Commands, real results, evidence paths, or why it remained unverified. |
 | 6 | Handover | Self-review the diff. For a non-trivial change offer once an independent review by `change-reviewer` (read-only, only if the user says yes; `ai/rules/agent-usage.md`) and treat findings as unverified. | Changed files, risks, unverified items, next action and owner. |
 
-A skipped step is one line, `Step N - not performed: <reason>`, or is merged into the neighbouring entry. Revisiting a step adds a new entry. The source skill may add content to specific steps.
+A skipped step is one line inside its entry, `Step N - not performed: <reason>`. The source skill may add content to specific steps.
 
 ## Logging rules
 
@@ -63,7 +63,7 @@ A skipped step is one line, `Step N - not performed: <reason>`, or is merged int
 
 ## End of a working milestone
 
-Run `Finish-Task.ps1` at meaningful milestones (after Intake/Proposal, after code change/verification, after push/PR, or at handover). Short Q&A turns with no new findings or code changes do not need a docs commit/push.
+Run `Finish-Task.ps1` once at handover, and also when the task stops with work left for a later session. Do not run it after each step: one docs commit per task is enough.
 
 1. Write the pending log entry, then run one command; it updates the status block and README row (keeping Status concise, <= 120 chars), checks links, commits and pushes:
 

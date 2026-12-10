@@ -6,7 +6,7 @@ description: C# coding standards and best practices for this project - naming, f
 <!-- Auto-synced from ai-project/skills/csharp-coding-standards/SKILL.md by ai/tools/Sync-SkillRedirects.ps1. Edit the canonical file only. -->
 # C# Coding Standards & Best Practices
 
-These rules keep the C# code clean, consistent and maintainable. All code changes must follow them. Formatting itself is enforced by CSharpier (`ai/rules/csharpier.md`). Structure and readability (SOLID, function length, nesting, self-review checklist) are governed by `ai/rules/clean-code-solid.md`.
+These rules keep the C# code clean, consistent and maintainable. All code changes must follow them. Formatting itself is enforced by CSharpier (`ai/rules/csharpier.md`). Workspace-specific structure limits (function length, nesting, abstractions) are in `ai/rules/clean-code-solid.md`.
 
 ## 1. Naming conventions
 

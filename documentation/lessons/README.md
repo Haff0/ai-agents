@@ -6,6 +6,7 @@ Bộ lessons của workspace `Claude`: ghi lỗi của agent, rút ra rule và l
 |---|---|---|
 | [`LESSONS.md`](LESSONS.md) | Rule đang có hiệu lực (`L-001`, `L-002`...). Chỉ áp dụng rule đúng phạm vi đường dẫn của nó. | Tác vụ `daily-lessons-distill` (đã được ủy quyền, xem `AGENTS.md`); ngoài tác vụ này cần người dùng duyệt. |
 | [`corrections.log.md`](corrections.log.md) | Log lỗi (`COR-xxxx`) và sự kiện (`EVT-xxxx`). **Append-only:** chỉ thêm vào cuối, không sửa bản ghi cũ. | Agent, khi người dùng chỉ ra lỗi cụ thể. |
+| [`details.md`](details.md) | Bản đầy đủ của từng rule (mẫu bên dưới). Không nạp tự động. | Như `LESSONS.md`. |
 | [`archive.md`](archive.md) | Rule đã gỡ khỏi `LESSONS.md`. Không phải rule đang có hiệu lực. | Tác vụ `daily-lessons-distill`. |
 
 ## Quy trình ngắn
@@ -16,7 +17,9 @@ Bộ lessons của workspace `Claude`: ghi lỗi của agent, rút ra rule và l
 
 Không ghi credentials, token, mật khẩu hay dữ liệu cá nhân vào bất kỳ file nào ở đây. Quyền tự cập nhật của tác vụ chắt lọc được nêu ở mục "Học từ chỉnh sửa" của `AGENTS.md`.
 
-## Mẫu một rule trong `LESSONS.md`
+## Mẫu một rule
+
+`LESSONS.md` được nạp ở mọi phiên nên mỗi rule chỉ một dòng: `- **L-NNN** <glob áp dụng>: <rule> (<COR nguồn nếu có>)`. Bản đầy đủ ghi vào `details.md`:
 
 ```
 ## L-NNN · Tên

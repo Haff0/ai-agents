@@ -31,5 +31,6 @@
   "workerAllowedTools": ["dotnet"],
   "docsLayout": "ai-project/docs-layout.md",
   "projectSkillsDir": "ai-project/skills",
+  "budget": { "minutes": 30, "tokens": 600000 },
   "worktreePolicy": "ai/rules/worktree.md"
 }
