@@ -158,7 +158,7 @@ function New-MigrationDesignProject {
     }
 
     $settingLines = @($Settings.GetEnumerator() | Sort-Object Name | ForEach-Object { "            [$(ConvertTo-CsLiteral $_.Key)] = $(ConvertTo-CsLiteral $_.Value)," })
-    $settingsBlock = if ($settingLines.Count -gt 0) { "`n        {`n$($settingLines -join "`n")`n        }" } else { '' }
+    $settingsBlock = if ($settingLines.Count -gt 0) { "`n        {`n$($settingLines -join "`n")`n        }" } else { '()' }
     $configClass = ''
     if ($needsConfig) {
         $configClass = @"
