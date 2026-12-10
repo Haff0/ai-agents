@@ -17,6 +17,7 @@ Task lớn nhiều workstream vẫn dùng `documentation/engineering-director/<s
 
 | Key | Tiêu đề | Status | Log |
 | --- | --- | --- | --- |
+| YC-970 | [H-5] Stop ChangeOnHoldMembership cancelling Pay on Arrival members | mới tạo log, chưa làm gì | [log](jt-Membership/yc-970/log.md) |
 | YC-968 | Gift Aid allocation compliance fixes | PR #2300 open into dev | [log](jt-Membership/yc-968/log.md) |
 | YC-966 | Compute self-service upgrade price on the server | PR #2299 open into dev | [log](jt-Membership/yc-966/log.md) |
 | YC-964 | [CR-3] Card renewal endpoints charge the card, then fail before recording the payment | PR #2294 updated (51840734); CI Sonar token issue, UAT pending | [log](jt-Membership/yc-964/log.md) |

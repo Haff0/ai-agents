@@ -25,6 +25,7 @@ param(
 $ErrorActionPreference = 'Stop'
 
 if (($ParentType -and -not $ParentKey) -or ($ParentKey -and -not $ParentType)) { throw 'Pass both -ParentType and -ParentKey, or neither.' }
+if ($ParentType -and $ParentType.Trim() -ieq 'Epic') { throw 'An Epic parent must not appear in branch or commit subject (no Epic in branch/commit rule). Leave -ParentType/-ParentKey out and pass the parent with -Related instead.' }
 foreach ($pair in @(
     @{ Name = 'BranchDescription'; Value = $BranchDescription },
     @{ Name = 'CommitDescription'; Value = $CommitDescription },
