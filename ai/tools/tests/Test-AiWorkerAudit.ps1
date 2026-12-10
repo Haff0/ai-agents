@@ -2,6 +2,7 @@
 # Run with: pwsh -NoProfile -File ai/tools/tests/Test-AiWorkerAudit.ps1
 $ErrorActionPreference = 'Stop'
 $worker = Join-Path $PSScriptRoot '..\Invoke-AiWorker.ps1'
+. (Join-Path $PSScriptRoot '..\lib\TokenUsage.ps1')   # Get-ClaudeStreamResult
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..\..\..')).Path
 $testRoot = Join-Path ([IO.Path]::GetTempPath()) ('worker-audit-test-' + [guid]::NewGuid().ToString('N'))
 $fakeDir = Join-Path $testRoot 'fake-bin'
@@ -72,6 +73,16 @@ try {
     $claudeDry = (& pwsh -NoProfile -File $worker -Target claude -Worktree $worktree -PromptFile $promptFile -Tier T2 -DryRun | Out-String) | ConvertFrom-Json
     $ca = $claudeDry.args -join ' '
     Check 'dry run claude: stream-json, lean flags (no --no-session-persistence), effort by tier' ($ca -match '-p --output-format stream-json --verbose' -and $ca -match '--strict-mcp-config' -and $ca -match '--disable-slash-commands' -and $ca -match '--exclude-dynamic-system-prompt-sections' -and $ca -match '--append-system-prompt' -and $ca -notmatch 'no-session-persistence' -and $claudeDry.effort -eq 'medium') $ca
+    Check 'dry run claude: turn cap by tier, no budget flag' ($ca -match '--max-turns 60( |$)' -and $ca -notmatch 'max-budget-usd') $ca
+    $claudeT4 = ((& pwsh -NoProfile -File $worker -Target claude -Worktree $worktree -PromptFile $promptFile -Tier T4 -DryRun | Out-String) | ConvertFrom-Json).args -join ' '
+    $claudeNoTier = ((& pwsh -NoProfile -File $worker -Target claude -Worktree $worktree -PromptFile $promptFile -DryRun | Out-String) | ConvertFrom-Json).args -join ' '
+    Check 'dry run claude: T4 cap 150, no tier uses the T2 cap' ($claudeT4 -match '--max-turns 150( |$)' -and $claudeNoTier -match '--max-turns 60( |$)') "$claudeT4 | $claudeNoTier"
+    $maxTurnsStream = @(
+        '{"type":"assistant","message":{"content":[{"type":"text","text":"half done"}]}}'
+        '{"type":"result","subtype":"error_max_turns","is_error":true,"num_turns":61,"total_cost_usd":0.5,"usage":{"input_tokens":10,"cache_read_input_tokens":0,"cache_creation_input_tokens":5,"output_tokens":7}}'
+    ) -join "`n"
+    $msr = Get-ClaudeStreamResult -Text $maxTurnsStream
+    Check 'stream result at the turn limit: subtype, assistant text, usage with cost' ($msr.Subtype -eq 'error_max_turns' -and $msr.Reply -eq 'half done' -and $msr.Usage.outputTokens -eq 7 -and $msr.Usage.costUsd -eq 0.5) ($msr | ConvertTo-Json -Compress -Depth 4)
 
     # Plan 082 phase 10: vibe worker. Fake vibe.cmd -> fake-vibe.ps1 writes export.json into --output-dir and prints a JSON answer.
     $vibeDry = (& pwsh -NoProfile -File $worker -Target vibe -Worktree $worktree -PromptFile $promptFile -DryRun | Out-String) | ConvertFrom-Json

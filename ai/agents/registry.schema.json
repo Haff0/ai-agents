@@ -74,6 +74,12 @@
               "properties": { "T1": { "type": "integer" }, "T2": { "type": "integer" }, "T3": { "type": "integer" }, "T4": { "type": "integer" } },
               "description": "Token cap per call by tier (vibe worker, --max-tokens)."
             },
+            "maxTurnsByTier": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": { "T1": { "type": "integer" }, "T2": { "type": "integer" }, "T3": { "type": "integer" }, "T4": { "type": "integer" } },
+              "description": "Hard turn cap per call by tier (claude worker, --max-turns); T2 when the caller gives no tier."
+            },
             "effortByTier": {
               "type": "object",
               "additionalProperties": false,

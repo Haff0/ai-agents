@@ -1,4 +1,4 @@
-# Run ONE implementation task in another AI CLI (codex / claude accounts, agy, vibe, copilot, cursor) inside a task worktree, so the
+# Run ONE implementation task in another AI CLI (codex / claude accounts, agy, vibe, copilot, cursor, opencode) inside a task worktree, so the
 # orchestrating AI only dispatches and checks. Counterpart of ask-ai.ps1, which is read-only and cannot edit files.
 #
 #   pwsh -NoProfile -File ai/tools/Invoke-AiWorker.ps1 -Target codex-agent -Worktree <path> -PromptFile task.md [-TimeoutSec 1800] [-DryRun]
@@ -80,9 +80,9 @@ if (Test-Path -LiteralPath $localPath) {
 }
 if ($entry -and $entry.env) { foreach ($p in $entry.env.PSObject.Properties) { $envMap[$p.Name] = [string]$p.Value } }
 $baseFamily = if ($entry -and $entry.extends) { [string]$entry.extends } else { $Target }
-$family = if ($baseFamily -like 'codex*') { 'codex' } elseif ($baseFamily -like 'claude*') { 'claude' } elseif ($baseFamily -like 'agy*') { 'agy' } elseif ($baseFamily -like 'vibe*') { 'vibe' } elseif ($baseFamily -like 'copilot*') { 'copilot' } elseif ($baseFamily -like 'cursor*') { 'cursor' } else { $null }
+$family = if ($baseFamily -like 'codex*') { 'codex' } elseif ($baseFamily -like 'claude*') { 'claude' } elseif ($baseFamily -like 'agy*') { 'agy' } elseif ($baseFamily -like 'vibe*') { 'vibe' } elseif ($baseFamily -like 'copilot*') { 'copilot' } elseif ($baseFamily -like 'cursor*') { 'cursor' } elseif ($baseFamily -like 'opencode*') { 'opencode' } else { $null }
 if (-not $family) { Out-Result $false $null 0 $null $null "unknown target family: $Target" }
-if ($Target -notin 'codex', 'claude', 'agy', 'vibe', 'copilot', 'cursor' -and -not $entry) { Out-Result $false $null 0 $null $null "target '$Target' is not in registry.local.json" }
+if ($Target -notin 'codex', 'claude', 'agy', 'vibe', 'copilot', 'cursor', 'opencode' -and -not $entry) { Out-Result $false $null 0 $null $null "target '$Target' is not in registry.local.json" }
 if ($Model -and $Model -notmatch '^[A-Za-z0-9][A-Za-z0-9._:/-]*$') { Out-Result $false $null 0 $null $null "invalid model id: $Model" }
 
 # Plan 082: lean flags and the default effort by tier come from the registry entry of the family.
@@ -201,6 +201,20 @@ elseif ($family -eq 'cursor') {
                         [ordered]@{ command = (& $hookCmd 'build-guard-hook.ps1'); timeout = 30; failClosed = $true }) } } | ConvertTo-Json -Depth 6)
     }
 }
+elseif ($family -eq 'opencode') {
+    # OpenCode: `run --auto` approves every permission that is not explicitly denied, so the guard is the permission block
+    # passed in OPENCODE_CONFIG_CONTENT (deny wins over --auto): direct git and direct dotnet build/test/msbuild/publish/run
+    # denied (L-008), the gateway allowed, file access outside the worktree (external_directory) denied. --standalone is
+    # required: without it `run` talks to the shared background service, which never sees this process's environment and
+    # so ignores the guard (checked on opencode 2.5.1). The gateway refuses push at AI_CALL_DEPTH >= 1. Never --worktree/--fork.
+    $cmd = if ($cmdOverride) { $cmdOverride } else { 'opencode' }
+    $argv = @('run', '--standalone', '--auto', '--format', 'json') + $(if ($model) { @('--model', $model) } else { @() })
+    $shellRules = [ordered]@{ '*' = 'allow' }
+    foreach ($p in 'git', 'git *', 'git.exe', 'git.exe *', '*/git *', '*\git.exe *', 'msbuild*', 'msbuild.exe*') { $shellRules[$p] = 'deny' }
+    foreach ($verb in 'build', 'test', 'msbuild', 'publish', 'run') { $shellRules["dotnet $verb*"] = 'deny'; $shellRules["dotnet.exe $verb*"] = 'deny' }
+    $envMap['OPENCODE_CONFIG_CONTENT'] = ([ordered]@{ permission = [ordered]@{ edit = 'allow'; bash = $shellRules; shell = $shellRules; external_directory = 'deny' } } | ConvertTo-Json -Depth 5 -Compress)
+    $promptAsArg = $true
+}
 else {
     $cmd = if ($cmdOverride) { $cmdOverride } else { 'claude' }
     # The session is saved (so /resume shows it) under the repo root, which is the cwd for claude; the task worktree is added as an allowed directory.
@@ -237,7 +251,7 @@ elseif ($family -eq 'vibe') {
     $vibeHeader = "This is a headless run: tool calls run without approval. The shell tool is bash. Stay inside the task worktree; do not touch anything outside it. Never start git directly: every git command goes through the gateway: $gitCall -C `"$wt`" <git command> ... Never push, never force, never delete branches or worktrees, never change the git config, never install software and never print or read secrets.`n`n"
     [IO.File]::WriteAllText($vibePrompt, ($vibeHeader + $prompt), [Text.UTF8Encoding]::new($false))
 }
-elseif ($family -in 'agy', 'copilot', 'cursor') {
+elseif ($family -in 'agy', 'copilot', 'cursor', 'opencode') {
     $prompt = "Work ONLY inside this task worktree: $wt (branch $branch). Never edit outside $wt and never create or remove worktrees. Do not write task logs or documentation files; report what you did in your final reply.`n`n" + $prompt
 }
 $gitHow = if ($family -eq 'copilot') { "ai-git -C `"$wt`" <git command> ... (ai-git is the gateway wrapper on PATH; no other shell form of git is allowed)" } else { "$gitCall -C `"$wt`" <git command> ..." }
@@ -459,6 +473,24 @@ elseif ($family -eq 'cursor') {
 }
 elseif ($family -eq 'copilot') {
     Set-Content -LiteralPath $lastFile -Value $res.out -Encoding UTF8   # -s: the reply only, plain text
+}
+elseif ($family -eq 'opencode') {
+    # --format json: one event per line; the reply is the text of the `text` events, usage the sum of the `step_finish` tokens.
+    $reply = $res.out
+    $texts = @(); $in = 0; $outTok = 0; $cRead = 0; $cWrite = 0; $steps = 0
+    foreach ($line in ($res.out -split "`r?`n")) {
+        if (-not $line.StartsWith('{')) { continue }
+        try { $ev = $line | ConvertFrom-Json -ErrorAction Stop } catch { continue }
+        if ($ev.type -eq 'text' -and $null -ne $ev.part.text) { $texts += [string]$ev.part.text }
+        elseif ($ev.type -eq 'step_finish' -and $ev.part.tokens) {
+            $t = $ev.part.tokens; $steps++
+            $in += [long]$t.input; $outTok += [long]$t.output + [long]$t.reasoning
+            if ($t.cache) { $cRead += [long]$t.cache.read; $cWrite += [long]$t.cache.write }
+        }
+    }
+    if ($texts.Count) { $reply = $texts -join "`n" }
+    if ($steps) { $usage = ConvertTo-UsageRecordOrNull @{ inputTokens = $in; outputTokens = $outTok; cachedInputTokens = $cRead; cacheWriteTokens = $cWrite } }
+    Set-Content -LiteralPath $lastFile -Value $reply -Encoding UTF8
 }
 $diff = $null
 try { $diff = (Invoke-GatedGit -Root $wt -GitArgs 'diff', '--stat', 'HEAD' 2>$null) -join "`n" } catch { $diff = "diff unavailable: $($_.Exception.Message)" }   # git can fail without a console when run in the background

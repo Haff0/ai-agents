@@ -151,6 +151,7 @@
       "outputFlags": ["--format", "json"],
       "forbiddenFlags": ["--auto", "--agent build", "--fork"],
       "tiers": { "T1": null, "T2": null, "T3": null, "T4": null },
+      "roles": ["implement-light", "review"],
       "strengths": ["provider-neutral CLI; agent files in .opencode/agents"],
       "costTier": "unknown",
       "verified": true,
