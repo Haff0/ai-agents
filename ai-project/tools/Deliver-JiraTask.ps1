@@ -15,8 +15,9 @@
     3. Push & PR (unless -NoPush): runs scripts/new-bitbucket-pr.ps1 with -DryRun first, then for real
        (never passing -Description so only the commit's Related: line is used).
     3b. Jira transition after the PR is created: moves the Jira task (key from -Task or the branch) to
-       -JiraReviewStatus (default "Code Review") with `acli`, unless it is already there or -NoJiraTransition
-       is set. A failed transition is only a warning; the PR stays.
+       -JiraReviewStatus (default "Code Review") with `acli`, only when its current status is one of
+       -JiraFromStatuses (default "In Progress", "In Development"); otherwise, or with -NoJiraTransition, it is
+       left as is. A skipped or failed transition is only a warning; the PR stays.
     4. Cleanup after push succeeds: runs Stop-FastBuild.ps1 and removes the clean task worktree
        (unless -KeepWorktrees is set), keeping the branch intact.
   Prints one JSON summary object so the caller can log results and run Finish-Task.ps1.
@@ -42,6 +43,7 @@ param(
     [string]$HotfixReason,
     [switch]$NoPush,
     [string]$JiraReviewStatus = 'Code Review',
+    [string[]]$JiraFromStatuses = @('In Progress', 'In Development'),
     [switch]$NoJiraTransition,
     [switch]$KeepWorktrees,
     [switch]$DryRun,
@@ -136,6 +138,10 @@ function Invoke-JiraReviewTransition([string]$Key, [string]$TargetStatus, [bool]
     try {
         $before = Get-JiraStatus $Key
         if ($before -eq $TargetStatus) { return [ordered]@{ ok = $true; key = $Key; action = 'already'; status = $before } }
+        if (@($JiraFromStatuses | Where-Object { $_ -eq $before }).Count -eq 0) {
+            $result.warnings += "Jira $Key not moved to '$TargetStatus': status '$before' is not one of: $($JiraFromStatuses -join ', ')."
+            return [ordered]@{ ok = $true; key = $Key; action = 'skipped-status'; status = $before; allowedFrom = @($JiraFromStatuses) }
+        }
         if ($IsDryRun) { return [ordered]@{ ok = $true; key = $Key; action = 'would-transition'; from = $before; to = $TargetStatus } }
         $out = @(& acli jira workitem transition --key $Key --status $TargetStatus --yes 2>&1 | ForEach-Object { "$_" })
         $code = $LASTEXITCODE
