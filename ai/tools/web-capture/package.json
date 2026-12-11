@@ -1,0 +1,9 @@
+{
+  "name": "web-capture",
+  "private": true,
+  "description": "Drive the installed Microsoft Edge with Playwright and record failing API calls.",
+  "type": "module",
+  "dependencies": {
+    "playwright-core": "^1.50.0"
+  }
+}
