@@ -23,6 +23,18 @@ param(
 )
 . (Join-Path $PSScriptRoot 'lib/Common.ps1')
 
+# Records the session's tokens and minutes for this task in a separate hidden process (Record-TaskUsage.ps1).
+# Fire and forget: never waits, never fails this script.
+function Start-TaskUsageRecord {
+    if (-not $env:CLAUDE_CODE_SESSION_ID) { return }
+    try {
+        $argv = @('-NoProfile', '-File', (Join-Path $PSScriptRoot 'Record-TaskUsage.ps1'), '-Source', $Source, '-Id', $loc.Id, '-Status', $Status)
+        if ($Repo) { $argv += @('-Repo', $Repo) }
+        Start-Process -FilePath (Get-Process -Id $PID).Path -ArgumentList ($argv | ForEach-Object { if ($_ -match '[\s"]') { '"' + ($_ -replace '"', '\"') + '"' } else { $_ } }) -WindowStyle Hidden | Out-Null
+    }
+    catch { }
+}
+
 $stage = 'setup'
 try {
     $Root = Get-RepoRoot $Root
@@ -74,6 +86,8 @@ try {
         }
         catch { }
     }
+
+    Start-TaskUsageRecord
 
     [pscustomobject]@{
         ok = $true; log = $loc.LogFile; readmeRowUpdated = $set.readmeRowUpdated; head = $pub.head
