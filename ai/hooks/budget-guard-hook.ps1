@@ -89,6 +89,7 @@ function Read-BudgetState {
         StartTicks = [long]$json.StartTicks; Minutes = [double]$json.Minutes; Tokens = [long]$json.Tokens
         Transcript = [string]$json.Transcript; Session = [string]$json.Session
         Offsets = (ConvertTo-Hashtable $json.Offsets); Calls = (ConvertTo-Hashtable $json.Calls)
+        Warned = [bool]$json.Warned
     }
 }
 
@@ -213,7 +214,19 @@ function Invoke-BudgetGuard {
     $minutes = ([DateTime]::UtcNow.Ticks - $state.StartTicks) / [TimeSpan]::TicksPerMinute
     $overTime = $state.Minutes -gt 0 -and $minutes -ge $state.Minutes
     $overTokens = $state.Tokens -gt 0 -and $used -ge $state.Tokens
-    if (-not $overTime -and -not $overTokens) { return $result }
+    if (-not $overTime -and -not $overTokens) {
+        # Soft warning, once per turn, at 80% of either limit: a non-blocking note to the model.
+        $share = [Math]::Max($(if ($state.Minutes -gt 0) { $minutes / $state.Minutes } else { 0 }),
+            $(if ($state.Tokens -gt 0) { $used / $state.Tokens } else { 0 }))
+        if ($share -ge 0.8 -and -not $state.Warned) {
+            $state.Warned = $true
+            Save-BudgetState $path $state
+            $text = ('Turn budget {0:0}% used ({1:0.#} min, {2} new tokens). Start wrapping up: finish the current step, ' -f ($share * 100),
+                $minutes, (Format-Tokens $used)) + 'then reply with what is done and what is left; tool calls are blocked at 100%.'
+            $result.StdOut = @{ hookSpecificOutput = @{ hookEventName = 'PreToolUse'; additionalContext = $text } } | ConvertTo-Json -Compress -Depth 5
+        }
+        return $result
+    }
     $result.ExitCode = 2
     $result.StdErr = ('[budget-guard] BLOCKED - turn budget used up ({0:0.#} of {1} min, {2} of {3} new tokens). ' -f $minutes,
         $(if ($state.Minutes -gt 0) { '{0:0.#}' -f $state.Minutes } else { 'no limit' }), (Format-Tokens $used),

@@ -159,6 +159,7 @@
           {
             "type": "command",
             "shell": "powershell",
+            "async": true,
             "command": "$d = $env:CLAUDE_PROJECT_DIR; if (-not $d) { $d = (Get-Location).Path }; try { & \"$d/ai/hooks/post-tool-activity-hook.ps1\" } catch { }; exit 0"
           }
         ]
