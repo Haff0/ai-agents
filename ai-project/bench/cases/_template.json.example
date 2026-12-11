@@ -1,0 +1,12 @@
+{
+  "id": "ys-12544",
+  "repo": "Membership",
+  "size": "Small",
+  "base": "<parent of the real fix commit, full SHA>",
+  "reference": "<the real fix commit (or the PR merge result), full SHA>",
+  "prompt": "<the ticket text as the developer got it: summary, description, expected vs actual. No hints from the fix.>",
+  "mustContain": [
+    "<optional regex that an added line of a correct fix must match, e.g. IsAutoRenewal\\s*="
+  ],
+  "notes": "<optional: why this case, what a reviewer should check in candidate.diff>"
+}
