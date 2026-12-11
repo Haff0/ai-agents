@@ -45,7 +45,7 @@ Log (3-5 lines, do not paste the ticket): requirement in one sentence, expected 
 
 - Record the parent task (with its issue type: Story, Task, Bug, Epic) and related tasks (relates/blocks/is blocked by/duplicates, taken at Intake) in the "Thông tin task" (task info) section of the log. When creating a branch, writing a commit message, titling a PR or choosing a target branch (backport, hotfix), follow the project's git conventions (the `git-conventions` project skill under `projectSkillsDir` in `ai/project.json`, when the project has one), using the Jira key.
 - The log directory (and any research/evidence files) lives under `<docs-dir>/`, so it is always written on `main` and committed and pushed to `origin/main` per `ai/rules/worktree.md`, even though the task's code changes live in a repo worktree. Never keep the log only in a code worktree or leave it unpushed.
-- Do not change Jira (transition, comment) unless the user explicitly asks. If you do, log it with the result.
+- Do not change Jira (transition, comment) unless the user explicitly asks. If you do, log it with the result. Exception: after the PR is created, `Deliver-JiraTask.ps1` moves the task to `Code Review` by itself (`-NoJiraTransition` to skip); log its `jira` result.
 - Do not record PII from Jira comments or DB data in the log; mask or drop it.
 - For client/environment bugs (live or pre-live): `git fetch` and inspect the deployed branch for that environment (for example `origin/master-<client>`) at Step 2 and record its SHA; never ask to query a live DB (workspace has no live DB access).
 - Step 5 (Verification): prefer reproducing the failure as described in the ticket (red) then green.

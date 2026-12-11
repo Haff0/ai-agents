@@ -14,6 +14,9 @@
          then builds via Invoke-HotfixBuild.ps1.
     3. Push & PR (unless -NoPush): runs scripts/new-bitbucket-pr.ps1 with -DryRun first, then for real
        (never passing -Description so only the commit's Related: line is used).
+    3b. Jira transition after the PR is created: moves the Jira task (key from -Task or the branch) to
+       -JiraReviewStatus (default "Code Review") with `acli`, unless it is already there or -NoJiraTransition
+       is set. A failed transition is only a warning; the PR stays.
     4. Cleanup after push succeeds: runs Stop-FastBuild.ps1 and removes the clean task worktree
        (unless -KeepWorktrees is set), keeping the branch intact.
   Prints one JSON summary object so the caller can log results and run Finish-Task.ps1.
@@ -38,6 +41,8 @@ param(
     [switch]$ApproveHotfixBuild,
     [string]$HotfixReason,
     [switch]$NoPush,
+    [string]$JiraReviewStatus = 'Code Review',
+    [switch]$NoJiraTransition,
     [switch]$KeepWorktrees,
     [switch]$DryRun,
     [string]$BuildLogFile,
@@ -63,6 +68,7 @@ $result = [ordered]@{
     build       = $null
     tests       = @()
     pr          = $null
+    jira        = $null
     cleanup     = $null
     warnings    = @()
     next        = ''
@@ -107,6 +113,38 @@ function Get-HotfixFacts([string]$WtPath, [string]$BranchName, [string]$ProjectR
         branchTfm    = $branchTfm
         fastBuildTfm = $fbTfm
         divergence   = $divergence
+    }
+}
+
+function Get-JiraStatus([string]$Key) {
+    $out = @(& acli jira workitem view $Key --fields 'status' 2>&1 | ForEach-Object { "$_" })
+    if ($LASTEXITCODE -ne 0) { throw "acli view failed: $($out -join ' | ')" }
+    $line = $out | Where-Object { $_ -match '^\s*Status:\s*(.+)$' } | Select-Object -First 1
+    if (-not $line) { throw "acli view returned no status: $($out -join ' | ')" }
+    return ($line -replace '^\s*Status:\s*', '').Trim()
+}
+
+# Moves the Jira task to the review status after its PR exists. Never throws: the PR is already created.
+function Invoke-JiraReviewTransition([string]$Key, [string]$TargetStatus, [bool]$IsDryRun) {
+    if ($NoJiraTransition) { return [ordered]@{ skipped = $true; reason = '-NoJiraTransition' } }
+    $Key = "$Key".ToUpperInvariant()
+    if ($Key -notmatch '^[A-Z][A-Z0-9]*-\d+$') { return [ordered]@{ skipped = $true; reason = "task '$Key' is not a Jira key" } }
+    if (-not (Get-Command acli -ErrorAction SilentlyContinue)) {
+        $result.warnings += "Jira $Key not moved to '$TargetStatus': acli not found."
+        return [ordered]@{ ok = $false; key = $Key; error = 'acli not found' }
+    }
+    try {
+        $before = Get-JiraStatus $Key
+        if ($before -eq $TargetStatus) { return [ordered]@{ ok = $true; key = $Key; action = 'already'; status = $before } }
+        if ($IsDryRun) { return [ordered]@{ ok = $true; key = $Key; action = 'would-transition'; from = $before; to = $TargetStatus } }
+        $out = @(& acli jira workitem transition --key $Key --status $TargetStatus --yes 2>&1 | ForEach-Object { "$_" })
+        $code = $LASTEXITCODE
+        $after = Get-JiraStatus $Key
+        if ($code -ne 0 -or $after -ne $TargetStatus) { throw "status is '$after' (acli exit $code): $($out -join ' | ')" }
+        return [ordered]@{ ok = $true; key = $Key; action = 'transitioned'; from = $before; to = $after }
+    } catch {
+        $result.warnings += "Jira $Key not moved to '$TargetStatus': $($_.Exception.Message)"
+        return [ordered]@{ ok = $false; key = $Key; error = $_.Exception.Message }
     }
 }
 
@@ -396,6 +434,7 @@ try {
 
     if ($DryRun) {
         $result.pr = [ordered]@{ dryRun = $true; output = $dryLines }
+        $result.jira = Invoke-JiraReviewTransition -Key $Task -TargetStatus $JiraReviewStatus -IsDryRun $true
         $result.ok = $true
         $result.stage = 'dry-run-ok'
         $result.next = 'Dry run succeeded. Re-run without -DryRun to commit (if needed), build, push, create PR, and clean up worktrees.'
@@ -412,6 +451,11 @@ try {
         if ($pl -match '(https://bitbucket\.org/[^\s]+/pull-requests/\d+)') { $prUrl = $Matches[1]; break }
     }
     $result.pr = [ordered]@{ url = $prUrl; destination = $Destination; output = $prLines }
+
+    # --- Stage 3b: Move the Jira task to review now that the PR exists ---
+    $stage = 'jira-transition'
+    $result.stage = $stage
+    $result.jira = Invoke-JiraReviewTransition -Key $Task -TargetStatus $JiraReviewStatus -IsDryRun $false
 
     # --- Stage 4: Cleanup after push succeeds ---
     $stage = 'cleanup'
