@@ -21,7 +21,6 @@
     "devBranch": "develop",
     "codeRoot": "src/Partner",
     "buildProject": "ECR.Partner.Api/ECR.Partner.Api.csproj",
-    "fastBuild": false,
     "remote": { "provider": "bitbucket", "repo": "ecr-partner-api" }
   }
 }
