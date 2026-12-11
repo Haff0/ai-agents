@@ -25,7 +25,7 @@ Task lớn nhiều workstream vẫn dùng `documentation/engineering-director/<s
 | DEP-360 | TFW Live BO hotfix - mobile adjustments still use pack cost | Analysed: mobile adj/count cost comes from device payload; BO hotfix cannot change it | [log](jt-Stock/dep-360/log.md) |
 | YS-12386 | BE: Create a MemberPlanChangeJob that runs daily | PR pending | [log](jt-Membership/ys-12386/log.md) |
 | YS-12383 | API: Defer Downgrade Plan Changes Until Renewal | PR pending | [log](jt-Membership/ys-12383/log.md) |
-| YT-2617 | BE - API returns 500 on AvailableTickets when creating booking in Partner Portal | PR pending (#297 -> develop); worktree cleaned; unbuilt | [log](jt-Partner/yt-2617/log.md) |
+| YT-2617 | BE - API returns 500 on AvailableTickets when creating booking in Partner Portal | PR pending | [log](jt-Partner/yt-2617/log.md) |
 | YT-2616 | BE - Update the store procedures to use the correct database | PR pending (#19348 -> dev-generic-ticket); pushed MainSynonymSql move; worktrees cleaned | [log](jt-Ticketing/yt-2616/log.md) |
 | DEP-348 | Cadw Pre-live Deployment BO HF xx/xx/2026 | PR #19345 pending vào hotfix/cadw/DEP-348 (Ticketing) | [log](jt-Ticketing/dep-348/log.md) |
 | YS-12381 | BE - Support upgrade and downgrade plan changes | PR #2289 chờ review | [log](jt-Membership/ys-12381/log.md) |
