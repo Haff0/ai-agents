@@ -93,7 +93,7 @@ static class GuardClient
         string dir = Environment.GetEnvironmentVariable("CLAUDE_PROJECT_DIR");
         if (string.IsNullOrEmpty(dir))
             dir = Directory.GetCurrentDirectory();
-        // Git Bash style "/c/Users/..." to "C:\Users\...".
+        // Git Bash style "/c/dir/..." to "C:\dir\...".
         if (dir.Length >= 3 && dir[0] == '/' && char.IsLetter(dir[1]) && dir[2] == '/')
             dir = dir[1] + ":" + dir.Substring(2);
         return Path.GetFullPath(dir).TrimEnd('\\', '/');

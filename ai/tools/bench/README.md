@@ -8,7 +8,7 @@ Running a benchmark calls another Claude process and costs money: run it only wh
 
 | File | Purpose |
 |---|---|
-| `Save-HarnessSnapshot.ps1 -Name <variant> [-FromDir <folder>]` | Copies the harness (`CLAUDE.md`, `AGENTS.md`, `.claude`, `ai`, `ai-project`, `documentation/lessons`, other AI config folders) to `%LOCALAPPDATA%/AiKit/bench/harness/<variant>` |
+| `Save-HarnessSnapshot.ps1 -Name <variant> [-FromDir <folder>]` | Copies the harness (`CLAUDE.md`, `AGENTS.md`, `.claude`, `ai`, `ai-project`, `<lessons-dir>`, other AI config folders) to `%LOCALAPPDATA%/AiKit/bench/harness/<variant>` |
 | `Invoke-HarnessBench.ps1 -Cases <glob> -Variants a,b` | Runs every case x variant; `-SetupOnly` stops before calling Claude |
 | `Compare-BenchRuns.ps1 [-Run <id>]` | One row per run, then averages per variant |
 | `ai-project/bench/cases/*.json` | The cases (project-specific); template: `_template.json.example` |

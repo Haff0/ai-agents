@@ -3,7 +3,9 @@
 # What makes up the harness: copied into a snapshot and into every run folder.
 $script:HarnessItems = @(
     'CLAUDE.md', 'AGENTS.md', '.gitignore', '.claude', '.codex', '.github', '.cursor',
-    'ai', 'ai-project', 'documentation/lessons'
+    'ai', 'ai-project',
+    # lessons dir from ai/project.json (paths.lessonsDir), so the kit stays project-neutral
+    (Get-Content -Raw -LiteralPath (Join-Path $PSScriptRoot '../../project.json') | ConvertFrom-Json).paths.lessonsDir
 )
 
 function Get-BenchWorkspace {

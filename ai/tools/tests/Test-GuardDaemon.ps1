@@ -15,6 +15,7 @@ New-Item -ItemType Directory -Force -Path "$temp\audit", "$temp\runs", "$temp\em
 $env:AI_SHELL_AUDIT_DIR = "$temp\audit"
 $env:AI_RUNS_DIR = "$temp\runs"
 $env:CLAUDE_PROJECT_DIR = $root
+$project = Get-Content -Raw -LiteralPath (Join-Path $root 'ai\project.json') | ConvertFrom-Json
 
 $script:passed = 0
 $script:failed = 0
@@ -78,10 +79,10 @@ try {
         'shell allowed'         = New-Payload 'PowerShell' @{ command = 'Get-Date' }
         'bash allowed'          = New-Payload 'Bash' @{ command = 'ls' }
         'direct git'            = New-Payload 'PowerShell' @{ command = $git }
-        'direct build'          = New-Payload 'PowerShell' @{ command = 'dotnet build src/Membership' }
+        'direct build'          = New-Payload 'PowerShell' @{ command = "dotnet build $($project.paths.reposDir)/$($project.repos[0])" }
         'glob outside root'     = New-Payload 'Glob' @{ pattern = '*.md'; path = 'C:\Windows' }
         'edit guard file (ask)' = New-Payload 'Edit' @{ file_path = "$root/ai/hooks/pre-tool-hook.ps1"; old_string = 'a'; new_string = 'b' }
-        'edit normal file'      = New-Payload 'Write' @{ file_path = "$root/documentation/x.md"; content = 'x' }
+        'edit normal file'      = New-Payload 'Write' @{ file_path = "$root/$($project.paths.docsDir)/x.md"; content = 'x' }
         'malformed payload'     = 'not json'
         'empty payload'         = ''
     }
