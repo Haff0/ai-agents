@@ -116,6 +116,12 @@ documentation/**
 !documentation/temp/
 # Plans of the AI workspace itself (kit, hooks, gateway, dashboard) are tracked in full.
 !documentation/ai-plans/**
+# Project knowledge (plan 084): business docs and knowledge cards of each wrapped repo are tracked in full.
+!documentation/membership/**
+!documentation/ticketing/**
+!documentation/stock/**
+!documentation/partner/**
+!documentation/overview/**
 
 # --- Runs dashboard test fixtures: their live/*.log files are sample data, not logs ---
 !ai/tools/runs-dashboard/tests/fixtures/**/*.log

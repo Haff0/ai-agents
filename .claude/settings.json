@@ -164,6 +164,18 @@
           }
         ]
       }
+    ],
+    "Stop": [
+      {
+        "matcher": "",
+        "hooks": [
+          {
+            "type": "command",
+            "shell": "powershell",
+            "command": "& \"$env:CLAUDE_PROJECT_DIR/ai/hooks/knowledge-capture-hook.ps1\""
+          }
+        ]
+      }
     ]
   }
 }

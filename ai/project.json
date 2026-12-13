@@ -18,6 +18,7 @@
     "handoffDir": "documentation/engineering-director",
     "lessonsDir": "documentation/lessons",
     "learningDir": "documentation/learning",
+    "knowledgeDir": "knowledge",
     "worktreesDir": "worktree",
     "sqlScriptsDir": "Sql/ai",
     "dbConnectDir": "Sql/base-ecr/base",

@@ -93,6 +93,13 @@
       "shell": "powershell",
       "async": true,
       "command": "$d = $env:CLAUDE_PROJECT_DIR; if (-not $d) { $d = (Get-Location).Path }; try { & \"$d/ai/hooks/post-tool-activity-hook.ps1\" } catch { }; exit 0"
+    },
+    {
+      "event": "Stop",
+      "matcher": "",
+      "type": "command",
+      "shell": "powershell",
+      "command": "& \"$env:CLAUDE_PROJECT_DIR/ai/hooks/knowledge-capture-hook.ps1\""
     }
   ],
   "docsExamples": [

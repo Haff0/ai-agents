@@ -49,3 +49,4 @@ The user works only with the main AI and does not read subagent messages.
 - Người dùng chỉ ra lỗi cụ thể của agent, hoặc việc là chắt lọc lessons: đọc và làm theo `documentation/lessons/README.md` (log append-only, điều kiện nâng rule). Yêu cầu mới hay đổi sở thích không phải lỗi của agent.
 - Chỉ tác vụ chắt lọc lessons hằng ngày được tự cập nhật `LESSONS.md` và `archive.md` không cần duyệt từng lần; ngoài tác vụ này, đề xuất để người dùng duyệt trước.
 - Không ghi credentials, tokens, mật khẩu hoặc dữ liệu cá nhân vào lessons.
+- Kiến thức (plan 084) tự động, không chờ duyệt: agent ghi theo skill `knowledge-capture`; routine `daily-knowledge-distill` tự viết, sửa, gỡ thẻ cả hai tầng và publish. Người dùng review `documentation/overview/knowledge-changelog.md`.

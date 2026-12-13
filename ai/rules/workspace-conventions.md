@@ -8,6 +8,7 @@
 
 | Khi nào | Đọc |
 |---|---|
+| Bắt đầu việc trên repo, gặp chủ đề kỹ thuật lạ | `INDEX.md` trong `<docs-dir>/<repo>/knowledge/` và `<knowledge-dir>/` |
 | Có Jira key hoặc link Jira | Skill `jira-task` (kèm `task-workflow`) |
 | Có số hoặc tên plan | Skill `plan-task` (kèm `task-workflow`) |
 | Sắp viết hoặc sửa code | `ai/rules/clean-code-solid.md` |
@@ -38,6 +39,8 @@
 **Build/test.** Theo `L-008` và `ai/rules/build-test.md`: tự động kiểm chứng sau khi sửa code qua skill/script `fast-build` (trong `fast-build-<task>`, không chạy trực tiếp ở `<repos-dir>/<Repo>` hay task worktree; hook `ai/hooks/build-guard-hook.ps1` chặn), hoặc build/test cục bộ cho công cụ ngoài `<repos-dir>/`. Đọc skill `fast-build` trước khi build; hỏi người dùng trước khi chạy nhánh hotfix lệch base, test chạm DB/dịch vụ thật hoặc chạy app.
 
 **Quy trình `commit build push pr`** (hoặc `commit push pr` / `pr`): chạy `ai-project/tools/Deliver-JiraTask.ps1 -Worktree <path>` (`-DryRun` trước, rồi chạy thật; đủ tham số và các bước nó tự làm ở skill `git-conventions`, `fast-build`; `L-001`, `L-006`, `L-007`), script tự chuyển task Jira sang `Code Review` sau khi có PR, chỉ khi task đang `In Progress` hoặc `In Development` (`-NoJiraTransition` để bỏ qua); sau đó ghi log và chạy `Finish-Task.ps1`.
+
+**Kiến thức.** Fact mới, kiểm chứng được, dùng lại được: tự ghi theo skill `knowledge-capture`, không hỏi. Thẻ lệch code thì code thắng.
 
 **Database.** Chỉ SELECT, chỉ qua `ai/tools/db/Invoke-DbQuery.ps1`; script lưu ở `paths.sqlScriptsDir`; không đọc file trong thư mục connect.
 
