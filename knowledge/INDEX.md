@@ -4,4 +4,6 @@
 
 Mỗi thẻ một dòng: chỉ mở file chủ đề của thẻ liên quan đến việc đang làm.
 
-_Chưa có thẻ._
+## [claude-code](claude-code.md)
+
+- `K-claude-code-001` Hook Stop và file transcript JSONL: cần đọc lại hội thoại của phiên AI từ hook hoặc script; trích nội dung thread; viết hook Stop.
