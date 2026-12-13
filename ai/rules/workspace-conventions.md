@@ -8,7 +8,6 @@
 
 | Khi nào | Đọc |
 |---|---|
-| Bắt đầu việc trên repo, gặp chủ đề kỹ thuật lạ | `INDEX.md` trong `<docs-dir>/<repo>/knowledge/` và `<knowledge-dir>/` |
 | Có Jira key hoặc link Jira | Skill `jira-task` (kèm `task-workflow`) |
 | Có số hoặc tên plan | Skill `plan-task` (kèm `task-workflow`) |
 | Sắp viết hoặc sửa code | `ai/rules/clean-code-solid.md` |
@@ -40,7 +39,7 @@
 
 **Quy trình `commit build push pr`** (hoặc `commit push pr` / `pr`): chạy `ai-project/tools/Deliver-JiraTask.ps1 -Worktree <path>` (`-DryRun` trước, rồi chạy thật; đủ tham số và các bước nó tự làm ở skill `git-conventions`, `fast-build`; `L-001`, `L-006`, `L-007`), script tự chuyển task Jira sang `Code Review` sau khi có PR, chỉ khi task đang `In Progress` hoặc `In Development` (`-NoJiraTransition` để bỏ qua); sau đó ghi log và chạy `Finish-Task.ps1`.
 
-**Kiến thức.** Fact mới, kiểm chứng được, dùng lại được: tự ghi theo skill `knowledge-capture`, không hỏi. Thẻ lệch code thì code thắng.
+**Kiến thức** (plan 084, tự động, không hỏi). Bắt đầu việc: xem `INDEX.md` ở `<docs-dir>/<repo>/knowledge/`, `<knowledge-dir>/`. Fact mới: skill `knowledge-capture`. Routine `daily-knowledge-distill` tự duyệt cả hai tầng.
 
 **Database.** Chỉ SELECT, chỉ qua `ai/tools/db/Invoke-DbQuery.ps1`; script lưu ở `paths.sqlScriptsDir`; không đọc file trong thư mục connect.
 

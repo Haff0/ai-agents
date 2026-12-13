@@ -3,7 +3,7 @@
 - **Trạng thái:** in-progress (2026-12-13). Phase 1–4 đã dựng; Phase 5 (đo hiệu quả) còn mở.
 - **Chỗ lưu:** `documentation/ai-plans/`, cùng plan 080–082. Công cụ nội bộ, không có overview cho khách hàng.
 - **Phụ thuộc:** vòng lessons (`Add-Correction.ps1`, `Get-LessonCandidates.py`), plan 082 (giữ ngữ cảnh nền rẻ).
-- **Dự án chạm tới:** `knowledge/` (mới), `documentation/<repo>/knowledge/`, `ai/tools/`, `ai/hooks/`, `ai/skills/`, `ai/rules/workspace-conventions.md`, `ai-project/routines/`, `.claude/settings.json`, `.gitignore`, `AGENTS.md`. Không chạm repo trong `src/`.
+- **Dự án chạm tới:** `knowledge/` (mới), `documentation/<repo>/knowledge/`, `ai/tools/`, `ai/hooks/`, `ai/skills/`, `ai/rules/workspace-conventions.md`, `ai-project/routines/`, `.claude/settings.json`, `.gitignore`. Không chạm repo trong `src/`.
 
 ## 1. Mục tiêu
 
@@ -81,7 +81,7 @@ Thẻ (`<topic>.md`):
 | 1 Khung | `knowledge/` (README, INDEX, inbox), `documentation/<repo>/knowledge/`, `.gitignore`, `paths.knowledgeDir`, bỏ `documentation/knowledge/` rỗng | done |
 | 2 Thu | `Add-Knowledge.ps1`, skill `knowledge-capture`, Handover trong `task-workflow`, rule trong `workspace-conventions.md` | done |
 | 3 Thu ngoài thread | Hook `Stop`, `Get-SessionDigest.py` | done |
-| 4 Chắt lọc | `Get-KnowledgeCandidates.py` (`--check`, `--write-index`), routine và scheduled task, quyền tự duyệt trong `AGENTS.md` | done |
+| 4 Chắt lọc | `Get-KnowledgeCandidates.py` (`--check`, `--write-index`), routine và scheduled task, quyền tự duyệt trong `workspace-conventions.md` (không đặt ở `AGENTS.md` để giữ ngữ cảnh nạp sẵn dưới trần) | done |
 | 5 Đo | Đếm thẻ được trích trong task log, số COR mỗi tuần, số mục bị loại; xem lại sau 2 tuần chạy thật | open |
 
 ## 6. Rủi ro
