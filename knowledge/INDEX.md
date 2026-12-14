@@ -7,3 +7,18 @@ Mỗi thẻ một dòng: chỉ mở file chủ đề của thẻ liên quan đ�
 ## [claude-code](claude-code.md)
 
 - `K-claude-code-001` Hook Stop và file transcript JSONL: cần đọc lại hội thoại của phiên AI từ hook hoặc script; trích nội dung thread; viết hook Stop.
+- `K-claude-code-002` Hook PostToolUse có thể format lại file sau khi sửa: sửa file trong repo có hook formatter tự chạy sau khi ghi.
+
+## [git](git.md)
+
+- `K-git-001` Stash dùng chung giữa các worktree: làm nhiều worktree hoặc nhiều session trên cùng repo và cần cất tạm thay đổi.
+- `K-git-002` Xóa worktree và branch có kiểm tra an toàn: gỡ task worktree, hoặc xóa branch sau khi đẩy code lên remote.
+
+## [sql-server](sql-server.md)
+
+- `K-sql-server-001` Unique index trên dữ liệu đã có trùng: thêm unique index hoặc unique filtered index vào bảng đang có dữ liệu UAT hoặc production.
+
+## [stripe](stripe.md)
+
+- `K-stripe-001` Webhook chỉ nhận sự kiện đã đăng ký: thêm xử lý một loại sự kiện Stripe mới, hoặc một sự kiện không chạy trên UAT hay live. _(suy luận)_
+- `K-stripe-002` charge.refunded cho cả hoàn một phần lẫn toàn phần: xử lý hoàn tiền qua webhook và cần phân biệt hoàn toàn phần với một phần. _(suy luận)_
