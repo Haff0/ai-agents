@@ -6,7 +6,9 @@ Nhật ký do routine `daily-knowledge-distill` ghi sau mỗi lượt (mới nh�
 
 - Thẻ mới (tầng tổng quát): `K-git-001` (`knowledge/git.md`) stash dùng chung giữa worktree; `K-git-002` (`knowledge/git.md`) `worktree remove` và `branch -d` có kiểm tra an toàn; `K-stripe-001` (`knowledge/stripe.md`) webhook chỉ nhận sự kiện đã đăng ký; `K-stripe-002` (`knowledge/stripe.md`) `charge.refunded` cho hoàn một phần lẫn toàn phần; `K-sql-server-001` (`knowledge/sql-server.md`) unique index lỗi khi đã có dữ liệu trùng; `K-claude-code-002` (`knowledge/claude-code.md`) hook PostToolUse có thể format lại file sau Edit. Bốn thẻ Stripe và SQL là suy luận hoặc tổng quát; hai thẻ git và thẻ claude-code đã đối chiếu.
 - Thẻ sửa: không. Thẻ gỡ: không.
-- Mục bị loại: không ghi ở tầng dự án các fact về Membership (matrix giá, luồng hoàn tiền không có trong app, unique index GiftAidAllocations, repo không có project test), vì tầng dự án chưa có chỗ index và `documentation/` không được git theo dõi. Các fact này còn trong log của task YC-968 và YC-969. Các bài học về quy trình (gateway, prompt quá dài, ghi đè commit) thuộc `LESSONS`, không ghi ở đây.
+- Thẻ mới (tầng dự án Membership, `documentation/membership/knowledge/`): `K-price-matrix-001` (chọn bảng giá theo tập con attribute), `K-refund-001` (chưa có luồng hoàn tiền trong app), `K-refund-002` (đường dẫn webhook charge có thể không khớp controller; cần xác minh lại), `K-gift-aid-001` (unique index GiftAidAllocations chỉ có ở nhánh YC-968), `K-testing-001` (solution không có project test).
+- `.gitignore` đã cho phép theo dõi `documentation/*/knowledge/**` (commit `2c87fa8`), nên thư mục knowledge của mọi repo được publish.
+- Mục bị loại: không. Bài học về quy trình (gateway, prompt quá dài, ghi đè commit) thuộc `LESSONS`, không ghi ở đây.
 - Session đã đọc: 2 (b069d779, 05b00787).
 
 ## 2026-12-13

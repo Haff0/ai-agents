@@ -118,6 +118,8 @@ documentation/**
 !documentation/ai-plans/**
 # Project knowledge (plan 084): the knowledge folder of each repo (documentation/<repo>/knowledge/) and of overview is tracked in full; other docs stay ignored.
 !documentation/*/knowledge/**
+# Changelog of the knowledge routine (plan 084): reviewed by the user through git.
+!documentation/overview/knowledge-changelog.md
 
 # --- Runs dashboard test fixtures: their live/*.log files are sample data, not logs ---
 !ai/tools/runs-dashboard/tests/fixtures/**/*.log
