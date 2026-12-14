@@ -8,6 +8,15 @@ Mỗi thẻ một dòng: chỉ mở file chủ đề của thẻ liên quan đ�
 
 - `K-gift-aid-001` Unique index GiftAidAllocations chỉ có ở nhánh YC-968: deploy migration Gift Aid, hoặc review PR #2300.
 
+## [joint-membership](joint-membership.md)
+
+- `K-joint-membership-001` Chưa có chức năng đổi lead; mọi thứ gắn với Id của lead: đổi primary account holder, swap lead, tách hoặc hạ cấp joint membership, tìm lead của một nhóm.
+
+## [plan-change](plan-change.md)
+
+- `K-plan-change-001` Chỉ lead mới gửi được yêu cầu đổi gói: cho secondary member tự downgrade, đổi luật ai được đổi gói, gặp lỗi `PlanChangeLeadMemberRequired`.
+- `K-plan-change-002` Downgrade chỉ được đặt lịch đến kỳ gia hạn: làm downgrade hoặc upgrade membership, điều tra vì sao đổi gói bị từ chối hay chưa áp dụng.
+
 ## [price-matrix](price-matrix.md)
 
 - `K-price-matrix-001` Chọn bảng giá theo tập con attribute: sửa logic giá, hoặc điều tra vì sao một thành viên bị tính sai giá hay email nhắc không khớp số tiền charge.

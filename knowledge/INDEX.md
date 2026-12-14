@@ -8,11 +8,16 @@ Mỗi thẻ một dòng: chỉ mở file chủ đề của thẻ liên quan đ�
 
 - `K-claude-code-001` Hook Stop và file transcript JSONL: cần đọc lại hội thoại của phiên AI từ hook hoặc script; trích nội dung thread; viết hook Stop.
 - `K-claude-code-002` Hook PostToolUse có thể format lại file sau khi sửa: sửa file trong repo có hook formatter tự chạy sau khi ghi.
+- `K-claude-code-003` Scheduled task cục bộ của app desktop: lên lịch routine hằng ngày bằng app, routine không chạy đúng giờ hoặc không thấy trong danh sách. _(suy luận)_
 
 ## [git](git.md)
 
 - `K-git-001` Stash dùng chung giữa các worktree: làm nhiều worktree hoặc nhiều session trên cùng repo và cần cất tạm thay đổi.
 - `K-git-002` Xóa worktree và branch có kiểm tra an toàn: gỡ task worktree, hoặc xóa branch sau khi đẩy code lên remote.
+
+## [search](search.md)
+
+- `K-search-001` ripgrep bỏ qua thư mục bị .gitignore: search từ gốc không ra kết quả trong repo con, nested repo, thư mục bị ignore.
 
 ## [sql-server](sql-server.md)
 

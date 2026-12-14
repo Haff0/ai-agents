@@ -13,3 +13,10 @@
 - Bằng chứng: thông báo PostToolUse trong hai session 05b00787 và b069d779, ngày 2026-12-14.
 - Độ tin cậy: đã xác minh
 - Số lần gặp: 1 · Kiểm tra lần cuối: 2026-12-14
+
+## K-claude-code-003 · Scheduled task cục bộ của app desktop
+- Điều cần biết: scheduled task cục bộ của Claude desktop chỉ chạy khi app đang mở và máy thức; lượt bị lỡ chạy khi mở lại app nếu chưa trễ quá 7 ngày; giờ chạy có độ trễ ngẫu nhiên tối đa khoảng 15 phút. `list_scheduled_tasks` không liệt kê task chạy trên cloud.
+- Khi nào dùng: lên lịch routine hằng ngày bằng app, routine không chạy đúng giờ hoặc không thấy trong danh sách.
+- Bằng chứng: kết quả tool `create_scheduled_task` trong session eab3748e; chưa đối chiếu doc chính thức.
+- Độ tin cậy: suy luận
+- Số lần gặp: 1 · Kiểm tra lần cuối: 2026-12-14

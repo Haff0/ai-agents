@@ -17,6 +17,7 @@ Task lớn nhiều workstream vẫn dùng `documentation/engineering-director/<s
 
 | Key | Tiêu đề | Status | Log |
 | --- | --- | --- | --- |
+| YS-12472 | Ability to swap the primary account holder | mới tạo log, chưa làm gì | [log](jt-Membership/ys-12472/log.md) |
 | YC-969 | Resolve the renewal price matrix by exact attribute match, deterministically | PR #2304 created into dev, Jira Code Review; tests skipped by request | [log](jt-Membership/yc-969/log.md) |
 | YC-970 | [H-5] Stop ChangeOnHoldMembership cancelling Pay on Arrival members | mới tạo log, chưa làm gì | [log](jt-Membership/yc-970/log.md) |
 | YC-968 | Gift Aid allocation compliance fixes | PR #2300 open into dev | [log](jt-Membership/yc-968/log.md) |
