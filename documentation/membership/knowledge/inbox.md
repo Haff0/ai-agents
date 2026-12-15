@@ -86,20 +86,6 @@ Hàng đợi do `ai/tools/Add-Knowledge.ps1` ghi; routine `daily-knowledge-disti
 - Evidence: unverified: log ys-12383
 - Source: jira ys-12383
 
-## KI-20261215-013
-- Tier: project; Repo: Membership; Topic: delete-member-job
-- Fact: DeleteMemberJob trên dev chỉ xóa lead tạo 1-7 ngày trước, AccountStatus Inactive, không billing, không part payment; OnHold (POA chưa trả) bị loại có chủ ý.
-- When: Member bị xóa nhầm, POA, OnHold.
-- Evidence: unverified: log yc-962
-- Source: jira yc-962
-
-## KI-20261215-014
-- Tier: project; Repo: Membership; Topic: delete-member-job
-- Fact: HardDeleteMember xóa bằng SQL không transaction rồi mới ghi log đọc member.Customers; Customers null thì API trả 500 dù dữ liệu đã bị xóa.
-- When: DeleteMemberJob trả 500, member mất dù báo lỗi.
-- Evidence: unverified: log yc-960
-- Source: jira yc-960
-
 ## KI-20261215-015
 - Tier: project; Repo: Membership; Topic: testing
 - Fact: CustomerDbContext.SaveChanges() luôn đặt CreatedDate = now; seed dữ liệu có ngày cũ trong test thì gọi SaveChanges(true).
@@ -120,3 +106,45 @@ Hàng đợi do `ai/tools/Add-Knowledge.ps1` ghi; routine `daily-knowledge-disti
 - When: Review bảo mật giá gia hạn, voucher.
 - Evidence: unverified: log yc-964 (quyết định trên ticket)
 - Source: jira yc-964
+
+## KI-20261215-018
+- Tier: project; Repo: Membership; Topic: delete-member-job
+- Fact: DeleteMemberJob chỉ chọn lead tạo cách đây 1-7 ngày, AccountStatus Inactive, không billing, không part payment (OnHold là POA chưa trả nên bị loại có chủ ý), rồi gọi HardDeleteMember với kiểm tra hợp lệ bị tắt; nới điều kiện có thể xóa nhầm thành viên cũ.
+- When: Sửa DeleteMemberJob, member bị xóa nhầm, POA, OnHold.
+- Evidence: `src/Membership/BoApi/Services/Jobs/MembershipJob.cs:563` (codex đã mở)
+- Source: jira YS-12560, yc-962
+
+## KI-20261215-019
+- Tier: project; Repo: Membership; Topic: hard-delete
+- Fact: HardDeleteMember xóa member chính, joint member và dữ liệu liên quan trong một transaction có XACT_ABORT ON, lỗi ở câu SQL nào cũng rollback cả thao tác (log yc-960 ghi không có transaction là trạng thái cũ). Thêm bảng cần xóa thì giữ trong transaction và rà FK.
+- When: Sửa xóa cứng member, joint member, bảng mới có FK tới Members.
+- Evidence: `src/Membership/BoApi/Services/Implement/MembershipMemberService.cs:3763` (codex đã mở)
+- Source: jira YS-12560
+
+## KI-20261215-020
+- Tier: project; Repo: Membership; Topic: plan-change
+- Fact: MemberPlanChangeJob áp dụng plan change Pending khi LeadMember.ExpiryDate đã trước ngày UTC hiện tại; khi áp dụng dựng lại attribute map từ gói đích và hidden attribute, dùng chung helper với các luồng khác.
+- When: Lịch áp dụng đổi gói, attribute sau khi đổi plan.
+- Evidence: `src/Membership/BoApi/Services/Jobs/MemberPlanChangeJob.cs:60`, `:235` (codex đã mở)
+- Source: jira YS-12386
+
+## KI-20261215-021
+- Tier: project; Repo: Membership; Topic: stripe-webhook
+- Fact: Khi thanh toán thất bại, webhook đặt member OnHold, charge inactive, transaction Pending; HandleFailure chỉ hoàn trạng thái cho renewal, upgrade thất bại không có rollback tương ứng nên member còn hạn có thể kẹt OnHold.
+- When: Member còn hạn bị OnHold sau upgrade thất bại.
+- Evidence: `src/Membership/BoApi/Services/Implement/MembershipWebhookService.cs:495`, `src/Membership/BoApi/Services/Implement/MembershipStripeService.cs:3433` (codex đã mở)
+- Source: jira YS-12531
+
+## KI-20261215-022
+- Tier: project; Repo: Membership; Topic: plan-change
+- Fact: PriceMatrixUpgradeMaps quyết định gói đích được phép; chiều Upgrade/Downgrade/Neutral phân loại riêng theo giá niêm yết quy về năm (GetAnnualisedPrice: Monthly nhân 12 rồi so với Annual).
+- When: Hiển thị hoặc submit đổi gói, xác định upgrade hay downgrade.
+- Evidence: `src/Membership/BoApi/Services/Helper/PlanChangeEligibility.cs:44`, `src/Membership/BoApi/Services/Implement/MembershipPackageService.cs:679` (codex đã mở)
+- Source: jira YS-12381
+
+## KI-20261215-023
+- Tier: project; Repo: Membership; Topic: main-db
+- Fact: Membership chỉ còn 2 truy vấn SQL trực tiếp sang Main DB qua ConnectionStrings:MainConnection: GetListStartingPackage đọc [main].SaleChannels, GetBranchName đọc [main].[Branches] (truyền Guid? thẳng vào AddWithValue nên lỗi thiếu @BranchId khi null). MembershipLocalizationService chỉ ghi Localizations của Membership, đã bỏ sync sang Ticketing/Stock. Migration cũ Add_MemberActivities_Report vẫn dùng TicketingConnection chèn vào bảng tickets đã chuyển sang Main.
+- When: API StartingPackages hoặc GetMemberActivitiesByMemberId lỗi, cấu hình MainConnection, chạy migration trên DB mới.
+- Evidence: `src/Membership/BoApi/Services/Implement/MembershipPackageService.cs:756`, `src/Membership/BoApi/Services/Implement/MembershipMemberService.cs:3132`, `src/Membership/BoApi/Entities/Migrations/CustomerDb/20230427032338_Add_MemberActivities_Report.cs:11` (agy đã mở)
+- Source: jira yt-2615
