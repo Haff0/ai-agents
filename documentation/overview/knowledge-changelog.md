@@ -2,6 +2,14 @@
 
 Nhật ký do routine `daily-knowledge-distill` ghi sau mỗi lượt (mới nhất ở trên): thẻ mới, thẻ sửa, thẻ gỡ và mục bị loại ở cả hai tầng kiến thức. Đây là chỗ người dùng review; muốn đổi cách hệ thống học thì sửa `ai-project/routines/daily-knowledge-distill/SKILL.md` hoặc skill `knowledge-capture`. Thiết kế: [plan 084](../ai-plans/084-knowledge-tiers.md).
 
+## 2026-12-15 (lượt 2)
+
+- Thẻ mới, Membership: `K-deployment-config-002` (`documentation/membership/knowledge/deployment-config.md`) tag `API-DEPLOY-<CLIENT>-UAT` chỉ lấy zip mới nhất trên S3, phải tag `API-BUILD-UAT` trước mới đưa branch lên UAT; đã xác minh trên `bitbucket-pipelines.yml` và script deploy CADW. Session nói "push tag deploy là lên UAT", chưa đủ: code hiện tại thắng.
+- Thẻ sửa, Membership: `K-member-attributes-001` lên `đã xác minh`. `UpdateChargeForCreditPayment` và `UpdateDataRepay` trên code hiện tại không lọc Tesco Clubcard. `Số lần gặp` lên 2.
+- Mục bị loại: thay đổi `MemberPlanChanges` pending của YS-12543 (mới ở PR #2305, chưa merge); lỗi thiếu `using` của worker; hook của Cursor lỗi và gateway chặn squash (chuyện công cụ, trạng thái task).
+- Thẻ cũ lỗi thời (`--check`): không. Inbox: 1 mục (từ session), đã xử lý.
+- Session đã đọc: 2 (7593b962, 0de64512; cùng một hội thoại), bỏ qua 1 session routine.
+
 ## 2026-12-15
 
 Lượt chạy tay, theo yêu cầu người dùng. Inbox có 44 mục, rút từ 42 log task Jira (các subagent Claude, codex, codex-work, codex-agent, agy đọc), cộng 2 session.

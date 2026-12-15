@@ -15,6 +15,7 @@ Mỗi thẻ một dòng: chỉ mở file chủ đề của thẻ liên quan đ�
 ## [deployment-config](deployment-config.md)
 
 - `K-deployment-config-001` Key appsettings mới không tự lên server: Thêm key cấu hình mới, tính năng chạy local nhưng không chạy trên UAT.
+- `K-deployment-config-002` Tag deploy UAT lấy zip mới nhất trên S3, không build branch: Đưa branch hoặc PR lên UAT để test, UAT vẫn chạy code cũ sau khi push tag deploy.
 
 ## [direct-debit](direct-debit.md)
 
@@ -51,7 +52,7 @@ Mỗi thẻ một dòng: chỉ mở file chủ đề của thẻ liên quan đ�
 
 ## [member-attributes](member-attributes.md)
 
-- `K-member-attributes-001` Tesco Clubcard là attribute PaymentType, phải lọc khi đổi payment type: Đổi payment type, AMM trùng, member thiếu AMM Tesco Clubcard. _(suy luận)_
+- `K-member-attributes-001` Tesco Clubcard là attribute PaymentType, phải lọc khi đổi payment type: Đổi payment type, AMM trùng, member thiếu AMM Tesco Clubcard.
 - `K-member-attributes-002` AttributeMemberMaps là bản chụp lúc mua: Member thiếu hoặc sai attribute, query member theo package. _(suy luận)_
 
 ## [plan-change](plan-change.md)
