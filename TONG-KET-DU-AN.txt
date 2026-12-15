@@ -1,0 +1,224 @@
+TỔNG KẾT CÔNG VIỆC TRONG WORKSPACE ai-agents
+Ngày lập: 2026-12-11
+Nguồn: tổng hợp từ README.md, ai/project.json, ai-project/, documentation/plans/README.md (mục lục plan),
+documentation/ai-plans/ (plan 080–083), documentation/lessons/ và danh sách thư mục ai/.
+Lưu ý: nội dung chi tiết từng plan (documentation/plans/done-*, not-done/) bị chặn đọc bởi rule trong
+.claude/settings.json, nên phần trạng thái plan lấy theo mục lục README và tên thư mục, chưa đối chiếu
+với code thật. Code của AI-Tool-Management không còn được checkout trong workspace này.
+
+======================================================================
+1. TỔNG QUAN
+======================================================================
+
+Workspace này gồm ba mảng việc lớn:
+
+  A. Sản phẩm AI-Tool-Management (repo GitHub Haff0/AI-Tool-Management, .NET):
+     hệ thống điều phối các AI CLI (Claude, Codex, ...) nhận yêu cầu công việc, chọn model,
+     chạy trong sandbox, tạo PR, kiểm soát chi phí, bảo mật, đa tenant. Có ~78 plan (001–078).
+
+  B. Bộ khung "AI workspace" (kit ai/ + ai-project/): bộ rule, hook, skill, agent, công cụ
+     PowerShell/.NET dùng chung cho nhiều AI (Claude, Codex, Antigravity, Copilot, Cursor,
+     OpenCode), bọc quanh các repo dự án đặt ở src/. Có plan riêng 080–083.
+
+  C. Công việc dự án ECR (Bitbucket) qua Jira: các repo Membership, Ticketing, Stock, Partner;
+     sửa lỗi, cherry-pick, dọn dữ liệu UAT, cải thiện pipeline deploy.
+
+Khoảng thời gian có dấu vết: khoảng 2026-10 đến 2026-12-11.
+
+======================================================================
+2. MẢNG A — SẢN PHẨM AI-TOOL-MANAGEMENT (plan 001–078)
+======================================================================
+
+2.1 Plan đã xong và có bằng chứng kiểm chứng (thư mục done-verified, 17 plan)
+  001 AI CLI Runner — chạy các AI CLI từ hệ thống
+  002 Complexity Router — chọn model theo độ phức tạp
+  003 Multi-agent Dispatch — Director điều phối nhiều AI CLI
+  004 Bảo mật API & quản lý secret
+  005 CI & tự động hoá kiểm thử
+  006 API vòng đời WorkRequest (list, huỷ, SSE)
+  008 Công cụ dòng lệnh aitask (client)
+  016 EF migrations (CI chạy migration/Compose smoke trên PostgreSQL thật)
+  017 Image Worker có AI CLI (Docker + Compose CI xanh)
+  018 Vòng đời dữ liệu, backup/restore, runbook (CI drill backup/restore PostgreSQL)
+  019 Phụ thuộc ngoài & build tái lập được
+  020 Thông báo & webhook gửi ra ngoài (Slack/Teams/HTTP)
+  024 Quản lý prompt & hồ sơ agent có phiên bản
+  026 Chịu lỗi nhà cung cấp AI: rate limit, quota, fallback
+  029 Nạp yêu cầu từ GitHub Issues/Jira thành WorkRequest
+  030 Lưu vết chạy (transcript) & artifact để debug/replay
+  036 Vòng phản hồi review PR (agent xử lý bình luận reviewer)
+
+2.2 Plan xong phần code + test tự động, chưa nghiệm thu thực tế (done-unverified, 25 plan)
+  007 Chi phí, ngân sách & observability (Serilog JSON, Prometheus, OTLP, report USD)
+  009 Web dashboard theo dõi & điều phối (Angular, Phase 1–4)
+  012 Cô lập thực thi AI CLI (sandbox)
+  013 Độ tin cậy hàng đợi & mở rộng Worker (RabbitMQ/Outbox)
+  014 Bộ đánh giá agent & prompt (21 golden tasks, judge, CI gate)
+  015 Dự án & đa tenant (RLS PostgreSQL, chính sách Git/review theo project)
+  021 Cổng phê duyệt của con người (duyệt plan/diff, audit)
+  022 Quét bí mật trong đầu ra AI (regex/entropy, redaction, chặn commit/publish)
+  023 Guardrail thay đổi của agent (scope file, đường dẫn bảo vệ, chống prompt injection)
+  025 Audit log
+  027 Phát hành & triển khai (SemVer, 4 image GHCR, Trivy, staging/production, rollback)
+  028 Vòng lặp tự sửa lỗi build/test (self-repair)
+  031 Quy ước repo & bộ nhớ dự án cho agent
+  032 Dry-run: xem trước kế hoạch, model, chi phí
+  033 Tác vụ định kỳ & bảo trì tự động (cron, advisory lock, ngân sách)
+  034 Workspace cache, clone nhẹ, dọn vòng đời
+  035 Best-of-N: nhiều ứng viên song song, chọn kết quả tốt nhất
+  037 Yêu cầu đa repo
+  038 Hợp đồng API, mô hình lỗi chuẩn, version hoá
+  039 Adapter AI CLI bổ sung (Aider, Amazon Q, Ollama, LLM)
+  040 Haff: supporter Rocket.Chat gọi bằng "Hey Haff"
+  047 Kiểm soát/theo dõi lệnh shell của AI qua WezTerm
+  049 Theo dõi tài nguyên máy & sức khoẻ hệ thống (/health/system, cgroup v2)
+  051 Haff trên Rocket.Chat gọi AI qua HTTP hoặc CLI
+  067 Gọi/giao việc chéo giữa các AI agent (ask-ai.ps1)
+
+  Số liệu test ghi nhận trong mục lục (tăng dần theo từng plan):
+  - Plan 021: 1.495 test đạt; plan 027: 1.801 test .NET đạt; plan 028: 1.861;
+    plan 029: 1.924; plan 030: 1.973; plan 033: 2.107; plan 034: 2.141;
+    plan 035: 2.185; plan 036: 2.239 test .NET đạt (47 skip) + 62 test Python đạt.
+  - Build Release 0 warning/error ở các plan cuối; nhiều migration mới chưa áp DB thật.
+
+  Quy ước đã thống nhất (2026-10-14): plan xong code và chỉ còn kiểm thử thật thì ghi "done",
+  giữ checklist nghiệm thu chưa tick; không coi "done" là đã nghiệm thu production.
+  Cách làm áp dụng từ plan 023 trở đi: hoàn tất production code trước, chốt checkpoint commit,
+  sau đó mới viết test case; commit/push từng phase lên main và hỏi người dùng trước plan kế tiếp.
+
+2.3 Plan chưa xong / còn nháp (not-done, 36 plan)
+  Đang làm dở: 010 (code index & context), 011 (Git push/PR), 041 (thư viện ConnectAI hợp nhất
+  kết nối AI — code Phase 0–7 xong, thiếu test và nghiệm thu).
+  Nháp hoặc chưa bắt đầu: 042 Planner chọn model, 043 nghiệm thu thực tế tổng hợp,
+  044 triển khai local toàn bộ tính năng, 045 Laya làm triage chính, 046 nhập case eval ngoài,
+  048 danh sách mẫu cảnh báo shell, 050 chốt hướng giao diện web,
+  052 đăng nhập OIDC, 053 Haff đa kênh chat, 054 học từ kết quả PR, 055 Director plan-run,
+  056 dashboard mở rộng, 057 phê duyệt qua chat, 058 dự báo chi phí & chặn bất thường,
+  059 rollout có kiểm soát cho prompt/routing, 060 credential provider theo tenant,
+  061 làm rõ yêu cầu, 062 theo dõi sau merge & đề xuất revert, 063 xuất/xoá dữ liệu tenant,
+  064 từ Slack đến giao hàng tự động, 065 dọn code chat Haff, 066 refactor clean code/SOLID,
+  068 tách microservice, 069–072 vận hành live (monitoring, hiệu năng, backup/DR, hardening),
+  073–077 các màn hình UI quản trị (plan-run, AI team, action inbox, lessons/users, polish),
+  078 điều phối AI agent.
+  Có thư mục log task cho nhiều plan này trong documentation/plan-tasks/jt-AI-Tool-Management/
+  (kể cả nhóm chạy song song parallel-052-058 và live-ops-069-072), nhưng hiện chỉ còn khung thư mục.
+
+2.4 File của app được giữ tạm trong workspace
+  ai-project/app/: CI workflows, docker-compose.yml, CHANGELOG.md... của AI-Tool-Management
+  (code app không còn ở workspace này; cần copy về repo app).
+
+======================================================================
+3. MẢNG B — BỘ KHUNG AI WORKSPACE (kit ai/, ai-project/)
+======================================================================
+
+3.1 Kiến trúc
+  - Repo gốc chỉ chứa thiết lập AI dùng chung và docs; các dự án là repo Git riêng ở src/<repo>,
+    worktree task ở worktree/wt-<repo>/<slug>.
+  - ai/ là lõi trung lập (không hard-code tên dự án, nhánh, đường dẫn); ai/project.json và
+    ai-project/ chứa mọi thông tin riêng của dự án. Lõi được cài từ repo ai-kit riêng.
+  - Điểm vào cho từng AI: AGENTS.md, CLAUDE.md, GEMINI.md, .cursorrules, .clinerules,
+    .windsurfrules, .claude/, .codex/, .cursor/, .opencode/, .github/ — đều trỏ về ai/.
+
+3.2 Rule (ai/rules/)
+  workspace-conventions (thẻ quy trình), agent-usage, build-test, clean-code-solid, csharpier,
+  database-access (chỉ SELECT), docs-reading, git-gateway, worktree, plan-customer-overview,
+  plan-groups, response-format, voice; chính sách JSON cho git guard, DB guard, shell policy.
+
+3.3 Hook (ai/hooks/) — chặn và ghi vết hành vi của agent
+  budget-guard (giới hạn 30 phút / 600k token mỗi lượt), build-guard (cấm build trực tiếp
+  trong repo/worktree), git-guard (git chỉ qua gateway Invoke-Git.ps1), db-guard,
+  search-guard (chỉ search trong workspace), doc-read-guard (khoá thư mục docs khỏi đọc),
+  format-guard và csharpier (tự format C#), shell-audit, tool-activity, sync-agents,
+  auto-scripts; daemon audit và guard (guard-client.exe).
+
+3.4 Skill (ai/skills/ và ai-project/skills/)
+  Chung: agent-orchestrator, backend-workstream-executor, complexity-triage, docs-author,
+  engineering-director, jira-agents, jira-task, plan-author, plan-customer-overview,
+  plan-task, task-workflow (quy trình 6 bước), read-aloud, tutor.
+  Riêng dự án ECR: git-conventions, csharp-coding-standards, fast-build (build/test nhanh trên
+  nhánh local/fast-build với baseline migration rút gọn), add-migration (tạo EF migration trong
+  worktree chỉ có project Entities), postman-collection-item-runner, cli-runner-dev.
+
+3.5 Agent (ai/agents/)
+  change-reviewer, repo-explorer, codex-reviewer, agy-reader; registry.json, profile
+  orchestrator; .claude/agents/ sinh tự động bằng Sync-Agents.ps1.
+
+3.6 Công cụ (ai/tools/ và ai-project/tools/), tiêu biểu
+  - Task: Start-JiraTask, Finish-Task, New-TaskWorktree, Remove-TaskWorktree, New-TaskLog,
+    Set-TaskStatus, Publish-Docs, Publish-RootRepo.
+  - Giao hàng Jira: Deliver-JiraTask.ps1 (commit → build → push → PR → chuyển Jira sang Code Review),
+    New-GitNames.ps1, Invoke-HotfixBuild.ps1.
+  - Build nhanh: Start-FastBuild/Stop-FastBuild, Copy-BuildCache, Set-EfBaseline.py,
+    Start-AddMigration/Finish-AddMigration.
+  - Đa AI: ask-ai.ps1, Invoke-AiWorker(Batch), Invoke-AiOrchestrator, Invoke-JiraOrchestrator,
+    agent-gateway (.NET, dùng ConnectAI), Get-AgentRoute.
+  - Theo dõi & đo: runs-dashboard (server + web), Open-RunsDashboard, Get-TokenReport,
+    Get-AiUsageReport, Get-TaskUsageReport, Record-TaskUsage, Prune-AiRuns.
+  - Kiểm tra thiết lập: Test-AiSetup, Test-KitPortability, Test-AgentConfigDrift,
+    Test-IsolationReady, Test-LogLinks, Check-PlanIndex.py.
+  - DB: Invoke-DbQuery.ps1 (chỉ SELECT). Git: Invoke-Git.ps1 (gateway).
+  - Khác: WezTerm, web-capture, speak.ps1 (đọc to), claude-mods (theme navy).
+
+3.7 Plan của chính workspace (documentation/ai-plans/)
+  080 Làm việc với nhiều agent hiệu quả hơn — done (2026-11-27), gộp main qua PR #3, #4;
+      gateway chuyển vào kit.
+  081 Dashboard theo dõi AI Orchestrator (sơ đồ node, log song song, PowerShell thật) —
+      done (2026-12-06), có test tự động; chưa nghiệm thu với lượt orchestrator thật.
+  082 Giảm token cho mọi quy trình agent (đo trước, cắt sau) — done (2026-12-06);
+      chưa đo lại bằng lượt tương đương.
+  083 Nâng cấp pipeline log, định tuyến run và streaming cho Runs Dashboard —
+      in-progress: code + 10 file test Phase 0–11 xong, chưa chạy build/test (chờ cho phép).
+
+3.8 Routine định kỳ
+  cleanup-worktree-weekday (dọn worktree ngày thường), summarize-jira-tasks-to-docs,
+  daily-lessons-distill (chắt lọc lessons hằng ngày).
+
+3.9 Hệ thống "học từ lỗi" (documentation/lessons/)
+  Log sửa lỗi append-only, rule nâng cấp có hiệu lực:
+  L-001 tên branch/commit/PR chỉ tiếng Anh ASCII.
+  L-005 base branch là devBranch đúng repo, không giả định origin/dev.
+  L-006 push và tạo PR chỉ qua Deliver-JiraTask.ps1.
+  L-007 commit/PR không có Co-Authored-By hay body ngoài dòng Related:.
+  L-008 không chạy dotnet build/test trực tiếp; dùng fast-build.
+  L-009 giao việc cho agent: chỉ viết brief rồi chạy đúng một lệnh (thêm 2026-12-08,
+        kèm mục "Dispatch fast path" trong AGENTS.md).
+  2026-12-10: rút LESSONS.md còn một dòng mỗi rule, chi tiết chuyển sang details.md.
+
+3.10 Việc chưa đẩy lên repo ai-kit (ghi nhận 2026-11-19)
+  Agent trung lập (tier/access/tools), Sync-Agents.ps1, Test-AiSetup.ps1,
+  workspace-conventions.md, đổi tên AITool → AiKit — cần người dùng cho phép để upstream.
+
+======================================================================
+4. MẢNG C — CÔNG VIỆC DỰ ÁN ECR (Bitbucket, Jira)
+======================================================================
+
+  Repo: Membership (dev), Ticketing (dev-generic-ticket), Stock (dev-generic-mobile),
+  Partner (develop). Ticketing và Stock dùng chung remote ecr-your-stock.
+
+  Ghi nhận trong mục lục plan:
+  - YT-2597: sửa Gift Aid sai trên booking — in-progress; BE-02/03/05 đã kiểm chứng local,
+    còn nghiệm thu UAT/Data.
+  - DEP-308: cherry-pick backend 17 ticket — in-progress; dừng ở YS-12311 chờ quyết định.
+  - Dọn database customer AWC trên UAT — draft; inventory lấy từ Data.
+  - 079: cải thiện deploy UAT cho tag all-mem-uat, all-ticketing-uat, all-mobile-uat —
+    in-progress; đã sửa script và yml ở local (chưa commit, chưa chạy trên server),
+    chờ triển khai và thử trên UAT.
+
+  Hạ tầng phục vụ: quy trình Jira task 6 bước có log, worktree theo task, fast-build/add-migration,
+  Deliver-JiraTask tự tạo PR và chuyển trạng thái Jira, Postman runner cho test API.
+
+  Lưu ý: thư mục documentation/jira-tasks/ hiện chỉ còn README; log từng task không có ở đây.
+
+======================================================================
+5. ĐIỂM CẦN LƯU Ý / VIỆC CÒN MỞ
+======================================================================
+
+  - Mục lục documentation/plans/README.md có số 052–054 trỏ tới các plan Jira (YT-2597, DEP-308,
+    AWC), trong khi thư mục not-done/ dùng 052–054 cho OIDC, Haff đa kênh, PR learning loop:
+    trùng số, nên đánh lại số các plan Jira.
+  - Nghiệm thu thực tế (provider AI thật, Worker/RabbitMQ, PostgreSQL/RLS, GitHub/Slack thật,
+    VM deploy) của AI-Tool-Management còn treo; gom ở plan 043.
+  - Quality evidence gate còn FAIL do thiếu evals/evidence/current.json (không hạ gate).
+  - Plan 083 chờ cho phép chạy build/test; plan 082 chưa đo lại token.
+  - Phần sinh tóm tắt này không đối chiếu được với code thật vì repo AI-Tool-Management và
+    các repo src/ không có trong checkout hiện tại.
