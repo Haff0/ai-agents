@@ -13,3 +13,31 @@
 - Bằng chứng: `src/Membership/BoApi/Services/Implement/MembershipMemberService.PlanChangeSchedule.cs:22`; `src/Membership/BoApi/Services/Helper/PlanChangeEligibility.cs:44`
 - Độ tin cậy: đã xác minh
 - Số lần gặp: 1 · Kiểm tra lần cuối: 2026-12-14
+
+## K-plan-change-003 · Pending plan change chỉ kiểm trong code; số tiền upgrade có thể lệch
+- Điều cần biết: Giới hạn một pending plan change chỉ kiểm trong code (EnsureNoPendingPlanChange), không có unique index; HardDeleteMember phải xóa cả MemberPlanChanges và MemberPlanChangeDetails. Log ys-12383 ghi Stripe thu theo BalancePrice còn UpdateMemberForStripe tự tính số tiền, nên hai số có thể lệch (xem thêm kiểm giá phía server).
+- Khi nào dùng: Sửa luồng đổi gói, giá upgrade, xóa member.
+- Bằng chứng: `src/Membership/BoApi/Services/Implement/MembershipStripeService.PlanChange.cs:37`; log ys-12383; nguồn jira ys-12383
+- Độ tin cậy: suy luận
+- Số lần gặp: 1 · Kiểm tra lần cuối: 2026-12-15
+
+## K-plan-change-004 · Kiểm giá upgrade phía server
+- Điều cần biết: ValidateUpgradePrice và ValidatePaidTotal so số tiền client gửi với giá server tính, lệch thì PlanChangePriceMismatch; CalcNewPriceforUpgrade chỉ dùng để báo giá.
+- Khi nào dùng: Nâng cấp gói, số tiền từ client, PaidTotal.
+- Bằng chứng: `src/Membership/BoApi/Services/Implement/MembershipMemberService.PlanChange.cs:200`; `src/Membership/BoApi/Services/Implement/MembershipStripeService.PlanChange.cs:75`; nguồn jira yc-966
+- Độ tin cậy: đã xác minh
+- Số lần gặp: 1 · Kiểm tra lần cuối: 2026-12-15
+
+## K-plan-change-005 · MemberPlanChangeJob áp dụng thay đổi sau ngày hết hạn
+- Điều cần biết: MemberPlanChangeJob áp dụng plan change Pending khi LeadMember.ExpiryDate đã trước ngày UTC hiện tại; khi áp dụng dựng lại attribute map từ gói đích và hidden attribute, dùng chung helper với các luồng khác.
+- Khi nào dùng: Lịch áp dụng đổi gói, attribute sau khi đổi plan.
+- Bằng chứng: `src/Membership/BoApi/Services/Jobs/MemberPlanChangeJob.cs:60`, `:235` (codex đã mở); nguồn jira YS-12386
+- Độ tin cậy: đã xác minh
+- Số lần gặp: 1 · Kiểm tra lần cuối: 2026-12-15
+
+## K-plan-change-006 · Được phép đổi gói tách khỏi chiều thay đổi giá
+- Điều cần biết: PriceMatrixUpgradeMaps quyết định gói đích được phép; chiều Upgrade/Downgrade/Neutral phân loại riêng theo giá niêm yết quy về năm (GetAnnualisedPrice: Monthly nhân 12 rồi so với Annual).
+- Khi nào dùng: Hiển thị hoặc submit đổi gói, xác định upgrade hay downgrade.
+- Bằng chứng: `src/Membership/BoApi/Services/Helper/PlanChangeEligibility.cs:44`, `src/Membership/BoApi/Services/Implement/MembershipPackageService.cs:679` (codex đã mở); nguồn jira YS-12381
+- Độ tin cậy: đã xác minh
+- Số lần gặp: 1 · Kiểm tra lần cuối: 2026-12-15

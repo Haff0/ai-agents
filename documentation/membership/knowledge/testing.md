@@ -6,3 +6,10 @@
 - Bằng chứng: `src/Membership/`
 - Độ tin cậy: đã xác minh
 - Số lần gặp: 1 · Kiểm tra lần cuối: 2026-12-14
+
+## K-testing-002 · CustomerDbContext.SaveChanges() ghi đè CreatedDate
+- Điều cần biết: CustomerDbContext.SaveChanges() luôn đặt CreatedDate = now; seed dữ liệu có ngày cũ trong test thì gọi SaveChanges(true).
+- Khi nào dùng: Test cần lùi ngày tạo.
+- Bằng chứng: `src/Membership/BoApi/Entities/CustomerDbContext.cs:136`, `:170` (chỉ override `SaveChanges()` không tham số); log yc-962; nguồn jira yc-962
+- Độ tin cậy: đã xác minh
+- Số lần gặp: 1 · Kiểm tra lần cuối: 2026-12-15

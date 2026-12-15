@@ -2,6 +2,24 @@
 
 Nhật ký do routine `daily-knowledge-distill` ghi sau mỗi lượt (mới nhất ở trên): thẻ mới, thẻ sửa, thẻ gỡ và mục bị loại ở cả hai tầng kiến thức. Đây là chỗ người dùng review; muốn đổi cách hệ thống học thì sửa `ai-project/routines/daily-knowledge-distill/SKILL.md` hoặc skill `knowledge-capture`. Thiết kế: [plan 084](../ai-plans/084-knowledge-tiers.md).
 
+## 2026-12-15
+
+Lượt chạy tay, theo yêu cầu người dùng. Inbox có 44 mục, rút từ 42 log task Jira (các subagent Claude, codex, codex-work, codex-agent, agy đọc), cộng 2 session.
+- Thẻ mới, tầng tổng quát (`knowledge/`): `K-aspnet-jwt-001` (`MapInboundClaims` đổi tên claim JWT, theo doc Microsoft); `K-cors-001` (status 0 Unknown Error có thể là 500 thiếu header CORS, suy luận).
+- Thẻ mới, Membership (`documentation/membership/knowledge/`), 22 thẻ:
+  - Đã xác minh: `K-logging-001`, `K-deployment-config-001`, `K-email-001`, `K-testing-002`, `K-plan-change-004..006`, `K-delete-member-job-001`, `K-hard-delete-001`, `K-stripe-webhook-002`, `K-main-db-001`, `K-direct-debit-001` (từ session).
+  - Suy luận, một phần chưa kiểm trong code: `K-member-attributes-001..002`, `K-renewal-001..003`, `K-stripe-webhook-001`, `K-data-audit-001`, `K-joint-membership-002`, `K-hidden-attribute-001`, `K-plan-change-003`.
+- Thẻ mới, Ticketing (`documentation/ticketing/knowledge/`): `K-main-db-001..005`, `K-ef-migration-001..002`, `K-logging-001`, `K-auth-001`, `K-hotfix-branches-001`. `K-main-db-003` và `K-hotfix-branches-001` là suy luận.
+- Thẻ mới, Stock (`documentation/stock/knowledge/`): `K-ef-migration-001`, `K-email-001`, `K-file-upload-001`, `K-fob-device-sync-001`, `K-stock-movement-cost-001`, `K-localization-001`, `K-mobile-order-rg-push-001`, `K-stock-replenishment-001`. Hai thẻ cuối là suy luận.
+- Thẻ mới, Partner: `K-main-db-001`. Overview: `K-membership-proxy-001`, `K-ef-migration-001` (build thường không biên dịch file migration).
+- Thẻ sửa: `K-joint-membership-001`. Thêm ý: downgrade, upgrade và renew đều không gán lại `LeadMember`. `Số lần gặp` lên 2.
+- Mục bị loại hoặc đổi:
+  - Gỡ 2 mục từ yc-960 và yc-962. Mục yc-960 ghi "`HardDeleteMember` không có transaction" là trạng thái cũ: code hiện tại có transaction với `XACT_ABORT ON`. Thay bằng `K-hard-delete-001` và `K-delete-member-job-001`.
+  - Bỏ vế `CalcNewPrice` trả số âm khỏi `K-plan-change-003`, vì hàm này không còn trong `Services`.
+  - Mục YT-2559 về `GenOrderNo` được ghi theo code hiện tại (`main.GenOrderNo`), không theo log.
+- Thẻ cũ lỗi thời (`--check`): không.
+- Session đã đọc: 2 (3a85bcbd, 9d1f82d4).
+
 ## 2026-12-14 (lượt 2)
 
 - Thẻ mới (tầng tổng quát): `K-search-001` (`knowledge/search.md`) ripgrep bỏ qua thư mục bị `.gitignore`, nên repo con bị ignore cần search trực tiếp; `K-claude-code-003` (`knowledge/claude-code.md`) điều kiện chạy của scheduled task cục bộ trong app desktop (suy luận, lấy từ kết quả tool, chưa đối chiếu doc).

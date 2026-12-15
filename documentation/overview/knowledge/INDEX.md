@@ -4,6 +4,14 @@
 
 Mỗi thẻ một dòng: chỉ mở file chủ đề của thẻ liên quan đến việc đang làm.
 
+## [ef-migration](ef-migration.md)
+
+- `K-ef-migration-001` Build thường không biên dịch file migration: Thêm hoặc sửa EF migration và cần xác nhận nó compile.
+
+## [membership-proxy](membership-proxy.md)
+
+- `K-membership-proxy-001` Route /api/Members/Website đi qua proxy ở Ticketing: Debug lỗi trên trang web Membership, truy route /api/Members/Website, rà endpoint auth.
+
 ## [payments](payments.md)
 
 - `K-payments-001` Cổng thanh toán theo repo: tìm code của một cổng thanh toán, thêm cổng mới, refund hay capture theo cổng.

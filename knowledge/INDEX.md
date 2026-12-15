@@ -4,11 +4,19 @@
 
 Mỗi thẻ một dòng: chỉ mở file chủ đề của thẻ liên quan đến việc đang làm.
 
+## [aspnet-jwt](aspnet-jwt.md)
+
+- `K-aspnet-jwt-001` JwtBearer MapInboundClaims đổi tên claim ngắn: Nâng cấp .NET, lỗi 401 hoặc lấy sai user id từ JWT, tích hợp OIDC với AddJwtBearer.
+
 ## [claude-code](claude-code.md)
 
 - `K-claude-code-001` Hook Stop và file transcript JSONL: cần đọc lại hội thoại của phiên AI từ hook hoặc script; trích nội dung thread; viết hook Stop.
 - `K-claude-code-002` Hook PostToolUse có thể format lại file sau khi sửa: sửa file trong repo có hook formatter tự chạy sau khi ghi.
 - `K-claude-code-003` Scheduled task cục bộ của app desktop: lên lịch routine hằng ngày bằng app, routine không chạy đúng giờ hoặc không thấy trong danh sách. _(suy luận)_
+
+## [cors](cors.md)
+
+- `K-cors-001` Status 0 Unknown Error có thể là 500 thiếu header CORS: FE báo 0 Unknown Error, nghi lỗi CORS. _(suy luận)_
 
 ## [git](git.md)
 
