@@ -27,7 +27,7 @@ Two flows exist side by side. The handoff flow (`engineering-director` -> `backe
 
 Everything in `ai/skills/` is meant to work in any project: it names no repo, product or machine path. What differs per project (docs folders, project name, repo list) lives in [ai/project.json](../project.json), and the skills refer to it through tokens such as `<plans-dir>`. A skill that only makes sense for one project goes in the folder named by `projectSkillsDir` in that file (here `ai-project/skills/`), together with project-only material such as `ai-project/docs-layout.md`. After adding or moving a skill, run `ai/tools/Sync-SkillRedirects.ps1` so every tool finds it.
 
-Project skills live in that folder; list it to see them (here: Jira git conventions, C# coding standards, the CLI runner, the Postman item runner).
+Project skills live in that folder; list it to see them (here: Jira git conventions, the pre-PR review gate `pr-review`, C# coding standards, the CLI runner, the Postman item runner).
 
 ## Rules that apply to every skill
 
