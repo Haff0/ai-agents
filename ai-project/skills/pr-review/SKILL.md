@@ -44,7 +44,7 @@ Read changed hunks and the code they call, not whole files.
 
 **C. Data access.** Reads use `AsNoTracking`; no N+1 or DB calls in loops; an entity/model change has exactly one new migration, old migrations untouched.
 
-**D. Code quality.** Reuses the existing helper/service instead of a new one; no abstraction "for later"; size and nesting per `clean-code-solid.md`; naming and style per `csharp-coding-standards`; tests in the diff actually exercise the real behaviour (inputs shaped like production).
+**D. Code quality.** Reuses the existing helper/service instead of a new one; no abstraction "for later"; size and nesting per `clean-code-solid.md`; naming and style per `csharp-coding-standards`; tests in the diff follow `ai-project/rules/test-project.md` (grouping, format, inputs shaped like production; its location rule is for agents, so do not report where a team member put a test project).
 
 No build or test in this workflow. A second reviewer (`change-reviewer` with the diff range in its brief) only for a large or risky change; treat its findings as unverified until confirmed in the code. Another AI only when the user names it.
 

@@ -43,4 +43,4 @@ These apply only to the projects listed above; entry files such as `.cursorrules
 - Prelive branch names change over time: never assume one; ask the user which prelive branch to use.
 - C# code follows the `csharp-coding-standards` skill (`ai-project/skills/csharp-coding-standards/SKILL.md`). Seat calculation: `Quantity * (PassengerType.Number ?? 1)`.
 - Build-generated files that do not block removing a worktree: `?? .vscode/` and ` M BoApi/BoApi/BoApi.xml`.
-- Test projects are created under `tests/<repo>/<Name>/` (lowercase `tests`, `<repo>` lowercase: `membership`, `ticketing`, `stock`); never in a `Test/` folder or inside a project repo or worktree.
+- Test projects are created under `tests/<repo>/<Name>/` (lowercase `tests`, `<repo>` lowercase: `membership`, `ticketing`, `stock`); never in a `Test/` folder or inside a project repo or worktree. Layout, format and naming: `ai-project/rules/test-project.md` (read it before writing, changing or reviewing tests).
