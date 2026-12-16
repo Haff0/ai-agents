@@ -8,3 +8,4 @@
 - **L-007** `src/**`, `worktree/**`: commit và PR không có `Co-Authored-By`, "Generated with ..." hay body ngoài dòng `Related:` (COR-0006).
 - **L-008** `src/**`, `worktree/**`: không chạy `dotnet build`/`dotnet test`/`msbuild` trực tiếp trong repo hay task worktree; dùng skill `fast-build`.
 - **L-009** `**`: giao việc đã có trong cuộc trò chuyện cho agent hoặc AI được nêu tên: chỉ viết brief rồi chạy đúng một lệnh gửi đi (COR-20261208-001).
+- **L-010** `**`: chỉ thay đổi đúng dữ liệu, cột, bảng người dùng yêu cầu (kể cả trong script SQL); mọi thay đổi thêm phải nêu đề xuất và hỏi trước (COR-20261203-002, COR-20261207-001).
