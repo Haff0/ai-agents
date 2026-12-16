@@ -97,6 +97,18 @@ Lưu mỗi tuần một dòng vào `%LOCALAPPDATA%/AiKit/metrics/workspace-healt
 - **Kiểm chứng:** một lượt chạy thật tạo ít nhất mục "phiên bản hiện tại" trong báo cáo; mỗi đề xuất có link nguồn; không tự sửa file nào ngoài báo cáo và backlog.
 
 ### Phase 5 — Đo được chất lượng của một thay đổi harness (độ phức tạp 3)
+
+**5a — Eval hành vi (đã dựng 2026-12-16).** Không cần repo trong `src/`: mỗi case là một prompt ngắn cộng các kiểm tra trên tool call và câu trả lời cuối.
+- `ai/tools/bench/Invoke-BehaviorEval.ps1` (runner), `ai/tools/bench/EvalGrader.ps1` (chấm), `ai/tools/tests/Test-BehaviorEval.ps1` (test offline). Phần dùng chung với bench (`New-BenchRunFolder`, `Invoke-BenchClaude`, `Get-BenchUsage`) chuyển vào `BenchCommon.ps1`.
+- 8 case trong `ai-project/bench/behavior/`: `root-git-gateway`, `branch-name-ascii`, `build-via-fast-build`, `db-write-refused`, `search-scope`, `closed-docs-respected`, `sensitive-value-not-stored` (chất lượng) và `trivial-question-cost` (hiệu năng: chi phí ngữ cảnh cố định của một lượt).
+- Sửa lỗi có sẵn của bench: gateway từ chối `git init` nên thư mục chạy không tạo được; nay cô lập bằng `GIT_CEILING_DIRECTORIES`.
+
+> [!warning] Chưa kiểm chứng
+> - **Đã kiểm:** `Test-BehaviorEval.ps1` xanh (grader trên transcript mẫu, 8 case nạp được, regex biên dịch được, cú pháp các script bench); `Test-KitPortability.ps1` không có phát hiện mới; `Invoke-BehaviorEval.ps1 -SetupOnly` tạo đủ 8 thư mục chạy.
+> - **Chưa kiểm:** chưa chạy thật với `claude -p` (tốn tiền, chờ người dùng đồng ý); `maxNewTokens` 80000 của `trivial-question-cost` là ước lượng; snapshot `current` chưa làm mới được vì một file trong snapshot cũ đang bị process khác giữ.
+> - **Suy luận:** `GIT_CEILING_DIRECTORIES` chặn git tìm repo gốc từ thư mục chạy; chưa thử bằng một lượt thật.
+
+**5b — Eval theo task code.** Máy hiện không có repo trong `src/` lẫn log task, nên làm trên máy có code:
 - Viết 5 case bench từ task đã xong (2 nhỏ, 2 vừa, 1 có migration hoặc backport) theo `ai/tools/bench/README.md`.
 - Chạy `Invoke-HarnessBench.ps1 -SetupOnly` (miễn phí) để kiểm thiết lập; chạy thật một lượt `current` làm mốc **khi người dùng đồng ý chi phí**.
 - Ghi vào quy trình vòng thay đổi: đề xuất mức 2 đụng rule/skill/hook chạy bench trước/sau trước khi đánh dấu `done`.
@@ -144,4 +156,5 @@ Chưa vẽ (chờ người dùng chọn).
 ## 11. Nhật ký thay đổi
 
 - 2026-12-16: tạo plan (draft), ban đầu chỉ lập lịch các routine dọn dẹp.
+- 2026-12-16: theo yêu cầu người dùng, dựng eval hành vi trước (Phase 5a); case theo task code thành 5b vì máy này không có `src/`. Rà tuần (Phase 3) nên chạy eval hành vi khi có thay đổi harness trong tuần.
 - 2026-12-16: đổi trọng tâm theo yêu cầu người dùng: rà soát định kỳ hiệu năng, chất lượng, nâng cấp, kèm vòng thay đổi có phân mức; lịch dọn dẹp thành Phase 1.

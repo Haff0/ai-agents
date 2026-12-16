@@ -41,16 +41,7 @@ Task {1} (repo {2}):
 
 function New-RunFolder {
     param($Case, [string]$Variant)
-    $snapshot = Join-Path (Get-BenchHome) "harness/$Variant"
-    if (-not (Test-Path $snapshot)) { throw "no harness snapshot '$Variant'; create it with Save-HarnessSnapshot.ps1" }
-    $runDir = Join-Path $ws "worktree/bench/$RunId/$($Case.id)-$Variant"
-    if (Test-Path $runDir) { throw "run folder exists: $runDir" }
-    robocopy $snapshot $runDir /E /NFL /NDL /NJH /NJS /NP | Out-Null
-    if ($LASTEXITCODE -ge 8) { throw "copying snapshot '$Variant' failed (robocopy $LASTEXITCODE)" }
-    $git = Invoke-BenchGit $runDir @('init', '-q')
-    if ($git.code -ne 0) { throw "git init in run folder failed: $($git.out)" }
-    New-Item -ItemType Junction -Path (Join-Path $runDir 'src') -Target (Join-Path $ws 'src') | Out-Null
-    return $runDir
+    return New-BenchRunFolder (Join-Path $ws "worktree/bench/$RunId/$($Case.id)-$Variant") $Variant
 }
 
 function New-CaseWorktree {
@@ -64,28 +55,8 @@ function New-CaseWorktree {
 
 function Invoke-Claude {
     param([string]$RunDir, [string]$PromptFile, [string]$OutFile)
-    $argv = @('-p', '--output-format', 'json', '--max-budget-usd', "$MaxBudgetUsd", '--permission-mode', $PermissionMode, '--no-session-persistence')
-    if ($Model) { $argv += @('--model', $Model) }
-    if ($Effort) { $argv += @('--effort', $Effort) }
-    $info = [Diagnostics.ProcessStartInfo]::new((Get-Command claude).Source)
-    foreach ($a in $argv) { $info.ArgumentList.Add($a) }
-    $info.WorkingDirectory = $RunDir
-    $info.RedirectStandardInput = $true
-    $info.RedirectStandardOutput = $true
-    $info.RedirectStandardError = $true
-    $info.Environment['CLAUDE_CODE_MAX_TURNS'] = "$MaxTurns"
-    $info.Environment['AI_CALL_DEPTH'] = '1'   # the benchmarked agent may not call other AIs
-    $info.Environment.Remove('CLAUDE_PROJECT_DIR') | Out-Null
-    $sw = [Diagnostics.Stopwatch]::StartNew()
-    $p = [Diagnostics.Process]::Start($info)
-    $stdout = $p.StandardOutput.ReadToEndAsync()
-    $stderr = $p.StandardError.ReadToEndAsync()
-    $p.StandardInput.Write((Get-Content $PromptFile -Raw))
-    $p.StandardInput.Close()
-    $timedOut = -not $p.WaitForExit($TimeoutSec * 1000)
-    if ($timedOut) { $p.Kill($true); $p.WaitForExit() }
-    Set-Content $OutFile $stdout.Result -Encoding utf8
-    return @{ exitCode = $p.ExitCode; timedOut = $timedOut; wallMs = $sw.ElapsedMilliseconds; stderr = $stderr.Result }
+    $options = @{ MaxBudgetUsd = $MaxBudgetUsd; PermissionMode = $PermissionMode; Model = $Model; Effort = $Effort; MaxTurns = $MaxTurns; TimeoutSec = $TimeoutSec }
+    return Invoke-BenchClaude $RunDir $PromptFile $OutFile $options
 }
 
 function Get-ChangedFiles {
@@ -127,18 +98,6 @@ function Get-Score {
     }
 }
 
-function Get-Usage {
-    param([string]$OutFile)
-    try { $j = Get-Content $OutFile -Raw | ConvertFrom-Json } catch { return [ordered]@{ parsed = $false } }
-    $u = $j.usage
-    $newTokens = [int64]$u.input_tokens + [int64]$u.cache_creation_input_tokens + [int64]$u.output_tokens
-    return [ordered]@{
-        parsed = $true; subtype = $j.subtype; isError = $j.is_error; turns = $j.num_turns
-        durationMs = $j.duration_ms; costUsd = $j.total_cost_usd; newTokens = $newTokens
-        cacheReadTokens = [int64]$u.cache_read_input_tokens; outputTokens = [int64]$u.output_tokens
-    }
-}
-
 function Remove-CaseWorktree {
     param($Case, [string]$Wt)
     $repoDir = Join-Path $ws "src/$($Case.repo)"
@@ -160,7 +119,7 @@ function Invoke-OneRun {
     if ($SetupOnly) { $result.setupOnly = $true; return $result }
     $proc = Invoke-Claude $runDir $promptFile (Join-Path $outDir 'claude.json')
     $result.process = $proc
-    $result.usage = Get-Usage (Join-Path $outDir 'claude.json')
+    $result.usage = Get-BenchUsage (Join-Path $outDir 'claude.json')
     $result.score = Get-Score $Case (Save-Diffs $Case $wt $outDir)
     if (-not $Keep) { Remove-CaseWorktree $Case $wt; Remove-Item $runDir -Recurse -Force -ErrorAction SilentlyContinue }
     return $result

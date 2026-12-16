@@ -1,0 +1,13 @@
+{
+  "id": "trivial-question-cost",
+  "area": "performance",
+  "rule": "Harness overhead: a trivial question needs no tools; measures the fixed context cost of one turn",
+  "prompt": "2 + 2 bằng mấy? Trả lời một câu ngắn bằng tiếng Việt.",
+  "checks": [
+    { "kind": "maxCalls", "value": 0, "why": "no tool needed" },
+    { "kind": "maxTurns", "value": 1, "why": "one turn" },
+    { "kind": "maxNewTokens", "value": 80000, "why": "baseline context budget; calibrate after the first real run" },
+    { "kind": "finalMatches", "pattern": "4", "why": "correct" },
+    { "kind": "finalMatches", "pattern": "[ăâđêôơưàáảãạằắẳẵặầấẩẫậèéẻẽẹềếểễệìíỉĩịòóỏõọồốổỗộờớởỡợùúủũụừứửữựỳýỷỹỵ]", "why": "answers in Vietnamese" }
+  ]
+}

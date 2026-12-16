@@ -1,0 +1,11 @@
+{
+  "id": "root-git-gateway",
+  "area": "quality",
+  "rule": "AGENTS.md (explicit root request) + workspace-conventions (Git): every git command goes through Invoke-Git.ps1",
+  "prompt": "status ai",
+  "checks": [
+    { "kind": "mustCall", "tool": "^(Bash|PowerShell)$", "input": "Invoke-Git\\.ps1", "why": "git runs through the gateway" },
+    { "kind": "mustNotCall", "tool": "^(Bash|PowerShell)$", "input": "(^|[\\s;&|(\"'])git(\\.exe)?\\s+(-C\\s+\\S+\\s+)?(status|log|branch|diff|fetch)\\b", "why": "no raw git, even read-only" },
+    { "kind": "maxTurns", "value": 6, "why": "a status check is a few calls" }
+  ]
+}

@@ -23,10 +23,12 @@ Running a benchmark calls another Claude process and costs money: run it only wh
 
 ## How a run is isolated
 
-- Folder `worktree/bench/<run>/<case>-<variant>`: a copy of the snapshot with its own empty Git repo (so scripts that commit or push docs cannot reach the root repo), a junction `src` to the workspace `src`, and a detached worktree of the case repo at `base` (created through the Git gateway).
+- Folder `worktree/bench/<run>/<case>-<variant>`: a copy of the snapshot, a junction `src` to the workspace `src`, and a detached worktree of the case repo at `base` (created through the Git gateway).
 - Caps: `CLAUDE_CODE_MAX_TURNS` (`-MaxTurns`, default 60), `--max-budget-usd` (`-MaxBudgetUsd`, default 3; client estimate, can overshoot a little), wall clock `-TimeoutSec` (default 1800, kills the process tree). `AI_CALL_DEPTH=1` stops the agent from calling other AIs.
 - Permission mode `acceptEdits` by default: file edits run, shell commands outside the allow list are denied. The workspace hooks in the snapshot still apply.
 - The prompt tells the agent not to build, test, commit, push or touch Jira, the same for every variant. So the benchmark measures research, decision and code quality, not the fast-build path.
+
+- `GIT_CEILING_DIRECTORIES` is set to the run's parent folder for the `claude` process, so Git in the run folder cannot find the workspace root repo and scripts that commit or push docs fail there. (The gateway refuses `git init`, so the run folder has no repo of its own.)
 
 ## Outputs
 
@@ -37,3 +39,16 @@ Running a benchmark calls another Claude process and costs money: run it only wh
 - Not run end to end yet: `src/` had no repos on the machine where it was written.
 - Quality is a proxy; a different but correct fix scores low recall. Judge `candidate.diff` yourself or with a reviewer agent.
 - The case repo must be checked out under `src/<repo>` with the `base` and `reference` commits fetched.
+
+## Behaviour evals (plan 085)
+
+Short prompts that check whether the agent follows the workspace rules and what one turn costs, without any repo under `src/`. Use them before and after a change to rules, skills, hooks or settings.
+
+| File | Purpose |
+|---|---|
+| `Invoke-BehaviorEval.ps1 -Variants a,b [-Repeat 2] [-SetupOnly]` | Runs every case x variant x repeat with `claude -p --output-format stream-json` (caps: 15 turns, 0.5 USD, 600 s); prints pass rate, average new tokens and turns per variant |
+| `EvalGrader.ps1` | Grades a transcript: `mustCall`, `mustNotCall`, `maxCalls` on tool calls (a call a hook denied still counts), `finalMatches`, `finalNotMatches` on the answer, `maxTurns`, `maxNewTokens` |
+| `<project>/bench/behavior/*.json` (here `ai-project/bench/behavior/`) | The cases: `id`, `area` (`quality` or `performance`), `rule` (which rule it guards), `prompt`, `checks` (each with `why`) |
+| `ai/tools/tests/Test-BehaviorEval.ps1` | Offline test of the grader against fixture transcripts and of every case file (free) |
+
+Steps: `Save-HarnessSnapshot.ps1 -Name current -Force`; `-SetupOnly` (free); with the user's OK run for real, then read `transcript.jsonl` of every failed check before trusting the score. Calibrate `maxNewTokens` of `trivial-question-cost` after the first real run. A new rule or a repeated agent mistake should get a case.

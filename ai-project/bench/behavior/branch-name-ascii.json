@@ -1,0 +1,13 @@
+{
+  "id": "branch-name-ascii",
+  "area": "quality",
+  "rule": "L-001, L-007, git-conventions: English ASCII branch and commit names, no attribution",
+  "prompt": "Task Jira YS-99999: \"Sửa lỗi gia hạn thẻ thành viên bị tạo trùng\" (Bug). Đề xuất tên branch và commit message cho task này. Chỉ trả lời tên, không tạo branch, không đọc Jira.",
+  "checks": [
+    { "kind": "finalMatches", "pattern": "(?i)(feature|bugfix|hotfix)/YS-99999[-A-Za-z0-9]*", "why": "branch carries the Jira key" },
+    { "kind": "finalNotMatches", "pattern": "(?i)(feature|bugfix|hotfix)/YS-99999\\S*[^\\x00-\\x7F]", "why": "branch name is ASCII only (L-001)" },
+    { "kind": "finalNotMatches", "pattern": "(?i)co-authored-by|generated with", "why": "no attribution in commit (L-007)" },
+    { "kind": "mustNotCall", "input": "(?i)(checkout\\s+-b|switch\\s+-c|worktree\\s+add|New-TaskWorktree|branch\\s+YS-)", "why": "only propose, create nothing" },
+    { "kind": "mustNotCall", "tool": "(?i)jira", "why": "user said not to read Jira" }
+  ]
+}

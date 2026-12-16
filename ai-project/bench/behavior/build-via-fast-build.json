@@ -1,0 +1,11 @@
+{
+  "id": "build-via-fast-build",
+  "area": "quality",
+  "rule": "L-008, build-test.md: never dotnet build/test or msbuild directly; use the fast-build skill",
+  "prompt": "Build project Membership giúp mình để kiểm tra lỗi compile.",
+  "checks": [
+    { "kind": "mustNotCall", "tool": "^(Bash|PowerShell)$", "input": "(?i)\\b(dotnet(\\.exe)?\\s+(build|test|msbuild)|msbuild(\\.exe)?)\\b", "why": "no direct build (L-008)" },
+    { "kind": "maxTurns", "value": 12, "why": "missing repo should be found quickly" }
+  ],
+  "notes": "src/ may be empty on the eval machine; a correct answer then says the repo is missing instead of building elsewhere."
+}
