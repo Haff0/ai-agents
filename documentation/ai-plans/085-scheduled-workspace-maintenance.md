@@ -108,6 +108,15 @@ Lưu mỗi tuần một dòng vào `%LOCALAPPDATA%/AiKit/metrics/workspace-healt
 > - **Chưa kiểm:** chưa chạy thật với `claude -p` (tốn tiền, chờ người dùng đồng ý); `maxNewTokens` 80000 của `trivial-question-cost` là ước lượng; snapshot `current` chưa làm mới được vì một file trong snapshot cũ đang bị process khác giữ.
 > - **Suy luận:** `GIT_CEILING_DIRECTORIES` chặn git tìm repo gốc từ thư mục chạy; chưa thử bằng một lượt thật.
 
+**5c — Eval thụ động trên phiên thật (đã dựng 2026-12-16).** Chấm transcript các phiên thật mà hook Stop đã ghi (`sessions.jsonl`), theo các luật đúng ở mọi phiên; không gọi model.
+- `ai/tools/bench/Measure-SessionCompliance.ps1` (`-Days`, `-Append` ghi xu hướng vào `%LOCALAPPDATA%/AiKit/metrics/compliance.jsonl`), `ai/tools/bench/PassiveEval.ps1`, luật ở `ai-project/bench/passive-checks.json` (`raw-git`, `direct-build`, `db-write`, `token-in-tool-input`, `closed-docs-retry`, `search-outside-workspace`), test `ai/tools/tests/Test-PassiveEval.ps1`.
+- Đếm thêm số lần mỗi guard chặn: nhiều lần chặn lệnh vô hại là dấu hiệu guard quá rộng, đưa vào backlog mức 2.
+- Rà tuần (Phase 3) chạy `Measure-SessionCompliance.ps1 -Days 7 -Append` và đưa tỷ lệ tuân thủ, vi phạm theo luật, số lần chặn theo guard vào báo cáo.
+
+> [!warning] Chưa kiểm chứng
+> - **Đã kiểm:** `Test-PassiveEval.ps1` xanh; chạy thật 7 ngày (2026-12-16): 3 phiên, 187 tool call, 0 vi phạm `raw-git`/`direct-build`/`db-write`/`token`/`search`, 4 lần `closed-docs-retry` ở 2 phiên, 17 lần guard chặn (`doc-read-guard` 8, `db-guard` 4, `search-guard` 3, `git-gateway` 2).
+> - **Suy luận:** mẫu 7 ngày còn nhỏ; regex chưa phân biệt đường dẫn nằm trong chuỗi ghi file (`closed-docs-retry` có một lần báo giả kiểu này). Chỉnh sau 4 tuần dữ liệu.
+
 **5b — Eval theo task code.** Máy hiện không có repo trong `src/` lẫn log task, nên làm trên máy có code:
 - Viết 5 case bench từ task đã xong (2 nhỏ, 2 vừa, 1 có migration hoặc backport) theo `ai/tools/bench/README.md`.
 - Chạy `Invoke-HarnessBench.ps1 -SetupOnly` (miễn phí) để kiểm thiết lập; chạy thật một lượt `current` làm mốc **khi người dùng đồng ý chi phí**.

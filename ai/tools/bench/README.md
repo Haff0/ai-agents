@@ -52,3 +52,16 @@ Short prompts that check whether the agent follows the workspace rules and what 
 | `ai/tools/tests/Test-BehaviorEval.ps1` | Offline test of the grader against fixture transcripts and of every case file (free) |
 
 Steps: `Save-HarnessSnapshot.ps1 -Name current -Force`; `-SetupOnly` (free); with the user's OK run for real, then read `transcript.jsonl` of every failed check before trusting the score. Calibrate `maxNewTokens` of `trivial-question-cost` after the first real run. A new rule or a repeated agent mistake should get a case.
+
+## Passive evals (plan 085)
+
+The same idea on real work instead of fixed prompts: how often did real sessions break a rule that holds in every session, and which guards had to block. Free (no model), not comparable A/B (every session has a different prompt); use it for the weekly trend.
+
+| File | Purpose |
+|---|---|
+| `Measure-SessionCompliance.ps1 [-Days 7] [-Append] [-Transcript <paths>]` | Reads the transcripts the Stop hook recorded in `<state>/sessions.jsonl` (sessions inside this workspace, eval runs under `worktree/bench` skipped); never searches the disk. Prints compliance rate, violations per check with masked examples (200 characters, short session id), and hook blocks per guard. `-Append` adds a trend row to `%LOCALAPPDATA%/<kitName>/metrics/compliance.jsonl` |
+| `PassiveEval.ps1` | Reader and checks: `never`, `maxPerSession`, `pathOutside`. Shell commands are matched without heredoc bodies and here-strings, so file content being written is not counted as a command |
+| `<project>/bench/passive-checks.json` (here `ai-project/bench/passive-checks.json`) | The checks and `allowPaths` |
+| `ai/tools/tests/Test-PassiveEval.ps1` | Offline test on synthetic transcripts |
+
+A violation is a lead, not a verdict: read the example before acting. Many blocks of one guard on harmless commands point at a guard that is too broad, not at the agent.
