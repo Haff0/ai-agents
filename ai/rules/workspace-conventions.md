@@ -12,7 +12,7 @@
 | Có số hoặc tên plan | Skill `plan-task` (kèm `task-workflow`) |
 | Sắp viết hoặc sửa code | `ai/rules/clean-code-solid.md` |
 | Đặt tên branch, commit, tạo PR, backport, hotfix | Skill `git-conventions` nếu dự án có |
-| Sắp gửi PR (`commit push pr`, `pr`, push), hoặc được nhờ review code | Skill `pr-review` nếu dự án có |
+| Người dùng gửi link hoặc số PR (hỏi trước: review hay việc khác), hoặc nhờ review code | Skill `pr-review` nếu dự án có |
 | Sắp build, test hoặc chạy app (kể cả nối UAT) | `ai/rules/build-test.md`, rồi skill `fast-build` nếu dự án có |
 | Task đổi entity/model, cần EF migration | Skill `add-migration` nếu dự án có |
 | Truy vấn database | `ai/rules/database-access.md` |
@@ -38,7 +38,7 @@
 
 **Build/test.** Theo `L-008` và `ai/rules/build-test.md`: tự động kiểm chứng sau khi sửa code qua skill/script `fast-build` (trong `fast-build-<task>`, không chạy trực tiếp ở `<repos-dir>/<Repo>` hay task worktree; hook `ai/hooks/build-guard-hook.ps1` chặn), hoặc build/test cục bộ cho công cụ ngoài `<repos-dir>/`. Đọc skill `fast-build` trước khi build; hỏi người dùng trước khi chạy nhánh hotfix lệch base, test chạm DB/dịch vụ thật hoặc chạy app.
 
-**Quy trình `commit build push pr`** (hoặc `commit push pr` / `pr`): trước lệnh đầu tiên (kể cả `-DryRun`), hỏi người dùng review code hay làm việc khác theo skill `pr-review` (bỏ qua khi tin nhắn đã nói rõ); rồi chạy `ai-project/tools/Deliver-JiraTask.ps1 -Worktree <path>` (`-DryRun` trước, rồi chạy thật; đủ tham số và các bước nó tự làm ở skill `git-conventions`, `fast-build`; `L-001`, `L-006`, `L-007`), script tự chuyển task Jira sang `Code Review` sau khi có PR, chỉ khi task đang `In Progress` hoặc `In Development` (`-NoJiraTransition` để bỏ qua); sau đó ghi log và chạy `Finish-Task.ps1`.
+**Quy trình `commit build push pr`** (hoặc `commit push pr` / `pr`): chạy `ai-project/tools/Deliver-JiraTask.ps1 -Worktree <path>` (`-DryRun` trước, rồi chạy thật; đủ tham số và các bước nó tự làm ở skill `git-conventions`, `fast-build`; `L-001`, `L-006`, `L-007`), script tự chuyển task Jira sang `Code Review` sau khi có PR, chỉ khi task đang `In Progress` hoặc `In Development` (`-NoJiraTransition` để bỏ qua); sau đó ghi log và chạy `Finish-Task.ps1`.
 
 **Kiến thức** (plan 084, tự động, không hỏi). Bắt đầu việc: xem `INDEX.md` ở `<docs-dir>/<repo>/knowledge/`, `<knowledge-dir>/`. Fact mới: skill `knowledge-capture`. Routine `daily-knowledge-distill` tự duyệt cả hai tầng.
 
