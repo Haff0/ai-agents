@@ -8,6 +8,10 @@ Mỗi thẻ một dòng: chỉ mở file chủ đề của thẻ liên quan đ�
 
 - `K-data-audit-001` Đọc cột audit để biết nguồn tạo member và charge: Điều tra nguồn dữ liệu member hoặc charge. _(suy luận)_
 
+## [database](database.md)
+
+- `K-database-001` Mã membership MEMxxxxx nằm ở cột Members.Code: Tra member theo mã MEM trong DB, viết query điều tra membership.
+
 ## [delete-member-job](delete-member-job.md)
 
 - `K-delete-member-job-001` Phạm vi DeleteMemberJob: Sửa DeleteMemberJob, member bị xóa nhầm, POA, OnHold.
@@ -24,6 +28,7 @@ Mỗi thẻ một dòng: chỉ mở file chủ đề của thẻ liên quan đ�
 ## [email](email.md)
 
 - `K-email-001` Email xác nhận đổi DD lỗi khi thiếu cấu hình: Không nhận email sau khi đổi Direct Debit.
+- `K-email-002` Email gia hạn thành công gửi ở nơi khác nhau theo phương thức: Không nhận email renew, tìm nơi gửi email gia hạn.
 
 ## [gift-aid](gift-aid.md)
 
@@ -36,6 +41,7 @@ Mỗi thẻ một dòng: chỉ mở file chủ đề của thẻ liên quan đ�
 ## [hidden-attribute](hidden-attribute.md)
 
 - `K-hidden-attribute-001` Map hidden attribute thêm thẳng vào DbSet cần MemberId: Upgrade bị 500, package có hidden attribute. _(suy luận)_
+- `K-hidden-attribute-002` Hotfix cadw DEP-348 thiếu hidden attribute ở nhiều luồng: Member tạo từ BO thiếu hidden attribute trên Pre/prelive, so sánh hotfix cadw với dev.
 
 ## [joint-membership](joint-membership.md)
 
@@ -63,6 +69,7 @@ Mỗi thẻ một dòng: chỉ mở file chủ đề của thẻ liên quan đ�
 - `K-plan-change-004` Kiểm giá upgrade phía server: Nâng cấp gói, số tiền từ client, PaidTotal.
 - `K-plan-change-005` MemberPlanChangeJob áp dụng thay đổi sau ngày hết hạn: Lịch áp dụng đổi gói, attribute sau khi đổi plan.
 - `K-plan-change-006` Được phép đổi gói tách khỏi chiều thay đổi giá: Hiển thị hoặc submit đổi gói, xác định upgrade hay downgrade.
+- `K-plan-change-007` Backend đổi gói không gửi email nào: QA hỏi email downgrade hay upgrade, thiếu email xác nhận đổi gói. _(suy luận)_
 
 ## [price-matrix](price-matrix.md)
 
@@ -78,6 +85,10 @@ Mỗi thẻ một dòng: chỉ mở file chủ đề của thẻ liên quan đ�
 - `K-renewal-001` Đổi payment type khi renewal ghi AMM ngay, không hoàn tác: AMM lệch charge, đổi Card sang DD khi renewal. _(suy luận)_
 - `K-renewal-002` RenewalDate tính ở HandleMemberData: Bug RenewalDate hoặc ExpiryDate khi renew. _(suy luận)_
 - `K-renewal-003` Gia hạn bằng thẻ trừ theo PaidTotal của client có chủ ý: Review bảo mật giá gia hạn, voucher. _(suy luận)_
+- `K-renewal-004` StripeJob chọn charge theo AutoRenewal, RenewalDate và AccountStatus: Member không được auto renew, không có email renew, renewal chạy trước khi downgrade được áp dụng.
+- `K-renewal-005` ProcessChargeAsync bỏ qua charge mà không email, không log lý do: Auto renew không thu tiền, không có email renew hay email thất bại, sau downgrade hoặc với customer không có payment method mặc định.
+- `K-renewal-006` Renew thành công vẫn cập nhật joint member đã bị loại: Sửa luồng renew joint membership, member đã bị loại khi downgrade vẫn có `ExpiryDate` mới.
+- `K-renewal-007` Member hủy auto renew bị MembershipJob cho hết hạn, StripeJob bỏ qua: Không có email renew sau downgrade, chuẩn bị dữ liệu test renewal (cần `AutoRenewal = true`, payment method mặc định, `ExpiryDate` đã qua).
 
 ## [stripe-webhook](stripe-webhook.md)
 
@@ -86,5 +97,6 @@ Mỗi thẻ một dòng: chỉ mở file chủ đề của thẻ liên quan đ�
 
 ## [testing](testing.md)
 
-- `K-testing-001` Solution Membership chưa có project test: task yêu cầu unit test cho Membership, hoặc đánh giá mức độ kiểm chứng của một thay đổi.
+- `K-testing-001` Có project test BoApi.Tests nhưng CI không chạy test: Viết hoặc tổ chức unit test cho Membership, đánh giá mức kiểm chứng của một thay đổi, cấu hình CI chạy test.
 - `K-testing-002` CustomerDbContext.SaveChanges() ghi đè CreatedDate: Test cần lùi ngày tạo.
+- `K-testing-003` Service phụ thuộc CustomerDbContext cụ thể và DateTime trực tiếp: Chọn chỗ bắt đầu viết test cho Membership, cần giả lập thời gian hay DB.

@@ -41,3 +41,10 @@
 - Bằng chứng: `src/Membership/BoApi/Services/Helper/PlanChangeEligibility.cs:44`, `src/Membership/BoApi/Services/Implement/MembershipPackageService.cs:679` (codex đã mở); nguồn jira YS-12381
 - Độ tin cậy: đã xác minh
 - Số lần gặp: 1 · Kiểm tra lần cuối: 2026-12-15
+
+## K-plan-change-007 · Backend đổi gói không gửi email nào
+- Điều cần biết: `ScheduleDowngrade` chỉ ghi bản ghi Pending và `MemberPlanChangeJob` chỉ đổi gói, không gọi email; `GlobalConstant` và `MembershipEmailService` trên origin/dev không có template plan change hay downgrade. Story YS-12146 yêu cầu email xác nhận lúc submit; lúc job áp dụng downgrade thì không có email riêng, chỉ có email renew ở kỳ sau.
+- Khi nào dùng: QA hỏi email downgrade hay upgrade, thiếu email xác nhận đổi gói.
+- Bằng chứng: `src/Membership/BoApi/Services/Implement/MembershipStripeService.PlanChange.cs:94`; `src/Membership/BoApi/Services/Jobs/MemberPlanChangeJob.cs`; git grep origin/dev ngày 2026-12-16; session 4807374b. Người dùng có nhắc đã nhận một email sau downgrade, nguồn chưa rõ.
+- Độ tin cậy: suy luận
+- Số lần gặp: 1 · Kiểm tra lần cuối: 2026-12-16

@@ -2,6 +2,23 @@
 
 Nhật ký do routine `daily-knowledge-distill` ghi sau mỗi lượt (mới nhất ở trên): thẻ mới, thẻ sửa, thẻ gỡ và mục bị loại ở cả hai tầng kiến thức. Đây là chỗ người dùng review; muốn đổi cách hệ thống học thì sửa `ai-project/routines/daily-knowledge-distill/SKILL.md` hoặc skill `knowledge-capture`. Thiết kế: [plan 084](../ai-plans/084-knowledge-tiers.md).
 
+## 2026-12-16
+
+- Thẻ mới, Membership (`documentation/membership/knowledge/`):
+  - `K-renewal-004` (`renewal.md`): điều kiện `StripeJob` chọn charge để gia hạn, cấu hình ngày chạy và tắt job; đã xác minh trên code.
+  - `K-renewal-005`: `ProcessChargeAsync` bỏ qua charge (không có payment method, price matrix `null`) mà không email, không log lý do.
+  - `K-renewal-006`: `CheckPaymentIntentAsync` không lọc joint member đã `Deleted` khi renew thành công.
+  - `K-renewal-007`: member hủy auto renew bị `MembershipJob` cho hết hạn, `StripeJob` bỏ qua; downgrade pending vẫn được áp dụng.
+  - `K-email-002` (`email.md`): nơi gửi email gia hạn thành công theo từng phương thức thanh toán.
+  - `K-plan-change-007` (`plan-change.md`): backend đổi gói không gửi email; suy luận, vì người dùng có nhắc một email sau downgrade chưa rõ nguồn.
+  - `K-database-001` (`database.md`, file mới): mã MEMxxxxx là `Members.Code`.
+  - `K-testing-003` (`testing.md`): service phụ thuộc `CustomerDbContext` cụ thể và `DateTime` trực tiếp (inbox KI-20261216-002; số đếm lại là 43 file, 216 chỗ).
+  - `K-hidden-attribute-002` (`hidden-attribute.md`): hotfix cadw DEP-348 thiếu commit b73afb1c, gọi helper hidden attribute 2 chỗ so với 5 chỗ trên dev (inbox KI-20261216-003).
+- Thẻ mới, overview: `K-uat-testing-001` (`documentation/overview/knowledge/uat-testing.md`, file mới): luồng mua membership trên booking site UAT (URL cần packageId, chờ payment option).
+- Thẻ sửa, Membership: `K-testing-001` viết lại. Thẻ cũ ghi "chưa có project test" đã sai: origin/dev có `BoApi.Tests` từ commit b2423aad; CI vẫn không chạy test (inbox KI-20261216-001). Bỏ ý về `.editorconfig`/`Directory.Build.props` vì chưa kiểm. `Số lần gặp` lên 2.
+- Mục bị loại: chuyện VPN, Pritunl và quy định nhập thẻ test (công cụ, hành vi agent); trạng thái sub-task của story YS-12146 (trạng thái task).
+- Thẻ cũ lỗi thời (`--check`): không. Inbox: 3 mục, đã xử lý hết.
+- Session đã đọc: 1 (4807374b).
 ## 2026-12-15 (lượt 2)
 
 - Thẻ mới, Membership: `K-deployment-config-002` (`documentation/membership/knowledge/deployment-config.md`) tag `API-DEPLOY-<CLIENT>-UAT` chỉ lấy zip mới nhất trên S3, phải tag `API-BUILD-UAT` trước mới đưa branch lên UAT; đã xác minh trên `bitbucket-pipelines.yml` và script deploy CADW. Session nói "push tag deploy là lên UAT", chưa đủ: code hiện tại thắng.

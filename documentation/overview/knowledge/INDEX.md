@@ -15,3 +15,7 @@ Mỗi thẻ một dòng: chỉ mở file chủ đề của thẻ liên quan đ�
 ## [payments](payments.md)
 
 - `K-payments-001` Cổng thanh toán theo repo: tìm code của một cổng thanh toán, thêm cổng mới, refund hay capture theo cổng.
+
+## [uat-testing](uat-testing.md)
+
+- `K-uat-testing-001` Luồng mua membership trên booking site UAT: Viết script Playwright mua membership trên booking site UAT, nút Continue bị khóa.
