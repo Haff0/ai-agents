@@ -13,7 +13,7 @@
   Pure text processing: no LLM call, no Git, nothing outside -OutDir is written.
   Prints one JSON line: logs, inputKB, outputKB, batches, files.
 .EXAMPLE
-  pwsh -NoProfile -File ai/tools/Get-LogDigest.ps1 -Path documentation/jira-tasks -OutDir $env:TEMP/log-digest -Since 2026-12-01
+  pwsh -NoProfile -File ai/tools/Get-LogDigest.ps1 -Path <jira-tasks-dir> -OutDir $env:TEMP/log-digest -Since 2026-12-01
 #>
 param(
     [Parameter(Mandatory)][string[]]$Path,

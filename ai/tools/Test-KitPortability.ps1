@@ -2,7 +2,7 @@
 # to another project by editing ai/project.json only.
 #   pwsh ai/tools/Test-KitPortability.ps1                 # report; exit 1 when a finding is not in the baseline
 #   pwsh ai/tools/Test-KitPortability.ps1 -ShowBaselined  # also list findings hidden by the baseline
-# Scanned: every text file under ai/ except ai/project.json, ai/kit.json, this script, the baseline file, the install state file, the one-off
+# Scanned: every text file under ai/ that Git does not ignore, except ai/project.json, ai/kit.json, this script, the baseline file, the install state file, the one-off
 # Migrate-AiKitState.ps1 (it names the legacy folder on purpose), and the
 # paths listed under packs in ai/kit.json (personal files may be machine-specific on purpose).
 # Finds: the project name and repo names from project.json, strings in kit.json "forbidden", absolute machine paths,
@@ -43,7 +43,12 @@ $skipPrefixes = @($kit.packs.PSObject.Properties | ForEach-Object { $_.Value } |
 $textExt = '.md', '.ps1', '.py', '.json', '.lua', '.cs', '.txt', '.yml', '.yaml', '.mdc', ''
 
 $new = 0; $known = 0
-foreach ($file in Get-ChildItem -LiteralPath $aiDir -Recurse -File) {
+# Only files Git would publish: tracked plus untracked-but-not-ignored. Local git-ignored folders (a Python venv,
+# build output, machine-only config) are not kit source and stay out of the scan.
+$listed = @(Invoke-GatedGit -Root $root -GitArgs 'ls-files', '--cached', '--others', '--exclude-standard', '--', 'ai')
+if ($LASTEXITCODE -ne 0) { throw "git ls-files failed: $listed" }
+$kitFiles = @($listed | ForEach-Object { Join-Path $root ([string]$_).Trim() } | Where-Object { Test-Path -LiteralPath $_ -PathType Leaf } | ForEach-Object { Get-Item -LiteralPath $_ })
+foreach ($file in $kitFiles) {
     if ($textExt -notcontains $file.Extension.ToLowerInvariant()) { continue }
     $rel = $file.FullName.Substring($root.Length + 1) -replace '\\', '/'
     # Build output and installed packages are not kit source (for example the runs dashboard's web/node_modules).
