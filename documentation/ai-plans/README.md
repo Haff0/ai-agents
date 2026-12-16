@@ -12,3 +12,4 @@ Plan phát triển bộ công cụ AI của workspace này (kit `ai/`, hook, gat
 | 082 | [Giảm token cho mọi quy trình AI agent](082-token-diet.md) | done (2026-12-06), chưa đo lại bằng lượt tương đương |
 | 083 | [Nâng cấp pipeline ghi log, định tuyến run và streaming cho Runs Dashboard](083-runs-logging-pipeline.md) | in-progress — xong code & test Phase 0–11, chờ chạy build/test |
 | 084 | [Hai tầng kiến thức tự học qua mỗi thread](084-knowledge-tiers.md) | in-progress (2026-12-13), Phase 5 đo hiệu quả còn mở |
+| 085 | [Lập lịch bảo trì workspace](085-scheduled-workspace-maintenance.md) | draft (2026-12-16), chờ duyệt lịch |
