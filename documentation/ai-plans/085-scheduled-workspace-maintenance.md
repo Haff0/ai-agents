@@ -1,119 +1,147 @@
-# Plan 085: Lập lịch bảo trì workspace
+# Plan 085: Bảo trì workspace định kỳ — hiệu năng, chất lượng, nâng cấp
 
-- **Trạng thái:** draft (2026-12-16) — chờ người dùng duyệt lịch và trả lời các câu hỏi mở.
+- **Trạng thái:** draft (2026-12-16) — chờ người dùng duyệt quyền tự sửa (mục 4) và các câu hỏi mở (mục 9).
 - **Chỗ lưu:** `documentation/ai-plans/`, cùng plan 080–084. Công cụ nội bộ, không có overview cho khách hàng.
-- **Phụ thuộc:** plan 083 (`Prune-AiRuns.ps1`), plan 084 (`daily-knowledge-distill`), skill `fast-build` (base `local/fast-build`), vòng lessons (`daily-lessons-distill`).
-- **Dự án chạm tới:** `ai-project/routines/` (routine mới), `.claude/routines/` (stub), `ai-project/workspace.md`, `documentation/lessons/README.md`, scheduled task của app Claude. Không sửa code trong `src/`.
+- **Phụ thuộc:** plan 082 (đo token), plan 083 (`Prune-AiRuns.ps1`), plan 084 (`daily-knowledge-distill`), harness bench (`ai/tools/bench/`), vòng lessons.
+- **Dự án chạm tới:** `ai/tools/` (script đo mới), `ai-project/routines/` và `.claude/routines/` (routine mới), `ai-project/bench/cases/`, `documentation/overview/` (báo cáo, backlog), `ai-project/workspace.md`, scheduled task của app Claude. Không sửa code trong `src/`.
 
 ## 1. Mục tiêu
 
-Các việc giữ workspace sạch và đúng (dọn worktree, chắt lọc lessons và kiến thức, tóm tắt task, kiểm tra thiết lập AI, dọn log run) chạy **tự động theo lịch**, không chồng lên nhau, và có một báo cáo tuần để người dùng biết lịch nào đã chạy, lịch nào lỡ, cái gì đang lệch.
+Workspace AI (rule, skill, hook, agent, script, routine) được **đo và rà soát định kỳ** về ba mặt, và **được sửa khi cần** theo một vòng có kiểm soát:
+
+1. **Hiệu năng:** token và thời gian mỗi task, ngữ cảnh nền mỗi phiên, chi phí AI, độ trễ hook, dung lượng worktree và runs.
+2. **Chất lượng:** test của bộ công cụ xanh, thiết lập không lệch, docs và index đúng, lỗi agent không tái diễn, kiến thức không cũ.
+3. **Nâng cấp:** Claude Code, Codex CLI, model, pwsh, Python, .NET và tính năng mới có thể dùng; cấu hình cũ hoặc bị bỏ.
+
+Mỗi lượt rà soát cho ra: số đo có xu hướng (so với các tuần trước), sửa tự động những gì an toàn, và đề xuất có bằng chứng cho phần còn lại.
 
 ## 2. Hiện trạng (khảo sát 2026-12-16)
 
-| Việc | Định nghĩa | Đang lên lịch? |
+| Mặt | Đã có | Thiếu |
 |---|---|---|
-| Chắt lọc kiến thức | `ai-project/routines/daily-knowledge-distill/SKILL.md` | **Có** — 23:00 hằng ngày |
-| Chắt lọc lessons | `.claude/routines/daily-lessons-distill/` (`SKILL.md`, `run.ps1`) | **Không** — dù `documentation/lessons/README.md` coi đây là tác vụ được ủy quyền |
-| Dọn worktree, đánh dấu Done | `ai-project/routines/cleanup-worktree-weekday/` (`SKILL.md`, `run.ps1 -DryRun`) | **Không** |
-| Tóm tắt Jira task thành docs | `ai-project/routines/summarize-jira-tasks-to-docs/SKILL.md` | **Không** |
-| Kiểm thiết lập AI (skill, agent, portability, drift) | `ai/tools/Test-AiSetup.ps1` | Không, chạy tay |
-| Kiểm index plan | `ai/tools/Check-PlanIndex.py` | Không, chạy tay |
-| Kiểm link trong log | `ai/tools/Test-LogLinks.ps1` | Không, chạy tay |
-| Dọn thư mục runs | `ai/tools/Prune-AiRuns.ps1` (dashboard có sweep nền khi đang chạy) | Không, chạy tay |
-| Báo cáo chi phí AI | `ai/tools/Get-AiUsageReport.ps1 -Days 7` | Không, chạy tay |
-| Làm mới base `local/fast-build` (merge `origin/<devBranch>`, cache) | `ai-project/skills/fast-build/references/maintenance.md` | Không, chạy tay khi cần |
+| Hiệu năng | `Get-TaskUsageReport.ps1` (token, phút mỗi task, so trước/sau mốc), `Get-TokenReport.ps1 -IncludeAudit`, `Get-AiUsageReport.ps1 -Days 7`, `Prune-AiRuns.ps1` | Không chạy định kỳ, không lưu chuỗi số đo theo tuần, không ngưỡng cảnh báo, chưa đo ngữ cảnh nền và độ trễ hook |
+| Chất lượng | 29 test trong `ai/tools/tests/`, `Test-AiSetup.ps1`, `Check-PlanIndex.py`, `Test-LogLinks.ps1`, `Get-LessonCandidates.py`, `Get-KnowledgeCandidates.py --check` | Chạy tay; harness bench có công cụ nhưng **chưa có case** (`ai-project/bench/cases/` chỉ có mẫu), nên chưa đo được một thay đổi harness tốt hơn hay tệ hơn |
+| Nâng cấp | Ghi chú tay trong `ai/agents/registry.json` (model Codex, ngày thử), `Test-ClaudeSettings.ps1` | Không có lượt rà phiên bản, release note, model mới |
+| Dọn dẹp | `daily-knowledge-distill` có lịch (23:00); `daily-lessons-distill`, `cleanup-worktree-weekday`, `summarize-jira-tasks-to-docs` **đã viết nhưng chưa có lịch** | — |
 
-Khoảng trống chính: ba routine đã viết xong nhưng chưa có lịch; các script kiểm tra chỉ chạy khi có người nhớ; không có chỗ nào cho biết một lịch đã bị lỡ.
+## 3. Nhịp rà soát
 
-## 3. Phạm vi
+| Nhịp | Việc | Ai làm phần nặng |
+|---|---|---|
+| Hằng ngày | Dọn dẹp: chắt lọc lessons và kiến thức, dọn worktree, tóm tắt Jira (routine có sẵn) | Routine có sẵn |
+| Hằng tuần (Thứ 2 08:00) | **Rà sức khoẻ:** đo hiệu năng và chất lượng, so xu hướng, sửa tự động mức 1, ghi đề xuất | Script `Get-WorkspaceHealth.ps1` đo; AI chỉ đọc JSON, viết báo cáo và đề xuất |
+| Hằng tháng (Thứ 2 đầu tháng 09:00) | **Rà nâng cấp:** phiên bản công cụ và model, release note, tính năng mới, cấu hình bị bỏ, harness phình to (rule/skill ít dùng); làm mới `local/fast-build` nếu được duyệt | Script lấy phiên bản; AI tra release note và viết đề xuất |
+| Khi có thay đổi harness lớn | Bench trước/sau trên case thật | `Invoke-HarnessBench.ps1`, **chỉ chạy khi người dùng đồng ý** (tốn tiền) |
 
-**Trong phạm vi:** đăng ký lịch cho các routine có sẵn; một routine mới `weekly-workspace-health` gom các kiểm tra chỉ đọc và dọn runs; quy tắc giãn giờ để không hai lượt publish chạy cùng lúc; cập nhật tài liệu chỉ chỗ các lịch.
+## 4. Vòng thay đổi
 
-**Ngoài phạm vi:** sửa logic của các routine có sẵn (trừ lỗi phát hiện ở lượt chạy thử); tự sửa lỗi mà kiểm tra tuần tìm ra (chỉ báo cáo); đổi Jira; commit/push trong `src/`.
+Mỗi phát hiện được xếp một mức:
 
-## 4. Lịch đề xuất
+| Mức | Loại | Ví dụ | Xử lý |
+|---|---|---|---|
+| 1 — tự sửa | Sinh lại hoặc dọn bằng script có sẵn, đảo ngược được, có test | `Sync-SkillRedirects.ps1`, `Sync-Agents.ps1`, `Check-PlanIndex.py --fix`, `Prune-AiRuns.ps1`, `--write-index` | Routine tự chạy, chạy lại kiểm tra liên quan, publish, ghi vào báo cáo |
+| 2 — đề xuất | Đổi rule, skill, hook, setting, model, phiên bản | Đổi model mặc định, cắt rule trùng, bật tính năng mới của Claude Code | Ghi vào `documentation/overview/maintenance-backlog.md` (bằng chứng, lợi ích, rủi ro, cách kiểm chứng); người dùng đánh dấu duyệt; một phiên riêng thực hiện |
+| 3 — plan | Thay đổi lớn, nhiều phase | Đổi kiến trúc gateway, thay cách nạp ngữ cảnh | Đề xuất tạo plan mới trong `documentation/ai-plans/` |
 
-Giờ theo máy (hiện là Europe/London). Mỗi lượt có trần 30 phút (`budget` trong `ai/project.json`), nên hai routine cùng publish repo gốc cách nhau **ít nhất 30 phút**.
+> [!important] Quyết định (đề xuất, chờ người dùng chốt)
+> Routine chỉ tự sửa **mức 1**. Mức 2 và 3 không bao giờ tự áp dụng: routine chỉ ghi đề xuất. Khi người dùng duyệt một đề xuất, phiên thực hiện phải chạy `ai/tools/tests/*`, `Test-AiSetup.ps1`, và với thay đổi harness ảnh hưởng tới hành vi agent thì bench trước/sau nếu người dùng cho chạy.
 
-| Giờ | Ngày | Routine | Ghi gì | Publish |
-|---|---|---|---|---|
-| 08:00 | Thứ 2 | `weekly-workspace-health` (mới) | `documentation/overview/maintenance-log.md` | `Publish-RootRepo.ps1` |
-| 18:30 | Thứ 2–6 | `cleanup-worktree-weekday` | `documentation/jira-tasks/` (log, README, `_cleanup-log.md`), gỡ worktree sạch | Không (routine cấm commit) |
-| 19:00 | Thứ 2–6 | `summarize-jira-tasks-to-docs` | `documentation/<repo>/jira-*.md` | Xem câu hỏi mở 2 |
-| 22:30 | Hằng ngày | `daily-lessons-distill` | `documentation/lessons/` | Theo routine |
-| 23:00 | Hằng ngày | `daily-knowledge-distill` (đã có) | `knowledge/`, `documentation/**/knowledge/` | `Publish-RootRepo.ps1` |
+Định dạng một mục backlog: `## M-YYYYMMDD-NN <tiêu đề>` với các dòng **Mặt** (hiệu năng/chất lượng/nâng cấp), **Bằng chứng** (số đo, file, link release note), **Đề xuất**, **Lợi ích ước tính**, **Rủi ro**, **Kiểm chứng**, **Trạng thái** (`proposed | approved | done | rejected`).
 
-> [!important] Quyết định
-> `cleanup-worktree-weekday` chạy trước `summarize-jira-tasks-to-docs` để tóm tắt đọc được Status `Done` vừa cập nhật; `daily-lessons-distill` chạy trước `daily-knowledge-distill` vì cả hai sửa repo gốc.
+## 5. Số đo và ngưỡng
 
-## 5. Phase
+Lưu mỗi tuần một dòng vào `%LOCALAPPDATA%/AiKit/metrics/workspace-health.jsonl` (cùng chỗ với `task-usage.jsonl`); báo cáo so với **trung bình 4 tuần trước**.
 
-### Phase 1 — Đăng ký lịch cho ba routine có sẵn (độ phức tạp 2)
-- Chạy thử từng routine một lần ở chế độ an toàn: `cleanup-worktree-weekday/run.ps1 -DryRun`, `daily-lessons-distill/run.ps1` (nếu có `-DryRun`), `summarize-jira-tasks-to-docs` bằng "Run now" rồi xem diff dưới `documentation/`.
-- Sửa lỗi lượt chạy thử lộ ra (nếu có), rồi tạo scheduled task theo bảng ở mục 4, prompt trỏ tới `.claude/routines/<name>/SKILL.md`.
-- **Kiểm chứng:** `list_scheduled_tasks` có 4 task bật với đúng cron; mỗi routine mới có một lượt chạy thật thành công trong `list_task_runs`.
+| Mặt | Số đo | Nguồn | Cảnh báo khi |
+|---|---|---|---|
+| Hiệu năng | Token và phút trung vị mỗi task | `Get-TaskUsageReport.ps1 -Json` | Tăng > 20% |
+| Hiệu năng | Ngữ cảnh nền: byte của `CLAUDE.md` + file `@` import + rule nạp sẵn; số skill và agent | Đếm file | Tăng > 10% |
+| Hiệu năng | Token lượt đầu của phiên (`cache_creation`) | `Get-TokenReport.ps1 -IncludeAudit -Days 7` | Tăng > 10% |
+| Hiệu năng | Chi phí và lỗi theo account/lane | `Get-AiUsageReport.ps1 -Days 7 -Json` | Tỷ lệ lỗi > 5% hoặc chi phí tăng > 30% |
+| Hiệu năng | Độ trễ hook PreToolUse | Đo bằng cách gọi hook với payload mẫu N lần | Trung vị > 300 ms (cần xác minh, xem câu hỏi mở 4) |
+| Hiệu năng | Số worktree, dung lượng `worktree/` và thư mục runs | Đếm thư mục | Worktree không đổi > 14 ngày; runs > 1 GB |
+| Chất lượng | Test bộ công cụ | Chạy từng `ai/tools/tests/Test-*.ps1` | Có test đỏ |
+| Chất lượng | Lệch thiết lập | `Test-AiSetup.ps1` | Exit khác 0 |
+| Chất lượng | Index plan, link trong log | `Check-PlanIndex.py`, `Test-LogLinks.ps1` | Có lỗi |
+| Chất lượng | Lỗi agent tái diễn | `Get-LessonCandidates.py` | Có ứng viên chưa thành rule |
+| Chất lượng | Thẻ kiến thức cũ | `Get-KnowledgeCandidates.py --check` | Có thẻ `stale` quá 1 tuần |
+| Chất lượng | Routine lỡ lịch | Dấu vết mỗi routine (`_cleanup-log.md`, `knowledge-changelog.md`, EVT, `maintenance-log.md`) | Quá hạn |
+| Nâng cấp (tháng) | Phiên bản `claude`, `codex`, `pwsh`, `python`, `dotnet`; model trong `ai/agents/registry.json` và frontmatter agent | Lệnh `--version`, đọc file | Có bản mới hoặc model mới hơn |
+| Nâng cấp (tháng) | Base `local/fast-build` tụt sau `origin/<devBranch>` | `Invoke-Git.ps1 rev-list --count` | > 200 commit (đề xuất, chờ duyệt) |
 
-### Phase 2 — Routine `weekly-workspace-health` (độ phức tạp 3)
-- `ai-project/routines/weekly-workspace-health/run.ps1`: script chạy các kiểm tra, in **một JSON** (`ok`, từng mục `status`/`summary`), không để AI tự chạy từng lệnh:
-  1. `Test-AiSetup.ps1` (skill redirect, agent sinh ra, portability, drift).
-  2. `Check-PlanIndex.py` (không `--fix`).
-  3. `Test-LogLinks.ps1 -Path` cho `documentation/jira-tasks` và `documentation/plan-tasks`.
-  4. `Prune-AiRuns.ps1 -DryRun`, rồi chạy thật với mặc định (`-Days 14`, không `-IncludeCompletedTasks`).
-  5. `Get-AiUsageReport.ps1 -Days 7 -Json` (tổng theo account/lane).
-  6. Số worktree mỗi `wt-<Repo>` và worktree không đổi quá 14 ngày (chỉ liệt kê).
-  7. Base `local/fast-build` tụt sau `origin/<devBranch>` bao nhiêu commit (chỉ đọc, qua `Invoke-Git.ps1`).
-  8. Plan `in-progress` không sửa quá 14 ngày (`documentation/ai-plans/`, `documentation/plans/README.md`).
-  9. Lần chạy gần nhất của từng routine, đọc từ dấu vết nó để lại (`_cleanup-log.md`, `knowledge-changelog.md`, EVT trong `corrections.log.md`, `maintenance-log.md`); quá hạn thì đánh dấu **lỡ lịch**.
-- `SKILL.md`: đọc JSON, append một mục ngắn vào `documentation/overview/maintenance-log.md` (bảng mục | trạng thái | việc cần người làm), publish, trả lời tối đa 8 dòng. Chỉ báo cáo, không tự sửa.
-- Stub `.claude/routines/weekly-workspace-health/SKILL.md` theo cách các routine khác đang làm; đăng ký lịch Thứ 2 08:00.
-- **Kiểm chứng:** `run.ps1` chạy tay ra JSON hợp lệ (`ConvertFrom-Json` không lỗi), có đủ 9 mục; một lượt "Run now" ghi đúng một mục vào `maintenance-log.md` và publish thành công.
+## 6. Phase
 
-### Phase 3 — Làm mới base `local/fast-build` theo lịch (độ phức tạp 3, tuỳ câu hỏi mở 1)
-- Nếu người dùng đồng ý: routine hằng tháng (Chủ nhật đầu tháng) merge `origin/<devBranch>` vào `local/fast-build` từng repo và làm ấm cache, theo `references/maintenance.md`; dừng và báo khi có conflict, không tự giải.
-- Nếu không: giữ mục 7 của Phase 2 ở mức cảnh báo, người dùng tự làm mới khi số commit tụt vượt ngưỡng.
-- **Kiểm chứng:** sau một lượt, `local/fast-build` chứa `origin/<devBranch>` (`merge-base --is-ancestor`) và một build mẫu qua `fast-build` xanh.
+### Phase 1 — Lịch cho các routine dọn dẹp có sẵn (độ phức tạp 2)
+- Chạy thử an toàn: `cleanup-worktree-weekday/run.ps1 -DryRun`, `daily-lessons-distill`, `summarize-jira-tasks-to-docs` ("Run now", xem diff dưới `documentation/`).
+- Tạo scheduled task: cleanup 18:30 Thứ 2–6, summarize 19:00 Thứ 2–6, lessons 22:30 hằng ngày (knowledge giữ 23:00). Hai routine cùng publish repo gốc cách nhau ≥ 30 phút (trần mỗi lượt là 30 phút).
+- **Kiểm chứng:** `list_scheduled_tasks` có 4 task bật đúng cron; mỗi routine mới có một lượt thật thành công trong `list_task_runs`.
 
-### Phase 4 — Tài liệu (độ phức tạp 1)
-- `ai-project/workspace.md`: bảng lịch (routine, giờ, ghi gì) thay câu liệt kê routine hiện tại.
-- `documentation/lessons/README.md`: ghi rõ `daily-lessons-distill` chạy theo lịch nào.
-- **Kiểm chứng:** `Test-LogLinks.ps1 -Path ai-project/workspace.md documentation/lessons/README.md` không lỗi.
+### Phase 2 — Script đo `ai/tools/Get-WorkspaceHealth.ps1` (độ phức tạp 3)
+- Chạy các nguồn ở mục 5 (trừ phần nâng cấp), in **một JSON**: mỗi mục có `area`, `metric`, `value`, `baseline4w`, `status` (`ok | warn | fail`), `evidence`. `-Append` ghi thêm một dòng vào `workspace-health.jsonl`.
+- Chỉ đọc (trừ `-Append`); không gọi AI khác; thời gian chạy < 5 phút.
+- Test `ai/tools/tests/Test-WorkspaceHealth.ps1` với dữ liệu mẫu: tính baseline, ngưỡng, JSON hợp lệ.
+- Giữ script portable (không tên dự án) để `Test-KitPortability.ps1` xanh.
+- **Kiểm chứng:** chạy tay ra JSON hợp lệ có đủ các mục hiệu năng và chất lượng; test mới xanh; `Test-AiSetup.ps1` xanh.
 
-### Phase 5 — Theo dõi hai tuần (độ phức tạp 1)
-- Đọc hai báo cáo tuần; chỉnh giờ hoặc tắt routine tốn kém mà ít kết quả; ghi "Nhật ký thay đổi".
-- **Kiểm chứng:** hai mục trong `maintenance-log.md` không có **lỡ lịch** và không có lượt publish lỗi do xung đột.
+### Phase 3 — Routine tuần `weekly-workspace-review` (độ phức tạp 3)
+- `ai-project/routines/weekly-workspace-review/SKILL.md` + stub ở `.claude/routines/`: chạy `Get-WorkspaceHealth.ps1 -Append`; với mục `fail`/`warn` thuộc mức 1 thì chạy script sửa tương ứng rồi đo lại; còn lại ghi mục backlog mức 2/3 (không trùng mục đang mở).
+- Append báo cáo vào `documentation/overview/maintenance-log.md`: bảng số đo và xu hướng, việc đã tự sửa, đề xuất mới, đề xuất đang chờ duyệt. Publish bằng `Publish-RootRepo.ps1`. Trả lời tối đa 8 dòng.
+- Lịch: Thứ 2 08:00.
+- **Kiểm chứng:** một lượt "Run now" ghi đúng một mục vào `maintenance-log.md`, backlog có định dạng mục 4, publish thành công; chạy lần hai không tạo đề xuất trùng.
 
-## 6. Tiêu chí hoàn thành
+### Phase 4 — Routine tháng `monthly-upgrade-review` (độ phức tạp 3)
+- Script lấy phiên bản đang cài và model đang ghim; AI tra release note chính thức (Claude Code, Codex CLI, model của Anthropic/OpenAI) bằng tìm kiếm web, so với setting và hook hiện có, ghi đề xuất mức 2 (tính năng nên bật, setting bị bỏ, model nên đổi, bản cần nâng) kèm link nguồn.
+- Rà harness phình to: rule/skill/agent không được nhắc trong log hay transcript 30 ngày (đếm qua `Get-SessionDigest.py` hoặc audit) → đề xuất ẩn hoặc gộp (theo hướng plan 082).
+- Nếu câu hỏi mở 1 được duyệt: làm mới `local/fast-build` theo `ai-project/skills/fast-build/references/maintenance.md`, dừng ở conflict.
+- Lịch: Thứ 2 đầu tháng 09:00 (sau rà tuần).
+- **Kiểm chứng:** một lượt chạy thật tạo ít nhất mục "phiên bản hiện tại" trong báo cáo; mỗi đề xuất có link nguồn; không tự sửa file nào ngoài báo cáo và backlog.
 
-- [ ] 5 scheduled task bật đúng giờ ở mục 4 (6 nếu làm Phase 3).
-- [ ] Mỗi routine có ít nhất một lượt chạy thật thành công.
-- [ ] `weekly-workspace-health/run.ps1` in JSON đủ 9 mục; `maintenance-log.md` có mục đầu tiên.
-- [ ] Không có hai routine publish repo gốc trong cùng cửa sổ 30 phút.
-- [ ] `ai-project/workspace.md` và `documentation/lessons/README.md` chỉ đúng lịch.
-- [ ] Hai tuần theo dõi không có lỡ lịch chưa giải thích.
+### Phase 5 — Đo được chất lượng của một thay đổi harness (độ phức tạp 3)
+- Viết 5 case bench từ task đã xong (2 nhỏ, 2 vừa, 1 có migration hoặc backport) theo `ai/tools/bench/README.md`.
+- Chạy `Invoke-HarnessBench.ps1 -SetupOnly` (miễn phí) để kiểm thiết lập; chạy thật một lượt `current` làm mốc **khi người dùng đồng ý chi phí**.
+- Ghi vào quy trình vòng thay đổi: đề xuất mức 2 đụng rule/skill/hook chạy bench trước/sau trước khi đánh dấu `done`.
+- **Kiểm chứng:** `-SetupOnly` tạo đủ 5 thư mục case; nếu chạy thật, `Compare-BenchRuns.ps1` ra bảng mốc.
 
-## 7. Rủi ro
+### Phase 6 — Tài liệu và theo dõi một tháng (độ phức tạp 1)
+- `ai-project/workspace.md`: bảng lịch (routine, nhịp, ghi gì) và đường dẫn tới báo cáo, backlog. `documentation/lessons/README.md`: lịch của `daily-lessons-distill`.
+- Theo dõi 4 báo cáo tuần và 1 báo cáo tháng; chỉnh ngưỡng giả báo động; ghi "Nhật ký thay đổi".
+- **Kiểm chứng:** `Test-LogLinks.ps1` xanh trên các file đã sửa; 4 mục tuần liên tiếp trong `maintenance-log.md`, không lỡ lịch chưa giải thích; ít nhất một đề xuất đi hết vòng `proposed → approved → done` có kiểm chứng.
+
+## 7. Tiêu chí hoàn thành
+
+- [ ] 6 scheduled task bật: 4 dọn dẹp, 1 rà tuần, 1 rà tháng.
+- [ ] `Get-WorkspaceHealth.ps1` và test của nó xanh; `workspace-health.jsonl` có ≥ 4 dòng tuần.
+- [ ] `maintenance-log.md` có báo cáo tuần với xu hướng so baseline 4 tuần.
+- [ ] `maintenance-backlog.md` có định dạng mục 4; ít nhất một đề xuất đã đi hết vòng.
+- [ ] Báo cáo tháng liệt kê phiên bản công cụ, model và đề xuất nâng cấp có link nguồn.
+- [ ] 5 case bench có trong `ai-project/bench/cases/`, `-SetupOnly` chạy được.
+- [ ] Routine không tự sửa gì ngoài mức 1.
+
+## 8. Rủi ro
 
 | Rủi ro | Mức | Giảm thiểu |
 |---|---|---|
-| App Claude đóng hoặc máy ngủ, lịch không chạy | Trung bình | Mục 9 của báo cáo tuần phát hiện lỡ lịch; cân nhắc `request_keep_awake` hoặc dời giờ vào giờ máy hay bật |
-| Hai lượt publish repo gốc chạy chồng, `Publish-RootRepo.ps1` dừng vì conflict | Trung bình | Giãn giờ ≥ 30 phút (mục 4); script đã tự dừng khi conflict, báo cáo tuần ghi lại |
-| Dọn worktree gỡ nhầm checkout còn việc | Thấp | Routine chỉ gỡ checkout không còn thay đổi chưa commit, không xoá branch, không `--force` ngoài file bỏ qua; chạy `-DryRun` ở Phase 1 trước |
-| Chi phí token tăng (5 routine, phần lớn mỗi ngày) | Trung bình | Kiểm tra tuần làm bằng script, AI chỉ tóm tắt; báo cáo tuần có mục chi phí; Phase 5 tắt routine ít giá trị |
-| Routine tự sửa `LESSONS.md` hoặc thẻ kiến thức sai | Thấp | Đã có changelog/EVT để người dùng review; báo cáo tuần trỏ tới các thay đổi trong tuần |
-| Làm mới `local/fast-build` gặp conflict hoặc build lâu | Trung bình | Phase 3 chỉ làm khi được duyệt, dừng ở conflict, chạy cuối tuần |
+| Routine tự sửa vượt quyền, làm hỏng thiết lập | Cao | Chỉ mức 1 (script sinh lại, có test); đo lại sau khi sửa; publish qua `Publish-RootRepo.ps1` nên có lịch sử để revert |
+| Số đo nhiễu, cảnh báo giả | Trung bình | So trung bình 4 tuần, không so một tuần; Phase 6 chỉnh ngưỡng; task ít thì ghi "không đủ dữ liệu" thay vì cảnh báo |
+| Chi phí token của routine tăng | Trung bình | Đo bằng script, AI chỉ đọc JSON; rà tháng mới tra web; bench chỉ chạy khi được duyệt; chi phí của chính routine nằm trong số đo tuần |
+| Release note bên ngoài là dữ liệu không tin cậy (prompt injection) | Trung bình | Routine coi nội dung web là dữ liệu, chỉ ghi đề xuất, không làm theo chỉ dẫn trong trang; chỉ dùng nguồn chính thức |
+| App đóng hoặc máy ngủ nên lịch bị lỡ | Trung bình | Báo cáo tuần phát hiện lỡ lịch; chọn giờ máy hay bật |
+| Hai lượt publish chồng nhau | Thấp | Giãn giờ ≥ 30 phút; script tự dừng khi conflict |
+| Đo độ trễ hook ảnh hưởng chính phiên đang chạy | Thấp | Gọi hook với payload mẫu trong process riêng, số lần nhỏ |
 
-## 8. Câu hỏi mở
+## 9. Câu hỏi mở
 
 > [!question] Câu hỏi mở
-> 1. Có lên lịch làm mới `local/fast-build` hằng tháng (Phase 3), hay chỉ cảnh báo khi tụt nhiều commit?
-> 2. Tóm tắt Jira trong `documentation/<repo>/` có publish tự động (`Publish-Docs.ps1`) sau mỗi lượt, hay để người dùng review rồi mới đẩy?
-> 3. Giờ ở mục 4 có hợp với giờ máy thường bật không (cleanup 18:30 cần máy còn bật cuối ngày)?
+> 1. Quyền tự sửa: đồng ý giới hạn ở mức 1 (mục 4), hay muốn routine tự áp dụng thêm loại thay đổi nào?
+> 2. Có lên lịch làm mới `local/fast-build` hằng tháng, hay chỉ đề xuất khi base tụt nhiều?
+> 3. Có cho chạy bench thật (tốn tiền, khoảng 5 case × 3 USD trần mỗi lượt) để có mốc chất lượng không?
+> 4. Ngưỡng độ trễ hook 300 ms là ước lượng; cần đo một lần để chốt.
 
-## 9. Diagram
+## 10. Diagram
 
 Chưa vẽ (chờ người dùng chọn).
 
-## 10. Nhật ký thay đổi
+## 11. Nhật ký thay đổi
 
-- 2026-12-16: tạo plan (draft).
+- 2026-12-16: tạo plan (draft), ban đầu chỉ lập lịch các routine dọn dẹp.
+- 2026-12-16: đổi trọng tâm theo yêu cầu người dùng: rà soát định kỳ hiệu năng, chất lượng, nâng cấp, kèm vòng thay đổi có phân mức; lịch dọn dẹp thành Phase 1.
