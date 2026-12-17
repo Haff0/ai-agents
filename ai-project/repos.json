@@ -22,5 +22,10 @@
     "codeRoot": "src/Partner",
     "buildProject": "ECR.Partner.Api/ECR.Partner.Api.csproj",
     "remote": { "provider": "bitbucket", "repo": "ecr-partner-api" }
+  },
+  "ecr-tms-api": {
+    "devBranch": "dev",
+    "codeRoot": "src/ecr-tms-api",
+    "remote": { "provider": "bitbucket", "repo": "ecr-tms-api" }
   }
 }

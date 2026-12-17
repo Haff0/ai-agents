@@ -5,7 +5,8 @@
     "Membership",
     "Ticketing",
     "Stock",
-    "Partner"
+    "Partner",
+    "ecr-tms-api"
   ],
   "paths": {
     "reposDir": "src",
