@@ -1,6 +1,6 @@
 ---
 name: fast-build
-description: Build and test Membership, Ticketing, Stock or Partner quickly. Do it in a worktree on a branch `fast-build-<task>` cut from the local base branch `local/fast-build` (all old EF migrations squashed into one empty Baseline per DbContext), not in the task worktree. This skill also owns the base branch `local/fast-build` itself. Adding a new EF migration is a different skill (`add-migration`). Applies only inside the ai-agents workspace and the repos listed in `ai/project.json` under `repos`; never use it for any other project. Use whenever a build or test of these repos is needed, or when the user asks to create, refresh or use a fast-build worktree.
+description: Build and test Membership, Ticketing, Stock, Partner or ecr-tms-api quickly. Do it in a worktree on a branch `fast-build-<task>` cut from the local base branch `local/fast-build` (all old EF migrations squashed into one empty Baseline per DbContext), not in the task worktree. This skill also owns the base branch `local/fast-build` itself. Adding a new EF migration is a different skill (`add-migration`). Applies only inside the ai-agents workspace and the repos listed in `ai/project.json` under `repos`; never use it for any other project. Use whenever a build or test of these repos is needed, or when the user asks to create, refresh or use a fast-build worktree.
 ---
 
 # Fast build worktree
@@ -9,7 +9,7 @@ description: Build and test Membership, Ticketing, Stock or Partner quickly. Do 
 
 ## Scope
 
-- Applies to `Membership`, `Ticketing`, `Stock` and `Partner` in this workspace. `Partner` does not carry the large BoApi migration set, so its `local/fast-build` is a plain branch of `origin/develop` (no Baseline squash): create it with `git branch local/fast-build origin/develop` in `src/Partner`; `Start-FastBuild.ps1` keeps it up to date. Its build project is `buildProject` in `ai-project/repos.json`.
+- Applies to `Membership`, `Ticketing`, `Stock`, `Partner` and `ecr-tms-api` in this workspace. `Partner` and `ecr-tms-api` do not carry the large BoApi migration set, so their `local/fast-build` is a plain branch of `origin/<devBranch>` (no Baseline squash): create it with `git branch local/fast-build origin/<devBranch>` in `src/<Repo>` (`devBranch` in `ai-project/repos.json`; `origin/develop` for `Partner`, `origin/dev` for `ecr-tms-api`); `Start-FastBuild.ps1` keeps it up to date. The build project is `buildProject` in `ai-project/repos.json` (`ECR.TMS.API/ECR.TMS.API.csproj` for `ecr-tms-api`).
 - Every build or test runs in `worktree\wt-<Repo>\fast-build-<task>` (enforced by `ai/hooks/build-guard-hook.ps1`). Never build in `src/<Repo>`, the task worktree, or the base worktree (except cache refresh).
 - Permission rules live solely in `ai/rules/build-test.md` ("Ngoại lệ"): build/test inside `fast-build-<task>` is pre-authorized after code changes; run it as step 5 verification without asking again.
 - New EF migrations use the `add-migration` skill (`migration-<task>`).

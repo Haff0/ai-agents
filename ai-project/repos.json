@@ -26,6 +26,7 @@
   "ecr-tms-api": {
     "devBranch": "dev",
     "codeRoot": "src/ecr-tms-api",
+    "buildProject": "ECR.TMS.API/ECR.TMS.API.csproj",
     "remote": { "provider": "bitbucket", "repo": "ecr-tms-api" }
   }
 }
