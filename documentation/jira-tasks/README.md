@@ -17,7 +17,7 @@ Task lớn nhiều workstream vẫn dùng `documentation/engineering-director/<s
 
 | Key | Tiêu đề | Status | Log |
 | --- | --- | --- | --- |
-| YS-12600 | Admins: first admin script, invite and remove | mới tạo log, chưa làm gì | [log](jt-ecr-tms-api/ys-12600/log.md) |
+| YS-12600 | Admins: first admin script, invite and remove | PR pending | [log](jt-ecr-tms-api/ys-12600/log.md) |
 | YS-12596 | Send emails through SendGrid | PR pending | [log](jt-ecr-tms-api/ys-12596/log.md) |
 | YS-12591 | ECR TMS API and admin portal (phase 1) | mới tạo log, chưa làm gì | [log](jt-ecr-tms-api/ys-12591/log.md) |
 | YS-12472 | Ability to swap the primary account holder | mới tạo log, chưa làm gì | [log](jt-Membership/ys-12472/log.md) |
