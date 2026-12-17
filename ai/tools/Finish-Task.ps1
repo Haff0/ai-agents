@@ -9,7 +9,7 @@
   pwsh -NoProfile -File ai/tools/Finish-Task.ps1 -Source jira -Id ABC-123 -Repo <repo> -Status "PR pending" -Next "review PR" -Owner "user" -Message "docs(jira): ABC-123 handover"
 #>
 param(
-    [Parameter(Mandatory)][ValidateSet('plan', 'jira')][string]$Source,
+    [Parameter(Mandatory)][ValidateSet('plan', 'jira', 'review')][string]$Source,
     [Parameter(Mandatory)][string]$Id,
     [Parameter(Mandatory)][string]$Status,
     [Parameter(Mandatory)][string]$Message,

@@ -17,6 +17,19 @@ Scope: the repos in `ai/project.json` `repos`. Search only inside the workspace 
 - Problems that were already there and the change does not touch or make worse.
 - Stale docs or knowledge cards.
 
+## Log directory and steps (like `jira-task`)
+
+Every PR review has a log, kept like a Jira task log: `<pr-reviews-dir>/pr-<Repo>/<PR number>/log.md`, one row in `<pr-reviews-dir>/README.md`, written on `main` and published by `Finish-Task.ps1` (`ai/rules/worktree.md`, "Docs của task"). A second review of the same PR appends to the same log. A review of your own task worktree or branch goes into that task's log instead; no review log.
+
+| # | Step | Section | Log entry |
+|---|------|---------|-----------|
+| 1 | Intake | 0-1 | One entry `Step 1-2`: PR, range, source commit or "PR moved", intent in one line (and Jira key if read), knowledge cards and neighbour files used |
+| 2 | Context | 2 | (same entry) |
+| 3 | Review | 3 | One entry `Step 3-4`: every finding as in section 4, verdict, `Checked`/not checked, unverified items, next action and owner, ids of queued knowledge (`KI-...`) |
+| 4 | Handover | 4 | (same entry), then `Finish-Task.ps1` |
+
+Logging rules, context-saving rules and entry format are those of skill `task-workflow` ("Logging rules", "Keep context small"): time in Europe/London, only fields with content, `Repo/path/File.cs:123`, long traces in `research/<nn>-<slug>.md`, no credentials or PII. Never write "fixed" or "verified" without evidence.
+
 ## 0. Entry
 
 - **The user sends a PR without saying what to do** (typically the first message of a chat): read its summary (step 1) and ask one question naming it (`<repo> #<id> <title>, <source> -> <destination>`): review it with this workflow (recommended), check its comments (skill `pr-comments`), or something else. "Check its comments" hands over to skill `pr-comments`; "something else" ends this skill: do what the user then says.
@@ -26,8 +39,8 @@ Scope: the repos in `ai/project.json` `repos`. Search only inside the workspace 
 
 ## 1. Get the change (read-only)
 
-- **PR:** `pwsh -NoProfile -File scripts/get-bitbucket-pr.ps1 -Url <link>` (or `-Repo <name> -Id <n>`). JSON gives `localRepo`, `source`, `destination`, `sourceCommit`, `description`, `diffstat`. Empty `localRepo`: ask which repo. Missing credentials: tell the user to set `BITBUCKET_ACCESS_TOKEN` (or `BITBUCKET_EMAIL` + `BITBUCKET_API_TOKEN`); never ask for a token in chat.
-  Diff through the gateway in `src/<localRepo>`, no checkout: `pwsh -NoProfile -File ai/tools/git/Invoke-Git.ps1 -C src/<localRepo> fetch origin <source> <destination>`, then `diff --stat` and `diff origin/<destination>...origin/<source> -- <paths>`. Say so if `origin/<source>` is not at `sourceCommit`. A merged PR: diff the merge commit against its first parent.
+- **PR:** start in one call, like `Start-JiraTask.ps1`: `pwsh -NoProfile -File ai-project/skills/pr-review/scripts/Start-PrReview.ps1 -Url <link>` (or `-Repo <name> -Id <n>`). It reads the PR (`scripts/get-bitbucket-pr.ps1`), fetches `origin/<source>` and `origin/<destination>` in `src/<localRepo>` through the git gateway, and creates the log (or reuses it). JSON gives `log`, `logCreated`, `localRepo`, `jiraKey`, `source`, `destination`, `sourceCommit`, `diffRange`, `fetch.sourceAtPrCommit`, `diffstat`. `ok:false` with `candidates`: ask which repo and rerun with `-Repo`. Missing credentials: tell the user to set `BITBUCKET_ACCESS_TOKEN` (or `BITBUCKET_EMAIL` + `BITBUCKET_API_TOKEN`); never ask for a token in chat. If the log already existed, read it first and append (`task-workflow`, "Start").
+  Diff through the gateway in `src/<localRepo>`, no checkout: `pwsh -NoProfile -File ai/tools/git/Invoke-Git.ps1 -C src/<localRepo> diff --stat <diffRange>`, then `diff <diffRange> -- <paths>`. Say so if `fetch.sourceAtPrCommit` is false (the PR moved). A merged PR (no fetch): diff the merge commit against its first parent.
 - **Branch or task worktree:** base = `devBranch` of that repo in `ai-project/repos.json` (L-005); diff `origin/<base>...HEAD` plus uncommitted changes.
 
 Read changed hunks and the code they call, not whole files.
@@ -58,4 +71,12 @@ Reply in the user's language. Findings first, most severe first, short, no prais
 
 Name the rule, card or neighbouring file when a finding rests on one. Something you could not confirm says `Chưa xác minh`.
 
-Then one line `Checked: <range, files>; not checked: <...>.` and a verdict: **Ready to merge**, **Changes needed** (any blocker/major), or **Minor only**. End with a question only when there is a next step to choose (fix in a task worktree, post the findings as PR comments: show the text first).
+Then one line `Checked: <range, files>; not checked: <...>.` and a verdict: **Ready to merge**, **Changes needed** (any blocker/major), or **Minor only**.
+
+Handover, as in `task-workflow` step 6:
+
+1. Write the `Step 3-4` log entry. Queue each new, verified, reusable fact about the project found while reviewing with skill `knowledge-capture` (no need to ask); record the `KI-...` ids.
+2. Run once: `pwsh -NoProfile -File ai/tools/Finish-Task.ps1 -Source review -Id <PR number> -Repo <localRepo> -Status "<verdict, findings count>" -Step "4 (bàn giao)" -Next "<next action>" -Owner "<owner>" -Message "docs(review): <Repo> PR <number> review"`. Fix what it reports and rerun; if the push failed, say so.
+3. End the chat reply with `- **Log:**` and the link to `log.md`. Add a question only when there is a next step to choose (fix in a task worktree, check the PR's comments with `pr-comments`, post the findings as PR comments: show the text first).
+
+Do not change Jira or the PR (status, comment, approve) unless the user asks for that exact action.

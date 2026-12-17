@@ -125,9 +125,9 @@ function Get-TrackingTable {
 }
 
 function Get-TaskLocation {
-    # Resolves the log directory, README and display id for a plan or Jira task.
+    # Resolves the log directory, README and display id for a plan task, a Jira task or a PR review.
     param([Parameter(Mandatory)]$Cfg, [Parameter(Mandatory)][string]$Root,
-          [Parameter(Mandatory)][ValidateSet('plan', 'jira')][string]$Source,
+          [Parameter(Mandatory)][ValidateSet('plan', 'jira', 'review')][string]$Source,
           [Parameter(Mandatory)][string]$Id, [string]$Repo)
     if ($Source -eq 'plan') {
         $plansDir = Join-Path $Root $Cfg.paths.plansDir
@@ -141,6 +141,16 @@ function Get-TaskLocation {
             ForEach-Object { Join-Path $_.FullName "$Id.md" } | Where-Object { Test-Path -LiteralPath $_ }) | Select-Object -First 1
         $rootRel = $Cfg.paths.planTasksDir
         $sub = "jt-$($Cfg.project)/$Id"
+    } elseif ($Source -eq 'review') {
+        # PR numbers repeat across repos, so the display id carries the repo: <Repo>-PR-<n>.
+        if (-not $Repo) { throw 'PR reviews need -Repo (pr-<Repo> folder).' }
+        if (-not $Cfg.paths.prReviewsDir) { throw 'ai/project.json has no paths.prReviewsDir.' }
+        $number = $Id -replace '^(?i).*?pr-?', ''
+        if ($number -notmatch '^\d+$') { throw "PR review id must be the PR number, got '$Id'." }
+        $planFile = $null
+        $rootRel = $Cfg.paths.prReviewsDir
+        $sub = "pr-$Repo/$number"
+        $Id = "$Repo-PR-$number"
     } else {
         if (-not $Repo) { throw 'Jira tasks need -Repo (jt-<Repo> folder).' }
         $planFile = $null

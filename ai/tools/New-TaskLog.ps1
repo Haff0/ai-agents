@@ -1,6 +1,6 @@
 ﻿<#
 .SYNOPSIS
-  Creates the log directory and log.md for a plan or Jira task and adds its row to the tracking README.
+  Creates the log directory and log.md for a plan task, Jira task or PR review (-Source review) and adds its row to the tracking README.
 .DESCRIPTION
   Replaces the manual "copy template, fill header, add README row" step of task-workflow.
   Idempotent: if log.md already exists nothing is changed (append to it instead).
@@ -9,11 +9,12 @@
   pwsh ai/tools/New-TaskLog.ps1 -Source plan -Id 071 -Title "Plan 071 Foo" -Request "Do phase 1"
 #>
 param(
-    [Parameter(Mandatory)][ValidateSet('plan', 'jira')][string]$Source,
+    [Parameter(Mandatory)][ValidateSet('plan', 'jira', 'review')][string]$Source,
     [Parameter(Mandatory)][string]$Id,
     [string]$Title,
     [string]$Request = 'chưa ghi',
     [string]$Repo,
+    [string]$SourceLink,
     [string]$Root
 )
 . (Join-Path $PSScriptRoot 'lib/Common.ps1')
@@ -34,6 +35,9 @@ if ($Source -eq 'plan') {
     $rel = [IO.Path]::GetRelativePath($loc.TaskDir, $loc.PlanFile).Replace('\', '/')
     $sourceText = "plan trong ``$($cfg.paths.plansDir)/``"
     $sourceLink = "[$($loc.Id)]($rel)"
+} elseif ($Source -eq 'review') {
+    $sourceText = 'pull request (review)'
+    $sourceLink = if ($SourceLink) { $SourceLink } else { $displayId }
 } else {
     $sourceText = 'Jira'
     $sourceLink = $displayId

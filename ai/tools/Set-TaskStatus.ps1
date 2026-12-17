@@ -8,7 +8,7 @@
   pwsh ai/tools/Set-TaskStatus.ps1 -Source plan -Id 071-foo -Status "in-progress — phase 1 xong" -Step "6 (bàn giao)" -Next "người dùng duyệt phase 2" -Owner "người dùng"
 #>
 param(
-    [Parameter(Mandatory)][ValidateSet('plan', 'jira')][string]$Source,
+    [Parameter(Mandatory)][ValidateSet('plan', 'jira', 'review')][string]$Source,
     [Parameter(Mandatory)][string]$Id,
     [Parameter(Mandatory)][string]$Status,
     [string]$Step,
