@@ -15,7 +15,7 @@
   pwsh -NoProfile -File ai-project/skills/pr-comments/scripts/Get-NewCodeRabbitThreads.ps1 -Mark '5:123','6:456'
 #>
 param(
-    [string]$StateFile = 'C:\Users\user\AppData\Local\Temp\claude\s\657074283126\scratchpad\coderabbit-loop-state.json',
+    [string]$StateFile = (Join-Path $env:USERPROFILE '.claude\coderabbit-loop\state.json'),
     [string[]]$Mark,
     [string]$Workspace = 'ecrsolutions',
     [string]$Slug = 'ecr-tms-api',
