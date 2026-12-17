@@ -9,4 +9,4 @@
 - **L-008** `src/**`, `worktree/**`: không chạy `dotnet build`/`dotnet test`/`msbuild` trực tiếp trong repo hay task worktree; dùng skill `fast-build`.
 - **L-009** `**`: giao việc đã có trong cuộc trò chuyện cho agent hoặc AI được nêu tên: chỉ viết brief rồi chạy đúng một lệnh gửi đi (COR-20261208-001).
 - **L-010** `**`: chỉ thay đổi đúng dữ liệu, cột, bảng người dùng yêu cầu (kể cả trong script SQL); mọi thay đổi thêm phải nêu đề xuất và hỏi trước (COR-20261203-002, COR-20261207-001).
-- **L-011** `**`: trước khi mở trình duyệt hoặc gọi API ngoài để đọc Bitbucket, tìm script/skill có sẵn (`scripts/*bitbucket*`, skill `pr-review`/`pr-comments`) và kiểm tra biến môi trường xác thực có tồn tại; thiếu credentials hoặc script lỗi thì báo người dùng, không chuyển sang trình duyệt (COR-0029, COR-20261217-001).
+- **L-011** `**`: đọc Bitbucket bằng script/skill có sẵn (`scripts/*bitbucket*`, `pr-review`, `pr-comments`) sau khi kiểm tra biến môi trường xác thực; thiếu credentials hoặc script lỗi thì báo người dùng, không mở trình duyệt (COR-0029, COR-20261217-001).

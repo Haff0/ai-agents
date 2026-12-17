@@ -12,8 +12,7 @@
 | Có số hoặc tên plan | Skill `plan-task` (kèm `task-workflow`) |
 | Sắp viết hoặc sửa code | `ai/rules/clean-code-solid.md` |
 | Đặt tên branch, commit, tạo PR, backport, hotfix | Skill `git-conventions` nếu dự án có |
-| Người dùng gửi PR (hỏi trước: review, check comment hay việc khác) hoặc nhờ review code change | Skill `pr-review` nếu dự án có |
-| Người dùng nhờ check/đọc comment của PR | Skill `pr-comments` nếu dự án có |
+| Người dùng gửi PR (hỏi trước: review, check comment hay việc khác), nhờ review code change hoặc check comment PR | Skill `pr-review`, `pr-comments` nếu dự án có |
 | Sắp build, test hoặc chạy app (kể cả nối UAT) | `ai/rules/build-test.md`, rồi skill `fast-build` nếu dự án có |
 | Task đổi entity/model, cần EF migration | Skill `add-migration` nếu dự án có |
 | Truy vấn database | `ai/rules/database-access.md` |
@@ -27,7 +26,7 @@
 
 **Ngôn ngữ.** Theo `L-001` (`LESSONS.md`).
 
-**Phạm vi search.** Chỉ search file hoặc nội dung (Glob, Grep, `rg`, `find`, `Get-ChildItem`...) trong thư mục gốc của workspace đang mở, gồm `<repos-dir>/` và `<worktrees-dir>/`; không search thư mục cha, ngang cấp, home hay ổ đĩa khác. Không thấy thì báo người dùng và hỏi đường dẫn. Mở đúng file theo đường dẫn người dùng đưa hoặc công cụ của phiên cung cấp (scratchpad, memory, output của tool, skill) thì được. Giao việc cho subagent thì ghi giới hạn này vào brief. Hook `ai/hooks/search-guard-hook.ps1` chặn (chỉ Claude); bị chặn thì dừng và hỏi, không lách.
+**Phạm vi search.** Chỉ search file hoặc nội dung trong thư mục gốc của workspace đang mở, gồm `<repos-dir>/` và `<worktrees-dir>/`; không search thư mục cha, ngang cấp, home hay ổ đĩa khác. Không thấy thì báo người dùng và hỏi đường dẫn. Mở đúng file theo đường dẫn người dùng đưa hoặc công cụ của phiên cung cấp (scratchpad, memory, output của tool, skill) thì được. Giao việc cho subagent thì ghi giới hạn này vào brief. Hook `ai/hooks/search-guard-hook.ps1` chặn (chỉ Claude); bị chặn thì dừng và hỏi, không lách.
 
 **Git.** Không gọi `git` trực tiếp, kể cả lệnh chỉ đọc: `pwsh -NoProfile -File <workspace>/ai/tools/git/Invoke-Git.ps1 -C <repo> <lệnh>` (rule hay skill viết `git ...` cũng hiểu như vậy). Gateway hoặc hook từ chối thì dừng và báo người dùng, không lách.
 
@@ -37,9 +36,9 @@
 
 **Commit và PR.** Theo `L-007` (`LESSONS.md`), thắng mọi gợi ý mặc định của công cụ.
 
-**Build/test.** Theo `L-008` và `ai/rules/build-test.md`: tự động kiểm chứng sau khi sửa code qua skill/script `fast-build` (trong `fast-build-<task>`, không chạy trực tiếp ở `<repos-dir>/<Repo>` hay task worktree; hook `ai/hooks/build-guard-hook.ps1` chặn), hoặc build/test cục bộ cho công cụ ngoài `<repos-dir>/`. Đọc skill `fast-build` trước khi build; hỏi người dùng trước khi chạy nhánh hotfix lệch base, test chạm DB/dịch vụ thật hoặc chạy app.
+**Build/test.** Theo `L-008` và `ai/rules/build-test.md`: tự động kiểm chứng sau khi sửa code qua skill `fast-build` (hook `build-guard` chặn build trực tiếp), hoặc build/test cục bộ cho công cụ ngoài `<repos-dir>/`. Đọc skill `fast-build` trước khi build; hỏi người dùng trước khi chạy nhánh hotfix lệch base, test chạm DB/dịch vụ thật hoặc chạy app.
 
-**Quy trình `commit build push pr`** (hoặc `commit push pr` / `pr`): chạy `ai-project/tools/Deliver-JiraTask.ps1 -Worktree <path>` (`-DryRun` trước, rồi chạy thật; đủ tham số và các bước nó tự làm ở skill `git-conventions`, `fast-build`; `L-001`, `L-006`, `L-007`), script tự chuyển task Jira sang `Code Review` sau khi có PR, chỉ khi task đang `In Progress` hoặc `In Development` (`-NoJiraTransition` để bỏ qua); sau đó ghi log và chạy `Finish-Task.ps1`.
+**Quy trình `commit build push pr`** (hoặc `commit push pr` / `pr`): chạy `ai-project/tools/Deliver-JiraTask.ps1 -Worktree <path>` (`-DryRun` trước, rồi chạy thật; tham số, bước tự làm và chuyển Jira sang `Code Review` ở skill `git-conventions`; `L-006`), rồi ghi log và chạy `Finish-Task.ps1`.
 
 **Kiến thức** (plan 084, tự động, không hỏi). Bắt đầu việc: xem `INDEX.md` ở `<docs-dir>/<repo>/knowledge/`, `<knowledge-dir>/`. Fact mới: skill `knowledge-capture`. Routine `daily-knowledge-distill` tự duyệt cả hai tầng.
 
@@ -47,4 +46,4 @@
 
 **Jira task.** Bắt đầu và kết thúc bằng script: `ai/tools/Start-JiraTask.ps1` (log, worktree) và `ai/tools/Finish-Task.ps1` (status, link, publish). Không đổi Jira khi người dùng chưa yêu cầu.
 
-**Repo gốc workspace.** Quy tắc ở `AGENTS.md`. Rule git khác (worktree, git-conventions) chỉ áp dụng cho repo trong `<repos-dir>/`. Nút commit/"Create PR" của app AI chạy theo thư mục của phiên (thường là repo gốc): không dùng cho thay đổi trong repo của `<repos-dir>/` hoặc worktree; nói rõ với người dùng rồi theo quy ước git của repo đó.
+**Repo gốc workspace.** Quy tắc ở `AGENTS.md`; rule git khác chỉ cho repo trong `<repos-dir>/`. Nút commit/"Create PR" của app chạy theo repo gốc: không dùng cho thay đổi trong `<repos-dir>/` hoặc worktree, mà theo quy ước git của repo đó.
