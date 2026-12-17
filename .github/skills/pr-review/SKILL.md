@@ -49,6 +49,7 @@ Read changed hunks and the code they call, not whole files.
 
 - **Intent:** PR title and branch are usually enough. Read the Jira issue or task log only when the diff does not make clear what it is meant to do; use it to judge the code, not to check off ticket items.
 - **How the repo codes this:** 2-3 existing files of the same kind next to each changed file, `ai/rules/clean-code-solid.md`, skill `csharp-coding-standards`.
+- **Past review findings:** `ai-project/skills/pr-comments/review-patterns.md` (section "Chung" and the repo's section): check the diff against each line. Cite `P-NNN` in a finding it backs.
 - **Known traps:** `<docs-dir>/<repo>/knowledge/INDEX.md`, then only the cards whose trigger matches the diff.
 
 ## 3. Review

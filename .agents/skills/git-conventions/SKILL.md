@@ -93,6 +93,7 @@ Everywhere this skill says `dev`, read it as the dev branch of the repo in the t
 - **Never create a PR directly into `master` or `master-*`** (`COR-0019`): changes to live always go through a task's `hotfix` or `release` branch, then a single PR from `hotfix`/`release` into `master*`.
 - A `hotfix` that exists only on a release branch must be merged back to `dev`.
 - **Two tasks with identical code changes worked on together** (`COR-0022`): combine into one branch, one commit and one PR instead of splitting duplicate PRs.
+- **Before every commit meant for a PR:** scan the diff against `ai-project/skills/pr-comments/review-patterns.md` (section "Chung" and the repo's section) and fix matches first. These are the findings reviewers and CodeRabbit already raised on earlier PRs; fixing them before push is the point of that file. Mention in the handover only the patterns that matched.
 - Branch from the base the user specifies (usually `origin/<dev branch>` of the repo, or the target branch for backport/hotfix) inside `worktree/wt-<Membership|Ticketing|Stock|Partner>/<checkout>`. Commit/push only when the user asks.
 
 ## Pull request link and destination
