@@ -19,7 +19,7 @@ Task lớn nhiều workstream vẫn dùng `documentation/engineering-director/<s
 | --- | --- | --- | --- |
 | YS-12592 | Add CSharpier config to dev | PR #7 open | [log](jt-ecr-tms-api/ys-12592/log.md) |
 | YS-12600 | Admins: first admin script, invite and remove | PR pending | [log](jt-ecr-tms-api/ys-12600/log.md) |
-| YS-12596 | Send emails through SendGrid | PR pending | [log](jt-ecr-tms-api/ys-12596/log.md) |
+| YS-12596 | Send emails through SendGrid | PR opened for Clean Architecture refactor | [log](jt-ecr-tms-api/ys-12596/log.md) |
 | YS-12591 | ECR TMS API and admin portal (phase 1) | mới tạo log, chưa làm gì | [log](jt-ecr-tms-api/ys-12591/log.md) |
 | YS-12472 | Ability to swap the primary account holder | mới tạo log, chưa làm gì | [log](jt-Membership/ys-12472/log.md) |
 | YC-969 | Resolve the renewal price matrix by exact attribute match, deterministically | PR #2304 created into dev, Jira Code Review; tests skipped by request | [log](jt-Membership/yc-969/log.md) |
