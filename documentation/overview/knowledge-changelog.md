@@ -2,6 +2,17 @@
 
 Nhật ký do routine `daily-knowledge-distill` ghi sau mỗi lượt (mới nhất ở trên): thẻ mới, thẻ sửa, thẻ gỡ và mục bị loại ở cả hai tầng kiến thức. Đây là chỗ người dùng review; muốn đổi cách hệ thống học thì sửa `ai-project/routines/daily-knowledge-distill/SKILL.md` hoặc skill `knowledge-capture`. Thiết kế: [plan 084](../ai-plans/084-knowledge-tiers.md).
 
+## 2026-12-17
+
+- Thẻ mới, tổng quát (`knowledge/`), từ inbox KI-20261217-001..003 (nguồn YS-12596):
+  - `K-dotnet-http-001` (`dotnet-http.md`, file mới): HttpClient hết Timeout ném `TaskCanceledException`, không phải `HttpRequestException`; đã xác minh bằng doc chính thức.
+  - `K-dotnet-datetime-001` (`dotnet-datetime.md`, file mới): nhãn DST phải tính từ instant UTC; đã xác minh bằng thí nghiệm PowerShell (giờ lặp 01:30 ngày 2026-10-25, Europe/London), nên thẻ ghi thêm kết quả thí nghiệm.
+  - `K-aspnet-config-001` (`aspnet-config.md`, file mới): user secrets chỉ nạp khi project có `UserSecretsId`; đã xác minh bằng doc chính thức.
+- Thẻ mới, ecr-tms-api (`documentation/ecr-tms-api/knowledge/`, tầng và INDEX mới): `K-email-001` (`email.md`): `AddEmails()` thiếu `SendGrid:ApiKey` hoặc setting `Email`/`Alerts`/`Portal` thì host không khởi động; đã xác minh trên `EmailServiceCollectionExtensions.cs:25-52` và `UserSecretsId` ở csproj dòng 8.
+- Mục bị loại: không có. Từ session: không có fact mới (YS-12543 và PR #2305 chưa merge, `K-deployment-config-002` đã phủ chuyện tag deploy UAT, lỗi hook Cursor và chuyện gateway là chuyện công cụ; session 0d538e7b chỉ tóm tắt log task).
+- Thẻ cũ lỗi thời (`--check`): không. Inbox: 4 mục, đã xử lý hết.
+- Session đã đọc: 2 (38b6eaae, 0d538e7b).
+
 ## 2026-12-16
 
 - Thẻ mới, Membership (`documentation/membership/knowledge/`):

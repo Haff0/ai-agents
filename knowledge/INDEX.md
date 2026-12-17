@@ -4,6 +4,10 @@
 
 Mỗi thẻ một dòng: chỉ mở file chủ đề của thẻ liên quan đến việc đang làm.
 
+## [aspnet-config](aspnet-config.md)
+
+- `K-aspnet-config-001` User secrets chỉ nạp khi project có UserSecretsId: Thêm cấu hình bí mật như API key cho ASP.NET Core; app local không khởi động vì thiếu key dù đã `dotnet user-secrets set`; code ghi chú nguồn cấu hình nhưng chưa nối nguồn đó.
+
 ## [aspnet-jwt](aspnet-jwt.md)
 
 - `K-aspnet-jwt-001` JwtBearer MapInboundClaims đổi tên claim ngắn: Nâng cấp .NET, lỗi 401 hoặc lấy sai user id từ JWT, tích hợp OIDC với AddJwtBearer.
@@ -17,6 +21,14 @@ Mỗi thẻ một dòng: chỉ mở file chủ đề của thẻ liên quan đ�
 ## [cors](cors.md)
 
 - `K-cors-001` Status 0 Unknown Error có thể là 500 thiếu header CORS: FE báo 0 Unknown Error, nghi lỗi CORS. _(suy luận)_
+
+## [dotnet-datetime](dotnet-datetime.md)
+
+- `K-dotnet-datetime-001` Nhãn DST phải tính từ instant UTC, không từ giờ local đã đổi: Định dạng giờ UTC sang giờ địa phương kèm nhãn múi giờ hoặc DST; email hay báo cáo hiển thị giờ hết hạn sai một giờ vào cuối tháng 10 hoặc cuối tháng 3.
+
+## [dotnet-http](dotnet-http.md)
+
+- `K-dotnet-http-001` HttpClient hết Timeout ném TaskCanceledException, không phải HttpRequestException: Viết wrapper gọi dịch vụ ngoài qua HttpClient hoặc SDK; hợp đồng nói chỉ ném một loại exception khi gửi lỗi; timeout lọt ra ngoài `catch (HttpRequestException)`.
 
 ## [git](git.md)
 
