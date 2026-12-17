@@ -206,10 +206,50 @@ function Read-Source([string]$File) {
     } finally { $reader.Dispose() }
 }
 
+$configNames = '.csharpierrc', '.csharpierrc.json', '.csharpierrc.yaml', '.csharpierrc.yml', '.editorconfig'
+$repoConfigs = @{}
+
+function Get-IndentedLineCount([string]$Root, [string]$Pattern) {
+    $counts = Invoke-Native { Invoke-GatedGit -Root $Root -GitArgs 'grep', '-c', '-I', '-P', $Pattern, 'HEAD', '--', '*.cs' }
+    $sum = 0
+    foreach ($line in $counts) { if ($line -match ':(\d+)$') { $sum += [int]$Matches[1] } }
+    return $sum
+}
+
+# The workspace settings with the indentation most committed .cs lines of the repo use; $null when it has none.
+function New-RepoConfig([string]$Root) {
+    $tabs = Get-IndentedLineCount $Root '^\t'
+    $spaces = Get-IndentedLineCount $Root '^ {2}'
+    if ($tabs -eq 0 -and $spaces -eq 0) { return $null }
+    $useTabs = if ($tabs -gt $spaces) { 'true' } else { 'false' }
+    $settings = (Get-Content -LiteralPath (Join-Path $workspace '.csharpierrc.yaml')) -replace '^useTabs:.*', "useTabs: $useTabs"
+    $config = Join-Path ([System.IO.Path]::GetTempPath()) "csharpier-$([guid]::NewGuid().ToString('N')).yaml"
+    Set-Content -LiteralPath $config -Value $settings -Encoding utf8NoBOM
+    return $config
+}
+
+# CSharpier takes the nearest config up the folders, so a repo under src/ or worktree/ without its own
+# would get the workspace's .csharpierrc.yaml (spaces) even when its code is indented with tabs. Such a
+# repo gets a config that keeps its own indentation. $null: CSharpier finds the right config itself.
+function Get-RepoConfig([string]$File) {
+    $directory = Split-Path -Parent $File
+    $top = Invoke-Native { Invoke-GatedGit -Root $directory -GitArgs 'rev-parse', '--show-toplevel' }
+    if ($LASTEXITCODE -ne 0 -or -not $top) { return $null }
+    $root = (Resolve-Path -LiteralPath $top).ProviderPath.TrimEnd('\')
+    if ($root -eq $workspace.TrimEnd('\')) { return $null }
+    for ($dir = $directory; $dir -and $dir.Length -ge $root.Length; $dir = Split-Path -Parent $dir) {
+        foreach ($name in $configNames) { if (Test-Path -LiteralPath (Join-Path $dir $name)) { return $null } }
+    }
+    if (-not $repoConfigs.ContainsKey($root)) { $repoConfigs[$root] = New-RepoConfig $root }
+    return $repoConfigs[$root]
+}
+
 function Invoke-CSharpier([string]$File) {
+    $config = Get-RepoConfig $File
+    $arguments = @('csharpier', 'format', $File) + $(if ($config) { '--config-path', $config })
     Push-Location $workspace
     try {
-        Invoke-Native { dotnet csharpier format $File } | Out-Null
+        Invoke-Native { dotnet @arguments } | Out-Null
         if ($LASTEXITCODE -ne 0) { throw "csharpier failed for $File" }
     } finally { Pop-Location }
 }
@@ -355,16 +395,20 @@ function Update-File([string]$File) {
     try { Format-File $File } finally { Restore-LineEndings $File }
 }
 
-foreach ($item in $Path) {
-    $resolved = (Resolve-Path -LiteralPath $item).ProviderPath
-    if (Test-Path -LiteralPath $resolved -PathType Container) {
-        if ($BaselinePath) { throw '-BaselinePath compares one file, not a folder' }
-        $files = Invoke-Native {
-            Invoke-GatedGit -Root $resolved -GitArgs '-c', 'core.quotepath=false', 'diff', '--name-only', '--relative', '--diff-filter=d', 'HEAD', '--', '*.cs'
-            Invoke-GatedGit -Root $resolved -GitArgs '-c', 'core.quotepath=false', 'ls-files', '--others', '--exclude-standard', '--', '*.cs'
+try {
+    foreach ($item in $Path) {
+        $resolved = (Resolve-Path -LiteralPath $item).ProviderPath
+        if (Test-Path -LiteralPath $resolved -PathType Container) {
+            if ($BaselinePath) { throw '-BaselinePath compares one file, not a folder' }
+            $files = Invoke-Native {
+                Invoke-GatedGit -Root $resolved -GitArgs '-c', 'core.quotepath=false', 'diff', '--name-only', '--relative', '--diff-filter=d', 'HEAD', '--', '*.cs'
+                Invoke-GatedGit -Root $resolved -GitArgs '-c', 'core.quotepath=false', 'ls-files', '--others', '--exclude-standard', '--', '*.cs'
+            }
+            foreach ($file in $files) { Update-File (Join-Path $resolved $file) }
+        } elseif ($resolved -like '*.cs') {
+            Update-File $resolved
         }
-        foreach ($file in $files) { Update-File (Join-Path $resolved $file) }
-    } elseif ($resolved -like '*.cs') {
-        Update-File $resolved
     }
+} finally {
+    $repoConfigs.Values | Where-Object { $_ } | ForEach-Object { Remove-Item -LiteralPath $_ -Force -ErrorAction SilentlyContinue }
 }
