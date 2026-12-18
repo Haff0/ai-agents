@@ -35,6 +35,10 @@ Mỗi thẻ một dòng: chỉ mở file chủ đề của thẻ liên quan đ�
 - `K-git-001` Stash dùng chung giữa các worktree: làm nhiều worktree hoặc nhiều session trên cùng repo và cần cất tạm thay đổi.
 - `K-git-002` Xóa worktree và branch có kiểm tra an toàn: gỡ task worktree, hoặc xóa branch sau khi đẩy code lên remote.
 
+## [playwright](playwright.md)
+
+- `K-playwright-001` ng-select và mat-select không dùng được selectOption: Tự động điền form Angular bằng Playwright, `selectOption` báo lỗi phần tử không phải select, dropdown không chọn được.
+
 ## [search](search.md)
 
 - `K-search-001` ripgrep bỏ qua thư mục bị .gitignore: search từ gốc không ra kết quả trong repo con, nested repo, thư mục bị ignore.

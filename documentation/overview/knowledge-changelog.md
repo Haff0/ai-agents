@@ -2,6 +2,14 @@
 
 Nhật ký do routine `daily-knowledge-distill` ghi sau mỗi lượt (mới nhất ở trên): thẻ mới, thẻ sửa, thẻ gỡ và mục bị loại ở cả hai tầng kiến thức. Đây là chỗ người dùng review; muốn đổi cách hệ thống học thì sửa `ai-project/routines/daily-knowledge-distill/SKILL.md` hoặc skill `knowledge-capture`. Thiết kế: [plan 084](../ai-plans/084-knowledge-tiers.md).
 
+## 2026-12-18
+
+- Thẻ mới, tổng quát (`knowledge/`): `K-playwright-001` (`playwright.md`, file mới): ng-select và mat-select không dùng được `selectOption` của Playwright, phải click mở rồi chọn option; đã xác minh bằng doc chính thức (inbox KI-20261218-001).
+- Thẻ mới, overview: `K-uat-testing-002` (`documentation/overview/knowledge/uat-testing.md`): các control của bước Details khi mua membership trên booking site UAT (`formcontrolname`, ng-select cho Title/Country, `confirmEmail` khóa, điều khoản là `mat-checkbox` cuối); đã xác minh trên HTML đã lưu (inbox KI-20261218-001). Tách khỏi `K-uat-testing-001` vì là bước khác của form.
+- Mục bị loại: phần còn lại của session đã có thẻ (`K-renewal-004`..`007`, `K-email-002`, `K-plan-change-005`, `-007`, `K-database-001`, `K-uat-testing-001`); script `save-html.mjs` (công cụ của workspace, rõ từ tên file); chuyện VPN, quy định nhập thẻ thanh toán và lỗi selector của agent (công cụ, hành vi agent).
+- Thẻ cũ lỗi thời (`--check`): không. Inbox: 2 mục, đã xử lý hết.
+- Session đã đọc: 1 (ddd11d14).
+
 ## 2026-12-17
 
 - Thẻ mới, tổng quát (`knowledge/`), từ inbox KI-20261217-001..003 (nguồn YS-12596):

@@ -19,3 +19,4 @@ Mỗi thẻ một dòng: chỉ mở file chủ đề của thẻ liên quan đ�
 ## [uat-testing](uat-testing.md)
 
 - `K-uat-testing-001` Luồng mua membership trên booking site UAT: Viết script Playwright mua membership trên booking site UAT, nút Continue bị khóa.
+- `K-uat-testing-002` Form Details khi mua membership trên booking site UAT: Viết script Playwright điền form Details khi mua membership trên UAT, nút CONTINUE TO PAYMENT bị khóa.
