@@ -69,6 +69,8 @@ try {
     $handled = @($state.handled | Where-Object { $_ })
 
     if ($Mark) {
+        # pwsh -File passes -Mark 'a','b' as the single string "a,b" (quotes may stay literal): split and clean it.
+        $Mark = @($Mark | ForEach-Object { $_ -split ',' } | ForEach-Object { $_.Trim().Trim("'", '"').Trim() } | Where-Object { $_ })
         $state.handled = @($handled + $Mark | Select-Object -Unique)
         Save-State $state
         Write-Output "MARKED $($Mark.Count)"
