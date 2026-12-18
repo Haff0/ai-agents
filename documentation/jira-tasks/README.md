@@ -17,7 +17,7 @@ Task lớn nhiều workstream vẫn dùng `documentation/engineering-director/<s
 
 | Key | Tiêu đề | Status | Log |
 | --- | --- | --- | --- |
-| YS-12595 | Sign in with password and Google Authenticator code | Coding in progress: app layer and EF stores done, API/DI/KMS/tests left | [log](jt-ecr-tms-api/ys-12595/log.md) |
+| YS-12595 | Sign in with password and Google Authenticator code | Code done, build ok, 110/110 tests pass; awaiting review | [log](jt-ecr-tms-api/ys-12595/log.md) |
 | YS-12592 | Add CSharpier config to dev | PR #7 open | [log](jt-ecr-tms-api/ys-12592/log.md) |
 | YS-12600 | Admins: first admin script, invite and remove | PR pending | [log](jt-ecr-tms-api/ys-12600/log.md) |
 | YS-12596 | Send emails through SendGrid | Merged dev into PR 10 refactor branch | [log](jt-ecr-tms-api/ys-12596/log.md) |
