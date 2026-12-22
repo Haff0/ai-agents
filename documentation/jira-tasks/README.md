@@ -17,7 +17,7 @@ Task lớn nhiều workstream vẫn dùng `documentation/engineering-director/<s
 
 | Key | Tiêu đề | Status | Log |
 | --- | --- | --- | --- |
-| YS-12599 | BE - Google Authenticator setup, change, recovery codes and reset | Plan drafted, awaiting approval | [log](jt-ecr-tms-api/ys-12599/log.md) |
+| YS-12599 | BE - Google Authenticator setup, change, recovery codes and reset | Code written locally, unbuilt, blocked by stack vs dev conflicts | [log](jt-ecr-tms-api/ys-12599/log.md) |
 | YS-12595 | Sign in with password and Google Authenticator code | PR #16 updated (a2ebb7c), awaiting review | [log](jt-ecr-tms-api/ys-12595/log.md) |
 | YS-12592 | Add CSharpier config to dev | PR #7 open | [log](jt-ecr-tms-api/ys-12592/log.md) |
 | YS-12600 | Admins: first admin script, invite and remove | PR pending | [log](jt-ecr-tms-api/ys-12600/log.md) |
