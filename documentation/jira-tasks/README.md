@@ -17,6 +17,7 @@ Task lớn nhiều workstream vẫn dùng `documentation/engineering-director/<s
 
 | Key | Tiêu đề | Status | Log |
 | --- | --- | --- | --- |
+| YS-12658 | Job creating 2 active digital card records | Root cause found, waiting approval to fix | [log](jt-Membership/ys-12658/log.md) |
 | YS-12652 | BE - Support downgrade data in UpgradeMembership API | mới tạo log, chưa làm gì | [log](jt-Membership/ys-12652/log.md) |
 | YS-12650 | BE - Get and cancel current downgrade for user | PR created, waiting review | [log](jt-Membership/ys-12650/log.md) |
 | YS-12636 | BE - Send a downgrade email | PR #2316 created into dev; waiting for user review | [log](jt-Membership/ys-12636/log.md) |
