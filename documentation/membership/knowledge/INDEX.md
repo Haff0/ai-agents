@@ -69,7 +69,7 @@ Mỗi thẻ một dòng: chỉ mở file chủ đề của thẻ liên quan đ�
 - `K-plan-change-004` Kiểm giá upgrade phía server: Nâng cấp gói, số tiền từ client, PaidTotal.
 - `K-plan-change-005` MemberPlanChangeJob áp dụng thay đổi sau ngày hết hạn: Lịch áp dụng đổi gói, attribute sau khi đổi plan.
 - `K-plan-change-006` Được phép đổi gói tách khỏi chiều thay đổi giá: Hiển thị hoặc submit đổi gói, xác định upgrade hay downgrade.
-- `K-plan-change-007` Backend đổi gói không gửi email nào: QA hỏi email downgrade hay upgrade, thiếu email xác nhận đổi gói. _(suy luận)_
+- `K-plan-change-007` Backend đổi gói không gửi email nào: QA hỏi email downgrade hay upgrade, thiếu email xác nhận đổi gói.
 
 ## [price-matrix](price-matrix.md)
 

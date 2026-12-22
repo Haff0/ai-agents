@@ -2,6 +2,13 @@
 
 Nhật ký do routine `daily-knowledge-distill` ghi sau mỗi lượt (mới nhất ở trên): thẻ mới, thẻ sửa, thẻ gỡ và mục bị loại ở cả hai tầng kiến thức. Đây là chỗ người dùng review; muốn đổi cách hệ thống học thì sửa `ai-project/routines/daily-knowledge-distill/SKILL.md` hoặc skill `knowledge-capture`. Thiết kế: [plan 084](../ai-plans/084-knowledge-tiers.md).
 
+## 2026-12-22
+
+- Thẻ sửa, Membership: `K-plan-change-007` (`documentation/Membership/knowledge/plan-change.md`): nâng từ `suy luận` lên `đã xác minh` (đã đọc story YS-12146 phần Email qua Jira và kiểm lại `MembershipStripeService.PlanChange.cs` không có email nào), sửa dòng bằng chứng `:94` thành `:116`/`:130`, tăng số lần gặp.
+- Thẻ mới / gỡ: không có. Inbox rỗng; thẻ cũ lỗi thời (`--check`): không.
+- Mục bị loại: phần còn lại của session 4a0e540a đã có thẻ (`K-renewal-004`..`007`, `K-email-002`, `K-plan-change-005`, `K-uat-testing-001`, `-002`); chuyện VPN, quy định nhập thẻ thanh toán và việc chuyển công cụ test là hành vi agent hoặc công cụ.
+- Session đã đọc: 1 (4a0e540a).
+
 ## 2026-12-18
 
 - Thẻ mới, tổng quát (`knowledge/`): `K-playwright-001` (`playwright.md`, file mới): ng-select và mat-select không dùng được `selectOption` của Playwright, phải click mở rồi chọn option; đã xác minh bằng doc chính thức (inbox KI-20261218-001).
