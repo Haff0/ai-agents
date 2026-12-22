@@ -26,6 +26,11 @@ Run scripts from the main workspace checkout (`<ws>\ai-project\tools\...`), not 
    ```
    Stops with exit code `2` on merge conflict (resolve in `<fast-build-task>`, commit there, then build).
 
+   - **Always add `-Root <ws>`** (the main workspace checkout) when your shell is inside a task worktree or a fast-build worktree: without it the script resolves the root from the current folder and fails with `Missing ...\ai\project.json`. Pass the Jira key as `-Task` (same name as `Deliver-JiraTask.ps1` uses) so cleanup finds the worktree.
+   - **Stale `fast-build-<task>` after the task branch merged `dev` again** (`Start-FastBuild.ps1` ends with exit code `2` on files you already resolved in the task branch): do not copy files by hand. Remove and recreate it: `Stop-FastBuild.ps1 -Repo <Repo> -Task <task> -TaskBranch <task-branch> [-Root <ws>]` (refuses when the worktree is dirty or holds unique commits; then stop and ask), then run `Start-FastBuild.ps1` again.
+   - **After merging `dev` into the task branch, build once, not once per error:** list what `dev` renamed, moved or re-signed (`diff --name-status -M <merge-base> origin/<devBranch>`), grep the task branch for those names and fix them all, then build. Fix compile errors before the push so no commit that fails to build reaches the PR.
+   - Keep the `dotnet` command free of the task worktree's path; copy or sync files in a separate command (`build-guard` blocks a command that names both).
+
 3. **Build or test in the background** inside `<fast-build-task>` only (pass absolute paths, write output to a temp log file, do not poll/sleep, run build and test sequentially because they share `obj/`):
    ```
    dotnet build -c Debug <fast-build-task>\BoApi\BoApi\BoApi.csproj -p:CustomAfterMicrosoftCommonTargets=<ws>\ai-project\tools\fast-build-migrations.targets *> <log> ; "exit=$LASTEXITCODE" | Add-Content <log>
