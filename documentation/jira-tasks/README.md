@@ -21,7 +21,7 @@ Task lớn nhiều workstream vẫn dùng `documentation/engineering-director/<s
 | YS-12650 | BE - Get and cancel current downgrade for user | PR created, waiting review | [log](jt-Membership/ys-12650/log.md) |
 | YS-12636 | BE - Send a downgrade email | PR #2316 created into dev; waiting for user review | [log](jt-Membership/ys-12636/log.md) |
 | YS-12599 | BE - Google Authenticator setup, change, recovery codes and reset | PR pending | [log](jt-ecr-tms-api/ys-12599/log.md) |
-| YS-12595 | Sign in with password and Google Authenticator code | dev merged locally (a3d53d3), not pushed | [log](jt-ecr-tms-api/ys-12595/log.md) |
+| YS-12595 | Sign in with password and Google Authenticator code | PR #16 merged into dev (via PR #17) | [log](jt-ecr-tms-api/ys-12595/log.md) |
 | YS-12592 | Add CSharpier config to dev | PR #7 open | [log](jt-ecr-tms-api/ys-12592/log.md) |
 | YS-12600 | Admins: first admin script, invite and remove | PR pending | [log](jt-ecr-tms-api/ys-12600/log.md) |
 | YS-12596 | Send emails through SendGrid | Merged dev into PR 10 refactor branch | [log](jt-ecr-tms-api/ys-12596/log.md) |
