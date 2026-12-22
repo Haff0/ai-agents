@@ -19,7 +19,7 @@ Task lớn nhiều workstream vẫn dùng `documentation/engineering-director/<s
 | --- | --- | --- | --- |
 | YS-12652 | BE - Support downgrade data in UpgradeMembership API | mới tạo log, chưa làm gì | [log](jt-Membership/ys-12652/log.md) |
 | YS-12650 | BE - Get and cancel current downgrade for user | PR created, waiting review | [log](jt-Membership/ys-12650/log.md) |
-| YS-12636 | BE - Send a downgrade email | mới tạo log, chưa làm gì | [log](jt-Membership/ys-12636/log.md) |
+| YS-12636 | BE - Send a downgrade email | PR #2316 created into dev; waiting for user review | [log](jt-Membership/ys-12636/log.md) |
 | YS-12599 | BE - Google Authenticator setup, change, recovery codes and reset | Code written locally, unbuilt, blocked by stack vs dev conflicts | [log](jt-ecr-tms-api/ys-12599/log.md) |
 | YS-12595 | Sign in with password and Google Authenticator code | PR #16 updated (a2ebb7c), awaiting review | [log](jt-ecr-tms-api/ys-12595/log.md) |
 | YS-12592 | Add CSharpier config to dev | PR #7 open | [log](jt-ecr-tms-api/ys-12592/log.md) |
