@@ -52,7 +52,7 @@ Task lớn nhiều workstream vẫn dùng `documentation/engineering-director/<s
 | YS-12560 | Cadw - Missing imported members | PR #2287 pending | [log](jt-Membership/YS-12560/log.md) |
 | YT-2559 | Main Database: Structure scope | Implementing: đã áp 14 migration CADW-MAIN, PR #19259; chia 3 nhóm [A](jt-Ticketing/yt-2559/subtasks/A-code-fixes.md)/[B](jt-Ticketing/yt-2559/subtasks/B-migration-data.md)/[C](jt-Ticketing/yt-2559/subtasks/C-testing.md) | [log](jt-Ticketing/yt-2559/log.md) |
 | YS-12552 | Upgrade membership to .NET 10 | In progress: đã nâng package, khôi phục DI Startup.cs, chờ chốt phần sửa code | [log](jt-Membership/ys-12552/log.md) |
-| YS-12543 | Mem: Members missing attribute that are assigned to the package | Researching: 761/776 member khớp price matrix; chờ xác nhận cách tính file | [log](jt-Membership/ys-12543/log.md) |
+| YS-12543 | Mem: Members missing attribute that are assigned to the package | UAT failed tests 2 and 4; root cause found, fix not started | [log](jt-Membership/ys-12543/log.md) |
 | YT-2558 | Introduction of Main Database | Intake: mới đọc Jira, chờ người dùng nêu yêu cầu | [log](jt-Ticketing/yt-2558/log.md) |
 | YT-2572 | FE BO - Update PromoCodes module to support PromoCodeScopes | Researching: chưa làm theo Jira | [log](jt-Ticketing/yt-2572/log.md) |
 | YS-12488 | Upgrade to joint membership through back office | Researching | [log](jt-Membership/ys-12488/log.md) |
