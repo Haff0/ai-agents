@@ -17,7 +17,6 @@
     "jiraTasksDir": "documentation/jira-tasks",
     "prReviewsDir": "documentation/pr-reviews",
     "diagramDir": "documentation/diagram",
-    "handoffDir": "documentation/engineering-director",
     "lessonsDir": "documentation/lessons",
     "learningDir": "documentation/learning",
     "knowledgeDir": "knowledge",

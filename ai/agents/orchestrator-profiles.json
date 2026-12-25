@@ -5,9 +5,9 @@
   "defaultProfile": "claude-codex",
   "profiles": {
     "claude-codex": {
-      "description": "Balanced cross-family pair: Claude Opus read-only Planner (high effort) + Codex Executor (low effort).",
-      "planner": { "target": "claude", "model": "opus", "effort": "high" },
-      "effortByPhase": { "plan": "high", "replan": "medium", "acceptance": "low" },
+      "description": "Balanced cross-family pair: Claude Opus read-only Planner (medium effort) + Codex Executor (low effort).",
+      "planner": { "target": "claude", "model": "opus", "effort": "medium" },
+      "effortByPhase": { "plan": "medium", "replan": "medium", "acceptance": "high" },
       "executor": { "target": "codex", "model": "gpt-6-luna", "effort": "low" },
       "acceptance": "auto",
       "limits": {
@@ -20,9 +20,9 @@
       }
     },
     "claude-sonnet-codex": {
-      "description": "Quota-saving cross-family pair: Claude Sonnet read-only Planner (high effort) + Codex Executor (low effort).",
-      "planner": { "target": "claude", "model": "sonnet", "effort": "high" },
-      "effortByPhase": { "plan": "high", "replan": "medium", "acceptance": "low" },
+      "description": "Quota-saving cross-family pair: Claude Sonnet read-only Planner (medium effort) + Codex Executor (low effort).",
+      "planner": { "target": "claude", "model": "sonnet", "effort": "medium" },
+      "effortByPhase": { "plan": "medium", "replan": "medium", "acceptance": "high" },
       "executor": { "target": "codex", "model": "gpt-6-luna", "effort": "low" },
       "acceptance": "auto",
       "limits": {
@@ -65,10 +65,10 @@
       }
     },
     "claude-self": {
-      "description": "Single-vendor Claude pair: Opus Planner (high effort) + Sonnet Executor (low effort).",
-      "planner": { "target": "claude", "model": "opus", "effort": "high" },
-      "effortByPhase": { "plan": "high", "replan": "medium", "acceptance": "low" },
-      "executor": { "target": "claude", "model": "sonnet", "effort": "low" },
+      "description": "Single-vendor Claude pair: Opus Planner (medium effort) + Sonnet Executor (medium effort).",
+      "planner": { "target": "claude", "model": "opus", "effort": "medium" },
+      "effortByPhase": { "plan": "medium", "replan": "medium", "acceptance": "high" },
+      "executor": { "target": "claude", "model": "sonnet", "effort": "medium" },
       "acceptance": "auto",
       "limits": {
         "executorFailuresBeforeReplan": 2,
@@ -111,8 +111,8 @@
     },
     "claude-vibe": {
       "description": "Claude Sonnet read-only Planner + vibe Executor (free model): Claude spends tokens on planning and acceptance only.",
-      "planner": { "target": "claude", "model": "sonnet", "effort": "high" },
-      "effortByPhase": { "plan": "high", "replan": "medium", "acceptance": "low" },
+      "planner": { "target": "claude", "model": "sonnet", "effort": "medium" },
+      "effortByPhase": { "plan": "medium", "replan": "medium", "acceptance": "high" },
       "executor": { "target": "vibe", "model": null, "effort": "low" },
       "acceptance": "auto",
       "limits": {

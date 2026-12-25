@@ -47,7 +47,10 @@ Read changed hunks and the code they call, not whole files.
 
 ## 2. Context, only as far as the diff needs it
 
-- **Intent:** PR title and branch are usually enough. Read the Jira issue or task log only when the diff does not make clear what it is meant to do; use it to judge the code, not to check off ticket items.
+- **Requirements:** when the PR has a Jira key, read the issue (read-only, no comment, no transition) and the task log, list the requirements that code must meet, and mark each met, not met or `Chưa xác minh`. A requirement that is not met is a `major` finding. Without a key, say so in the `Checked` line.
+- **Commit under review:** the verdict holds only for the logged source commit. On a later review of the same PR, if the source commit changed (also after an approval), review `<old commit>..<new commit>` and give a new verdict.
+- **Secrets:** a secret-like file or value added in any commit of the range is a `blocker`, even when a later commit removes it; name the file, never the value.
+- **Escaped defect:** a problem that an earlier AI review of this code missed gets one row in `ai-project/skills/pr-comments/escaped-defects.md`.
 - **How the repo codes this:** 2-3 existing files of the same kind next to each changed file, `ai/rules/clean-code-solid.md`, skill `csharp-coding-standards`.
 - **Past review findings:** `ai-project/skills/pr-comments/review-patterns.md` (section "Chung" and the repo's section): check the diff against each line. Cite `P-NNN` in a finding it backs.
 - **Known traps:** `<docs-dir>/<repo>/knowledge/INDEX.md`, then only the cards whose trigger matches the diff.

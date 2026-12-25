@@ -172,7 +172,7 @@ try {
     $r = Invoke-Orch @('-Worktree', $wtPath, '-TaskFile', $taskFile, '-Profile', 'claude-codex', '-DryRun')
     Check 'dry run resolves built-in profile with locked efforts' (
         $r.Exit -eq 0 -and $r.Json.dryRun -eq $true -and $r.Json.effortLocked -eq $true -and
-        $r.Json.planner.target -eq 'claude' -and $r.Json.planner.effort -eq 'high' -and
+        $r.Json.planner.target -eq 'claude' -and $r.Json.planner.effort -eq 'medium' -and
         $r.Json.executor.target -eq 'codex' -and $r.Json.executor.effort -eq 'low'
     ) $r.Raw
 
@@ -238,7 +238,7 @@ try {
         $r.Exit -eq 0 -and $r.Json.ok -eq $true -and $r.Json.status -eq 'accepted' -and
         $r.Json.replanCycles -eq 0 -and $r.Json.acceptanceCycles -eq 1 -and
         $stData.plannerCalls -eq 2 -and $stData.executorCalls -eq 1 -and
-        $stData.plannerArgs[0] -eq 'claude|opus|high' -and $stData.executorArgs[0] -eq 'codex|gpt-6-luna|low'
+        $stData.plannerArgs[0] -eq 'claude|opus|medium' -and $stData.executorArgs[0] -eq 'codex|gpt-6-luna|low'
     ) $r.Raw
 
     # 8. 2 consecutive verify failures -> Re-plan -> Recover -> Accept.
@@ -386,13 +386,13 @@ try {
         $lg.Exit -eq 0 -and @($lg.Json.steps | Where-Object { $_.phase -eq 'helper-read' }).Count -eq 2 -and -not (@($lg.Json.skipped) -contains 'helpers')
     ) $lg.Raw
 
-    # 22. effortByPhase: plan high, re-plan medium, acceptance low (built-in profile); old profiles keep the planner effort.
+    # 22. effortByPhase: plan medium, re-plan medium, acceptance high (built-in profile); old profiles keep the planner effort.
     $st = New-ScenarioState 'replan-recover'
     $ef = Invoke-Orch @('-Worktree', $wtPath, '-TaskFile', $taskFile, '-Profile', 'claude-codex', '-VerifyCommand', $verifyCmd, '-AskScript', $stubAsk, '-WorkerScript', $stubWorker, '-Acceptance', 'always') $st
     $stData = Get-Content -Raw -LiteralPath $st | ConvertFrom-Json
-    Check 'planner effort follows effortByPhase (plan high, re-plan medium, acceptance low)' (
-        $ef.Exit -eq 0 -and @($stData.plannerArgs).Count -eq 3 -and $stData.plannerArgs[0] -eq 'claude|opus|high' -and
-        $stData.plannerArgs[1] -eq 'claude|opus|medium' -and $stData.plannerArgs[2] -eq 'claude|opus|low'
+    Check 'planner effort follows effortByPhase (plan medium, re-plan medium, acceptance high)' (
+        $ef.Exit -eq 0 -and @($stData.plannerArgs).Count -eq 3 -and $stData.plannerArgs[0] -eq 'claude|opus|medium' -and
+        $stData.plannerArgs[1] -eq 'claude|opus|medium' -and $stData.plannerArgs[2] -eq 'claude|opus|high'
     ) $ef.Raw
     $st = New-ScenarioState 'replan-recover'
     $oldr = Invoke-Orch @('-Worktree', $wtPath, '-TaskFile', $taskFile, '-Profile', 'custom-neon', '-LocalRegistryPath', $localOverlay, '-VerifyCommand', $verifyCmd, '-AskScript', $stubAsk, '-WorkerScript', $stubWorker, '-Acceptance', 'always') $st
@@ -415,8 +415,8 @@ try {
     # 24. Profile and CLI validation of the new fields; DryRun reports them.
     $r = Invoke-Orch @('-Worktree', $wtPath, '-TaskFile', $taskFile, '-Profile', 'claude-codex', '-DryRun')
     Check 'dry run reports effortByPhase, helpers and acceptance modes' (
-        $r.Exit -eq 0 -and $r.Json.effortByPhase.plan -eq 'high' -and $r.Json.effortByPhase.replan -eq 'medium' -and
-        $r.Json.effortByPhase.acceptance -eq 'low' -and $r.Json.acceptance -eq 'auto' -and $r.Json.helpers -eq 'auto'
+        $r.Exit -eq 0 -and $r.Json.effortByPhase.plan -eq 'medium' -and $r.Json.effortByPhase.replan -eq 'medium' -and
+        $r.Json.effortByPhase.acceptance -eq 'high' -and $r.Json.acceptance -eq 'auto' -and $r.Json.helpers -eq 'auto'
     ) $r.Raw
     $r = Invoke-Orch @('-Worktree', $wtPath, '-TaskFile', $taskFile, '-Profile', 'claude-codex', '-Acceptance', 'always', '-DryRun')
     Check '-Acceptance always overrides the profile in a dry run' ($r.Exit -eq 0 -and $r.Json.acceptance -eq 'always') $r.Raw

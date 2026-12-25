@@ -40,7 +40,7 @@
 
 **Quy trình `commit build push pr`** (hoặc `commit push pr` / `pr`): chạy `ai-project/tools/Deliver-JiraTask.ps1 -Worktree <path>` (`-DryRun` trước, rồi chạy thật; tham số, bước tự làm và chuyển Jira sang `Code Review` ở skill `git-conventions`; `L-006`), rồi ghi log và chạy `Finish-Task.ps1`.
 
-**Kiến thức** (plan 084, tự động, không hỏi). Bắt đầu việc: xem `INDEX.md` ở `<docs-dir>/<repo>/knowledge/`, `<knowledge-dir>/`. Fact mới: skill `knowledge-capture`. Routine `daily-knowledge-distill` tự duyệt cả hai tầng.
+**Kiến thức** (tự động, không hỏi). Bắt đầu việc: xem `INDEX.md` ở `<docs-dir>/<repo>/knowledge/`, `<knowledge-dir>/`. Fact mới: skill `knowledge-capture`. Routine `daily-knowledge-distill` tự duyệt cả hai tầng.
 
 **Database.** Chỉ SELECT, chỉ qua `ai/tools/db/Invoke-DbQuery.ps1`; script lưu ở `paths.sqlScriptsDir`; không đọc file trong thư mục connect.
 

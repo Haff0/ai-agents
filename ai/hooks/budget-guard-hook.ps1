@@ -3,8 +3,8 @@
 #   "budget: 20m 300k" or "budget: off" in the prompt, else from `budget` in ai/project.json ({ minutes, tokens }; 0 = no limit).
 #   Units: m, min, h for time; k for thousands of tokens. The state goes to %LOCALAPPDATA%\AiKit\budget\<session>.json and
 #   the model is told the budget as context.
-# - PreToolUse (through pre-tool-hook.ps1, Invoke-BudgetGuard): once the turn is over time or over tokens, every tool call is
-#   blocked, so the model can only stop and report. The next prompt starts a new budget.
+# - PreToolUse (through pre-tool-hook.ps1, Invoke-BudgetGuard): warns the model once at 80% and once when the turn is over
+#   time or over tokens. It never blocks a tool call. The next prompt starts a new budget.
 # Tokens = new tokens of the turn: input + cache write + output of each model call (one per message id) in the main transcript
 # and the subagent transcripts of the session. Cache reads are not counted: they are re-reads of the same context.
 # Keep compatible with Windows PowerShell 5.1.
@@ -89,7 +89,7 @@ function Read-BudgetState {
         StartTicks = [long]$json.StartTicks; Minutes = [double]$json.Minutes; Tokens = [long]$json.Tokens
         Transcript = [string]$json.Transcript; Session = [string]$json.Session
         Offsets = (ConvertTo-Hashtable $json.Offsets); Calls = (ConvertTo-Hashtable $json.Calls)
-        Warned = [bool]$json.Warned
+        Warned = [bool]$json.Warned; OverWarned = [bool]$json.OverWarned
     }
 }
 
@@ -191,7 +191,7 @@ function Start-TurnBudget {
         }
         Save-BudgetState $path $state
         $text = "Turn budget: $(Format-BudgetLimit $limits.Minutes $limits.Tokens) (new tokens = input + cache write + output, subagents included). " +
-            'Once it is used up every tool call is blocked. Size the work to fit, and keep enough room to end with a short report of what is done and what is left.'
+            'This is a cost target, not a hard stop: no tool call is blocked. Finish the task, without extra work beyond it.'
         $answer = @{ hookSpecificOutput = @{ hookEventName = 'UserPromptSubmit'; additionalContext = $text } }
         $result.StdOut = $answer | ConvertTo-Json -Compress -Depth 5
     }
@@ -199,7 +199,7 @@ function Start-TurnBudget {
     return $result
 }
 
-# PreToolUse. Returns @{ ExitCode; StdOut; StdErr }. Exit 2 blocks the call once the turn budget is used up.
+# PreToolUse. Returns @{ ExitCode; StdOut; StdErr }. ExitCode is always 0; StdOut carries at most one warning.
 function Invoke-BudgetGuard {
     param([string]$RawJson)
     $result = @{ ExitCode = 0; StdOut = ''; StdErr = '' }
@@ -222,16 +222,20 @@ function Invoke-BudgetGuard {
             $state.Warned = $true
             Save-BudgetState $path $state
             $text = ('Turn budget {0:0}% used ({1:0.#} min, {2} new tokens). Start wrapping up: finish the current step, ' -f ($share * 100),
-                $minutes, (Format-Tokens $used)) + 'then reply with what is done and what is left; tool calls are blocked at 100%.'
+                $minutes, (Format-Tokens $used)) + 'then reply with what is done and what is left.'
             $result.StdOut = @{ hookSpecificOutput = @{ hookEventName = 'PreToolUse'; additionalContext = $text } } | ConvertTo-Json -Compress -Depth 5
         }
         return $result
     }
-    $result.ExitCode = 2
-    $result.StdErr = ('[budget-guard] BLOCKED - turn budget used up ({0:0.#} of {1} min, {2} of {3} new tokens). ' -f $minutes,
-        $(if ($state.Minutes -gt 0) { '{0:0.#}' -f $state.Minutes } else { 'no limit' }), (Format-Tokens $used),
-        $(if ($state.Tokens -gt 0) { Format-Tokens $state.Tokens } else { 'no limit' })) +
-        'Call no more tools. Reply now with what is done, what is left and how to continue. The user can reply "budget: 30m 500k" (or "budget: off") to go on.'
+    if (-not $state.OverWarned) {
+        $state.OverWarned = $true
+        Save-BudgetState $path $state
+        $text = ('Turn budget used up ({0:0.#} of {1} min, {2} of {3} new tokens). Nothing is blocked: finish the current step, ' -f $minutes,
+            $(if ($state.Minutes -gt 0) { '{0:0.#}' -f $state.Minutes } else { 'no limit' }), (Format-Tokens $used),
+            $(if ($state.Tokens -gt 0) { Format-Tokens $state.Tokens } else { 'no limit' })) +
+            'do not start new work, and tell the user the budget was passed.'
+        $result.StdOut = @{ hookSpecificOutput = @{ hookEventName = 'PreToolUse'; additionalContext = $text } } | ConvertTo-Json -Compress -Depth 5
+    }
     return $result
 }
 

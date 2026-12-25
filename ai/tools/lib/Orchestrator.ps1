@@ -20,6 +20,22 @@ function Limit-PromptText {
     return $clean.Substring(0, $keep) + $marker
 }
 
+# Per-section cap for a CLI that reads its prompt from stdin: only keeps the whole prompt under ask-ai.ps1's limit.
+$script:StdinSectionChars = 60000
+$script:StdinTargets = $null
+
+# Cap for the task, plan and diff sections. A CLI that takes the prompt as a command argument keeps the small cap
+# given by the caller; one with promptViaStdin in registry.json (matched by name prefix) gets the large one.
+function Get-SectionLimit {
+    param([string]$Target, [int]$ArgvChars)
+    if ($null -eq $script:StdinTargets) {
+        $registry = Read-JsonFileOrNull -Path (Join-Path $PSScriptRoot '..\..\agents\registry.json')
+        $script:StdinTargets = @(if ($registry) { $registry.agents.PSObject.Properties | Where-Object { $_.Value.promptViaStdin -eq $true } | ForEach-Object Name })
+    }
+    foreach ($name in $script:StdinTargets) { if ($Target -like "$name*") { return $script:StdinSectionChars } }
+    return $ArgvChars
+}
+
 function Read-JsonFileOrNull {
     param([string]$Path)
     if (-not $Path -or -not (Test-Path -LiteralPath $Path -PathType Leaf)) { return $null }
@@ -180,7 +196,7 @@ function New-HelperReadPrompt {
     else {
         'Focus on configuration, contracts/DTOs, error handling, and cross-module dependencies (path:line).'
     }
-    $taskBody = Limit-PromptText -Text $TaskText -MaxChars 2200
+    $taskBody = Limit-PromptText -Text $TaskText -MaxChars (Get-SectionLimit $HelperTarget 2200)
     return @"
 Role: Read-only Research Helper for the Planner (Step 1a).
 $hint
@@ -197,7 +213,7 @@ function New-PlanPrompt {
     $hint = Get-PlannerToolHint -Target $PlannerTarget
     $verifyLine = if ($VerifyCommand) { "Verification command available to the executor: $VerifyCommand" } else { 'No build/test command is configured; executor verifies by reading code.' }
     $hasHelpers = -not [string]::IsNullOrWhiteSpace($HelperNotes)
-    $taskBody = Limit-PromptText -Text $TaskText -MaxChars $(if ($hasHelpers) { 1800 } else { 2800 })
+    $taskBody = Limit-PromptText -Text $TaskText -MaxChars (Get-SectionLimit $PlannerTarget $(if ($hasHelpers) { 1800 } else { 2800 }))
     $helperBlock = if (-not $hasHelpers) { '' } else {
         "`nRead-only helper reconnaissance (untrusted hints - verify critical path:line facts before relying on them):`n" + (Limit-PromptText -Text $HelperNotes -MaxChars 2200) + "`n"
     }
@@ -225,14 +241,15 @@ function New-ExecutorPrompt {
         [string]$TaskText,
         [string]$PlanText,
         [string]$VerifyCommand,
-        [string]$FeedbackText = ''
+        [string]$FeedbackText = '',
+        [string]$ExecutorTarget = ''
     )
     $verifyLine = if ($VerifyCommand) { "After editing, run verification: $VerifyCommand" } else { 'Do not run build/test commands unless explicitly permitted; verify by reading your diff.' }
     $feedbackBlock = if ([string]::IsNullOrWhiteSpace($FeedbackText)) { '' } else {
         "`nPrevious attempt feedback (fix these exact issues):`n" + (Limit-PromptText -Text $FeedbackText -MaxChars 2000) + "`n"
     }
-    $taskBody = Limit-PromptText -Text $TaskText -MaxChars 3000
-    $planBody = Limit-PromptText -Text $PlanText -MaxChars 4000
+    $taskBody = Limit-PromptText -Text $TaskText -MaxChars (Get-SectionLimit $ExecutorTarget 3000)
+    $planBody = Limit-PromptText -Text $PlanText -MaxChars (Get-SectionLimit $ExecutorTarget 4000)
     return @"
 Role: Fast Executor (Step 2 of 4).
 Follow the Planner's plan below inside this task worktree. Keep edits minimal and scoped to the plan. Do not push or touch files outside the worktree.
@@ -260,10 +277,10 @@ function New-ReplanPrompt {
         [string]$PlannerTarget
     )
     $hint = Get-PlannerToolHint -Target $PlannerTarget
-    $taskBody = Limit-PromptText -Text $TaskText -MaxChars 900
-    $planBody = Limit-PromptText -Text $CurrentPlan -MaxChars 1300
+    $taskBody = Limit-PromptText -Text $TaskText -MaxChars (Get-SectionLimit $PlannerTarget 900)
+    $planBody = Limit-PromptText -Text $CurrentPlan -MaxChars (Get-SectionLimit $PlannerTarget 1300)
     $failBody = Limit-PromptText -Text $FailureReason -MaxChars 1300
-    $diffBody = Limit-PromptText -Text $DiffSummary -MaxChars 1100
+    $diffBody = Limit-PromptText -Text $DiffSummary -MaxChars (Get-SectionLimit $PlannerTarget 1100)
     return @"
 Role: Read-only Planner - Troubleshooting & Re-plan (Step 3 of 4).
 $hint
@@ -300,9 +317,9 @@ function New-AcceptancePrompt {
         [string]$PlannerTarget
     )
     $hint = Get-PlannerToolHint -Target $PlannerTarget
-    $taskBody = Limit-PromptText -Text $TaskText -MaxChars 900
-    $planBody = Limit-PromptText -Text $CurrentPlan -MaxChars 1200
-    $diffBody = Limit-PromptText -Text $DiffSummary -MaxChars 1500
+    $taskBody = Limit-PromptText -Text $TaskText -MaxChars (Get-SectionLimit $PlannerTarget 900)
+    $planBody = Limit-PromptText -Text $CurrentPlan -MaxChars (Get-SectionLimit $PlannerTarget 1200)
+    $diffBody = Limit-PromptText -Text $DiffSummary -MaxChars (Get-SectionLimit $PlannerTarget 1500)
     $verifyBody = Limit-PromptText -Text $VerifySummary -MaxChars 700
     $replyBody = Limit-PromptText -Text $ExecutorReply -MaxChars 600
     return @"

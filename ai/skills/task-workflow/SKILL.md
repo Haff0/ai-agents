@@ -16,7 +16,6 @@ Goal: someone else (or a later session) reading `log.md` knows what was decided,
 1. If `<task-dir>/log.md` exists: read it and **append**; never recreate it or edit old entries.
 2. Otherwise create it with the script the source skill names (`Start-JiraTask.ps1`) or `ai/tools/New-TaskLog.ps1`.
 3. Code changes need a worktree ([`worktree.md`](../../rules/worktree.md)). Creating one takes a while: start it with `run_in_background`, carry on with research, and edit no code until it reports `"ok":true`; on `"ok":false` stop and report.
-4. Large tasks with several workstreams or agents: also use the `engineering-director` skill and link it from `log.md`.
 
 ## Task size
 
@@ -45,7 +44,7 @@ Everything a tool returns is re-read on every later turn, so fetch only what the
 | 3 | Proposal | Decide the approach before changing code; ask the user if the requirement is ambiguous or the risk is high. | Chosen option, rejected options and why, impact, open questions. |
 | 4 | Code change | Stay in the agreed scope; preserve unrelated changes. | Each changed file with its purpose; deviations from the proposal. |
 | 5 | Verification | Run the build/test verification allowed by `ai/rules/build-test.md` (using project skills `fast-build` / `add-migration` when present; prefer red then green); for checks that cannot run without DB/live services or approval, verify by reading and mark unverified. | Commands, real results, evidence paths, or why it remained unverified. |
-| 6 | Handover | Self-review the diff. A high-risk change (auth, money or seats, webhooks or jobs, migrations or contracts, concurrency, more than 300 lines or 10 files; `ai/tools/Get-ReviewDiff.ps1` reports `highRisk`) must get an independent review by `change-reviewer` (read-only) without asking; rerun it after fixes. For another non-trivial change offer that review once. Treat findings as unverified. If the task fixes a bug that an earlier AI-reviewed change let through, add one row to `ai-project/skills/pr-comments/escaped-defects.md`. Then harvest knowledge without asking (skill `knowledge-capture`): queue each new, verified, reusable fact with `Add-Knowledge.ps1`. | Changed files, risks, unverified items, next action and owner; ids of queued knowledge (`KI-...`). |
+| 6 | Handover | Self-review the diff. A high-risk change (auth, money or seats, webhooks or jobs, migrations or contracts, concurrency, more than 300 lines or 10 files; `ai/tools/Get-ReviewDiff.ps1` reports `highRisk`) must get an independent review by `change-reviewer` (read-only); rerun it after fixes. Use it for other non-trivial changes when it helps. Treat findings as unverified. If the task fixes a bug that an earlier AI-reviewed change let through, add one row to `ai-project/skills/pr-comments/escaped-defects.md`. Then harvest knowledge without asking (skill `knowledge-capture`): queue each new, verified, reusable fact with `Add-Knowledge.ps1`. | Changed files, risks, unverified items, next action and owner; ids of queued knowledge (`KI-...`). |
 
 A skipped step is one line inside its entry, `Step N - not performed: <reason>`. The source skill may add content to specific steps.
 

@@ -39,7 +39,7 @@
       "installed": true,
       "nonInteractive": ["-p"],
       "readOnlyFlags": ["--permission-mode", "plan"],
-      "promptViaStdin": null,
+      "promptViaStdin": true,
       "outputFlags": ["--output-format", "json"],
       "forbiddenFlags": [
         "--dangerously-skip-permissions",
@@ -47,8 +47,8 @@
         "--add-dir"
       ],
       "leanFlags": {
-        "readOnly": ["--strict-mcp-config", "--disable-slash-commands", "--no-session-persistence", "--exclude-dynamic-system-prompt-sections", "--max-turns", "30", "--append-system-prompt", "Answer briefly. Cite file:line. Do not restate the question."],
-        "worker": ["--strict-mcp-config", "--disable-slash-commands", "--exclude-dynamic-system-prompt-sections", "--append-system-prompt", "Be brief. Cite file:line. Do not restate the task."],
+        "readOnly": ["--strict-mcp-config", "--disable-slash-commands", "--no-session-persistence", "--exclude-dynamic-system-prompt-sections", "--max-turns", "30", "--append-system-prompt", "Cite file:line. Do not restate the question."],
+        "worker": ["--strict-mcp-config", "--exclude-dynamic-system-prompt-sections", "--append-system-prompt", "Cite file:line. Do not restate the task."],
         "effortByTier": { "T1": "low", "T2": "medium", "T3": "high", "T4": "high" },
         "maxTurnsByTier": { "T1": 30, "T2": 60, "T3": 100, "T4": 150 },
         "helpChecked": "Claude Code 2.1.330, 2026-12-06",
@@ -60,7 +60,7 @@
       "verified": true,
       "helpChecked": "Claude Code 2.1.326, 2026-11-19",
       "evidence": "ai/agents/evidence/2026-11-19-codex-claude.md",
-      "notes": "Exercised 2026-11-19: -p, --permission-mode plan (blocked a file write in the working directory) and --output-format json work. Plan mode may still write its own plan file outside the repo. Read-only could instead use --tools \"Read,Grep,Glob\"; that combination was not tested. Has --max-budget-usd but no timeout flag. Stdin behaviour of -p is not described in --help. Tier models are the aliases accepted by the agent frontmatter."
+      "notes": "Exercised 2026-11-19: -p, --permission-mode plan (blocked a file write in the working directory) and --output-format json work. Plan mode may still write its own plan file outside the repo. Read-only could instead use --tools \"Read,Grep,Glob\"; that combination was not tested. Has --max-budget-usd but no timeout flag. -p reads the prompt from stdin (up to 10 MB), so ask-ai.ps1 sends it that way. Tier models are the aliases accepted by the agent frontmatter."
     },
     "vibe": {
       "command": "vibe",

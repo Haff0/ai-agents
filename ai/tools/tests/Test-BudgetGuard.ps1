@@ -53,14 +53,15 @@ try {
     $null = New-Item -ItemType Directory -Path $subDir -Force
     Add-Line (Join-Path $subDir 'agent-a.jsonl') (New-AssistantLine 's1' 5 6000 0 2000)
     $g = Invoke-BudgetGuard -RawJson (New-Payload '')
-    Assert-That ($g.ExitCode -eq 2 -and $g.StdErr -like '*BLOCKED - turn budget used up*') 'blocked once over tokens (subagent counted)'
+    Assert-That ($g.ExitCode -eq 0 -and $g.StdOut -like '*Turn budget used up*') 'warned once over tokens (subagent counted)'
+    Assert-That (-not (Invoke-BudgetGuard -RawJson (New-Payload '')).StdOut) 'over-budget warning is given only once'
 
     # A partial last line is not read until it is complete
     $r = Start-TurnBudget -RawJson (New-Payload 'budget: 10k') -Root $root
     [IO.File]::AppendAllText($transcript, (New-AssistantLine 'm2' 0 20000 0 0))
     Assert-That ((Invoke-BudgetGuard -RawJson (New-Payload '')).ExitCode -eq 0) 'partial line ignored and new prompt resets the budget'
     [IO.File]::AppendAllText($transcript, "`n")
-    Assert-That ((Invoke-BudgetGuard -RawJson (New-Payload '')).ExitCode -eq 2) 'line counted once complete'
+    Assert-That ((Invoke-BudgetGuard -RawJson (New-Payload '')).StdOut -like '*used up*') 'line counted once complete'
 
     # Over time
     $path = Get-BudgetStatePath $session
@@ -68,19 +69,20 @@ try {
     $s = Read-BudgetState $path
     $s.StartTicks = [DateTime]::UtcNow.AddMinutes(-2).Ticks
     Save-BudgetState $path $s
-    Assert-That ((Invoke-BudgetGuard -RawJson (New-Payload '')).ExitCode -eq 2) 'blocked once over time'
+    $g = Invoke-BudgetGuard -RawJson (New-Payload '')
+    Assert-That ($g.ExitCode -eq 0 -and $g.StdOut -like '*used up*') 'warned once over time'
 
     # Off removes the state; no state means no limit
     $r = Start-TurnBudget -RawJson (New-Payload 'budget: off') -Root $root
     Assert-That (-not (Test-Path -LiteralPath $path) -and -not $r.StdOut) 'off removes the budget'
     Assert-That ((Invoke-BudgetGuard -RawJson (New-Payload '')).ExitCode -eq 0) 'no state, no block'
 
-    # Through the dispatcher: a block is exit 2, a broken payload does not block (advisory)
+    # Through the dispatcher: over budget never blocks, nor does a broken payload (advisory)
     $null = Start-TurnBudget -RawJson (New-Payload 'budget: 1k') -Root $root
     Add-Line $transcript (New-AssistantLine 'm3' 0 5000 0 0)
     . (Join-Path $PSScriptRoot '..\..\hooks\pre-tool-hook.ps1')
     $hook = $script:Hooks | Where-Object { $_.Name -eq 'budget-guard' }
-    Assert-That ((Invoke-OneHook $hook (New-Payload '') 'Read').ExitCode -eq 2) 'dispatcher entry blocks'
+    Assert-That ((Invoke-OneHook $hook (New-Payload '') 'Read').ExitCode -eq 0) 'dispatcher entry does not block'
     Assert-That ((Invoke-OneHook $hook 'not json' 'Read').ExitCode -ne 2) 'hook failure does not block'
 }
 finally {

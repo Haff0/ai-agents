@@ -2,7 +2,7 @@
 
 > Paths in angle brackets such as `<plans-dir>`, `<project>` and `<repo>` are project settings; resolve them from [ai/project.json](../project.json).
 
-Each skill is a folder `<name>/SKILL.md` (frontmatter `name`, `description`), written in English. This folder is the only place with skill content; `.claude/skills`, `.agents/skills`, `.github/skills` and `.opencode/skills` hold redirect files only (same frontmatter, link to the canonical file). When you add a skill or change a description, update all four redirect folders.
+Each skill is a folder `<name>/SKILL.md` (frontmatter `name`, `description`), written in English. This folder is the only place with skill content; `.claude/skills`, `.agents/skills`, `.github/skills` and `.opencode/skills` hold generated full copies: edit only the canonical file, then run `ai/tools/Sync-SkillRedirects.ps1`.
 
 ## Which skill when
 
@@ -16,12 +16,10 @@ Each skill is a folder `<name>/SKILL.md` (frontmatter `name`, `description`), wr
 | `docs-author` | Write or restructure technical documentation |
 | `read-aloud` | The user asks for speech (opt-in only) |
 | `tutor` | The user wants to learn, understand or explore a topic, or review earlier learning (personal tutor flow; text mode by default, opt-in spoken voice mode; state under `<learning-dir>/`) |
-| `complexity-triage` | Rate task complexity and propose a tier (JSON only; plan 002) |
-| `engineering-director` | Coordinate Deputy Heads through handoff files under `<handoff-dir>/` |
-| `backend-workstream-executor` | Execute the Backend brief of an `engineering-director` handoff |
-| `agent-orchestrator` | The user asked to run a task or plan with other AI agents or named accounts: choose writers and reviewers by role, write briefs, run workers, check the diff, log each delegated call (plan 078) |
+| `complexity-triage` | Rate task complexity and propose a tier (JSON only) |
+| `agent-orchestrator` | The user asked to run a task or plan with other AI agents or named accounts: choose writers and reviewers by role, write briefs, run workers, check the diff, log each delegated call |
 
-Two flows exist side by side. The handoff flow (`engineering-director` -> `backend-workstream-executor`) works on goal directories with briefs and result files; nobody is spawned. The orchestration flow (`agent-orchestrator`) runs workers and reviewers in other AI CLIs and only starts when the user asks. Do not mix them in one task. The earlier work-package flow (`eng-director`, `work-package-executor`, `package-reviewer`) was retired: its contract files were specific to another project and are no longer in this repo. When to use agents or other AIs at all: `ai/rules/agent-usage.md`.
+The orchestration flow (`agent-orchestrator`) runs workers and reviewers in other AI CLIs and only starts when the user asks. When to use agents or other AIs at all: `ai/rules/agent-usage.md`.
 
 ## Shared skills versus project skills
 

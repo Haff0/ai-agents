@@ -207,11 +207,11 @@ function Get-WorktreeSnapshot {
     param([string]$WorktreePath)
     $changed = @(Invoke-GatedGit -Root $WorktreePath -GitArgs 'status', '--short' 2>$null | Where-Object { $_ -notmatch ' \.ai-worker-.*-last\.md$' })
     $diffStat = ((Invoke-GatedGit -Root $WorktreePath -GitArgs 'diff', '--stat', 'HEAD' 2>$null) -join "`n").Trim()
-    # Zero-context diff: only the changed lines, and it is cut to a small excerpt anyway.
+    # Zero-context diff: only the changed lines. The prompt builders cap it per target.
     $diffRaw = ((Invoke-GatedGit -Root $WorktreePath -GitArgs 'diff', '-U0', 'HEAD' 2>$null) -join "`n").Trim()
     $summary = "Changed files:`n" + ($(if ($changed.Count -gt 0) { $changed -join "`n" } else { '(none)' })) +
                "`n`nDiff stat:`n" + ($(if ($diffStat) { $diffStat } else { '(none)' })) +
-               "`n`nDiff excerpt:`n" + (Limit-PromptText -Text $diffRaw -MaxChars 1200)
+               "`n`nDiff:`n" + (Hide-Secret $diffRaw)
 
     # Size of the change: files from `status --short` (includes untracked), changed lines from `diff --numstat`
     # plus the line count of untracked files (a new directory counts as large).
@@ -457,7 +457,7 @@ function Invoke-ExecuteWithReplanLoop {
 
     while ($true) {
         $execIndex++
-        $execPrompt = New-ExecutorPrompt -TaskText $TaskText -PlanText $PlanRef.Value -VerifyCommand $VerifyCommand -FeedbackText $feedback
+        $execPrompt = New-ExecutorPrompt -TaskText $TaskText -PlanText $PlanRef.Value -VerifyCommand $VerifyCommand -FeedbackText $feedback -ExecutorTarget $Prof.executor.target
         $exec = Invoke-ExecutorPhase -PromptText $execPrompt -ArtifactName "exec-$($script:ReplanCycles)-$execIndex" -WorkerPath $WorkerPath -Prof $Prof
         $lastReply = $exec.reply
 

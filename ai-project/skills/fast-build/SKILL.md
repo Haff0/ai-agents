@@ -11,7 +11,7 @@ description: Build and test Membership, Ticketing, Stock, Partner or ecr-tms-api
 
 - Applies to `Membership`, `Ticketing`, `Stock`, `Partner` and `ecr-tms-api` in this workspace. `Partner` and `ecr-tms-api` do not carry the large BoApi migration set, so their `local/fast-build` is a plain branch of `origin/<devBranch>` (no Baseline squash): create it with `git branch local/fast-build origin/<devBranch>` in `src/<Repo>` (`devBranch` in `ai-project/repos.json`; `origin/develop` for `Partner`, `origin/dev` for `ecr-tms-api`); `Start-FastBuild.ps1` keeps it up to date. The build project is `buildProject` in `ai-project/repos.json` (`ECR.TMS.API/ECR.TMS.API.csproj` for `ecr-tms-api`).
 - Every build or test runs in `worktree\wt-<Repo>\fast-build-<task>` (enforced by `ai/hooks/build-guard-hook.ps1`). Never build in `src/<Repo>`, the task worktree, or the base worktree (except cache refresh).
-- Permission rules live solely in `ai/rules/build-test.md` ("Ngoại lệ"): build/test inside `fast-build-<task>` is pre-authorized after code changes; run it as step 5 verification without asking again.
+- Permission rules live solely in `ai/rules/build-test.md` ("Được phép tự động chạy"): build/test inside `fast-build-<task>` is pre-authorized after code changes; run it as step 5 verification without asking again.
 - New EF migrations use the `add-migration` skill (`migration-<task>`).
 
 ## Prepare, build and test

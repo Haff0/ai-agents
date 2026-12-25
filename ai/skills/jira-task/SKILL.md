@@ -19,7 +19,7 @@ description: Use when the user gives a Jira key/link (such as ABC-123) or asks t
 
 ## Step 1 - Intake from Jira
 
-Fetch the issue with `twg` or Atlassian MCP (`getJiraIssue`; use JQL/changelog if `parent`/`issuelinks` are missing). Do not run legacy Jira REST scripts with hardcoded tokens (`COR-0027`). Read Description, Comments, Attachments and linked issues.
+Fetch the issue with `twg` or Atlassian MCP (`getJiraIssue`; use JQL/changelog if `parent`/`issuelinks` are missing). Do not run legacy Jira REST scripts with hardcoded tokens. Read Description, Comments, Attachments and linked issues.
 
 Always name the fields you need; `view: evidence` and unfiltered results are mostly metadata:
 
@@ -27,7 +27,7 @@ Always name the fields you need; `view: evidence` and unfiltered results are mos
 - Parent: `getJiraIssue` with `fields: ["summary","description","status"]`; read its comments when the requirement is unclear or contradictory.
 - Siblings: one JQL search (`parent = <PARENT-KEY>`) with `fields: ["summary","status"]`. Open a sibling's description only when the task depends on it.
 
-Which tool (measured on one issue, 2026-12-09):
+Which tool:
 
 - Reading the requirement (description, comments): Atlassian MCP as above, or `twg jira workitem get <KEY>` in its default text output (about 6 KB). Both keep the description's headings, lists and code blocks.
 - Quick facts in a script or check (summary, status, assignee): `acli jira workitem view <KEY> --fields "summary,status,assignee"` in plain text (about 3 KB). Its plain-text description loses headings and line breaks, so do not read the requirement from it.

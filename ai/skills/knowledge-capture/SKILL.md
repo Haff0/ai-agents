@@ -5,7 +5,7 @@ description: Queue what was learned in this thread into the two knowledge tiers 
 
 # Knowledge capture
 
-Goal: every thread leaves behind the reusable facts it established, so later sessions start smarter. The whole loop is automatic: capture here, then the daily routine `daily-knowledge-distill` verifies, merges, writes cards, regenerates the INDEX and publishes. **Never ask the user to approve a capture**; the user only reviews the changelog afterwards. Design: plan 084 (`<docs-dir>/ai-plans/084-knowledge-tiers.md`).
+Goal: every thread leaves behind the reusable facts it established, so later sessions start smarter. The whole loop is automatic: capture here, then the daily routine `daily-knowledge-distill` verifies, merges, writes cards, regenerates the INDEX and publishes. **Never ask the user to approve a capture**; the user only reviews the changelog afterwards.
 
 `<knowledge-dir>` and `<docs-dir>` are `paths.knowledgeDir` and `paths.docsDir` of `ai/project.json`.
 

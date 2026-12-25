@@ -63,7 +63,7 @@ Commit: small commits on the task branch, message style of the repository; do no
 Reply: a short summary, the commits made, what you could not do, and anything you changed outside the scope (say so).
 ```
 
-Rules: one narrow task per brief; no secrets; say what NOT to do as clearly as what to do; name shared files that another writer also edits so the worker avoids them. Token cost rules (`path:line` pointers, short reply format, default effort `medium`, push check before an isolated worktree, one fresh session per phase of a long plan): `../../rules/agent-usage.md`, section "Giao việc tiết kiệm token".
+Rules: one narrow task per brief; no secrets; say what NOT to do as clearly as what to do; name shared files that another writer also edits so the worker avoids them. Token cost rules (`path:line` pointers, short reply format, default effort `medium`, push check before an isolated worktree, one fresh session per phase of a long plan): `../../rules/agent-cli-details.md`, section "Giao việc tiết kiệm token".
 
 ## 4. Run it
 
@@ -71,7 +71,7 @@ Rules: one narrow task per brief; no secrets; say what NOT to do as clearly as w
 - A run can take many minutes: run it in the background and do something useful, do not poll. Use `-DryRun` first when a command line is new to you.
 - A non-zero exit, a timeout or an empty diff is a result, not something to retry blindly: read `lastMessageFile`, then decide.
 - A Codex worker usually cannot run the tests it wrote (its sandbox blocks `git clone` and `git worktree add`, and it cannot commit): run them yourself after the worker ends, and expect to commit for it (`Invoke-AiWorkerBatch.ps1 -Commit`).
-- `agy` as a reviewer through `ask-ai.ps1 -WorkDir <worktree>`: say in the brief "use only your file-reading tool, no shell commands". Without it a call failed with `empty-answer` after 47 s (the headless mode denies shell commands); with it a one-file review took 5 minutes, so give `-TimeoutSec 600` and run it in the background (plan 080 pilot, 2026-11-27).
+- `agy` as a reviewer through `ask-ai.ps1 -WorkDir <worktree>`: say in the brief "use only your file-reading tool, no shell commands". Without it the call can fail with `empty-answer` (the headless mode denies shell commands). A review is slow, so give `-TimeoutSec 600` and run it in the background.
 
 ## 5. Check it yourself (never trust the reply)
 
@@ -108,7 +108,7 @@ Record cost facts that you can observe (duration, number of rounds); do not inve
 
 ## Speed and cost
 
-Every delegated call has a fixed cost before any real work: about 5 seconds, and for Codex about 5 000 tokens, even for a one-word answer (measured, one machine, plan 078). Trimming options did not change it (see the rule file). So the way to be fast is fewer and parallel calls, not tweaks to one call:
+Every delegated call has a fixed start-up cost in time and tokens, even for a one-word answer. So the way to be fast is fewer and parallel calls, not tweaks to one call:
 
 - **Do not delegate trivial work.** A lookup you can do with one search, or a question you can answer from what you already read, costs more as a delegated call.
 - **Batch related questions into one call.** Three small questions asked together took about the same time as one (11 s against 33 s for three calls in a row) and paid the fixed cost once.

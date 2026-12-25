@@ -233,7 +233,7 @@ $brief = $prompt   # the caller's text; the audit measures this, not the instruc
 $runDir = $wt
 if ($family -eq 'claude') {
     $runDir = $repoRoot
-    $prompt = "Work ONLY inside this task worktree: $wt (branch $branch). Edit files there by absolute path and run the project's build or test commands from that directory. Never edit or commit in $repoRoot itself (edits there are denied). The worktree already exists: do not create or remove worktrees. Do not write task logs or documentation files; report what you did in your final reply and the orchestrator logs it.`n`n" + $prompt
+    $prompt = "Work ONLY inside this task worktree: $wt (branch $branch). Edit files there by absolute path and build or test them with the fast-build skill, never with dotnet build, dotnet test or msbuild directly. Never edit or commit in $repoRoot itself (edits there are denied). The worktree already exists: do not create or remove worktrees. Do not write task logs or documentation files; report what you did in your final reply and the orchestrator logs it.`n`n" + $prompt
 }
 elseif ($family -eq 'vibe') {
     $prompt = "Work ONLY inside this task worktree: $wt (branch $branch). Use paths relative to $wt; never read or write anything outside $wt and never create or remove worktrees. Do not write task logs or documentation files; report what you did in your final reply.`n`n" + $prompt

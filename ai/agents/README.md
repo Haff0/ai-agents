@@ -40,9 +40,9 @@ The formats follow each vendor's documented agent file layout. Checked against t
 
 ## Which step uses which agent
 
-Policy (when an agent may be used at all): `ai/rules/agent-usage.md`, section "Chính sách subagent và giao việc". By default no step below uses an agent; the middle column is what the user may ask for.
+Policy (when an agent may be used at all): `ai/rules/agent-usage.md`, section "Chính sách subagent và giao việc". Subagents may be used whenever they help (`AGENTS.md`); calling another AI CLI or provider (`agy-reader`, `codex-reviewer`, `ask-ai.ps1`, workers) needs an explicit user request. The middle column says where an agent can help.
 
-| Step of `task-workflow` | Default | If the user allows or asks | Agent |
+| Step of `task-workflow` | Without an agent | Where an agent helps | Agent |
 |---|---|---|---|
 | 1 Intake | AI reads the source itself | broad "where is X" search | `repo-explorer` |
 | 2 Research code | AI reads the code itself | wide search needing only a conclusion; a huge file | `repo-explorer`; `agy-reader` |
@@ -52,7 +52,7 @@ Policy (when an agent may be used at all): `ai/rules/agent-usage.md`, section "C
 | 6 Review / handover | AI self-reviews the diff | independent review of the uncommitted diff | `change-reviewer`; `codex-reviewer` for a different model family |
 | after any turn that changed root-repo files | `ai/tools/Publish-RootRepo.ps1` (script, standing permission; no agent) | - | - |
 
-Briefing and cost rules for any delegated call (`path:line` pointers, short reply format, effort `medium`, `Test-IsolationReady.ps1` before an isolated worktree): `ai/rules/agent-usage.md`, section "Giao việc tiết kiệm token".
+Briefing and cost rules for any delegated call (`path:line` pointers, short reply format, effort `medium`, `Test-IsolationReady.ps1` before an isolated worktree): `ai/rules/agent-cli-details.md`, section "Giao việc tiết kiệm token".
 
 At step 6 the AI offers the review in one line only when the change is non-trivial (several files, or logic that tests do not cover); it never starts it without the user's answer.
 
@@ -73,7 +73,7 @@ The Claude hook `ai/hooks/sync-agents-hook.ps1` runs the sync after an edit of `
 
 1. Create `ai/agents/<name>.md` in the format above.
 2. Run `pwsh ai/tools/Sync-Agents.ps1`.
-3. Add a row to the table "Which step uses which agent". `AGENTS.md` forbids subagents unless the user asks; an agent that needs a standing permission must be named in `AGENTS.md`.
+3. Add a row to the table "Which step uses which agent". Subagents are free to use (`AGENTS.md`); an agent that calls another AI needs an explicit user request, and one that needs a standing permission must be named in `AGENTS.md`.
 
 ## Adding a CLI
 
