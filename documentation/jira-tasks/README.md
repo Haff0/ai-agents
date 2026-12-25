@@ -24,7 +24,7 @@ Task lớn nhiều workstream vẫn dùng `documentation/engineering-director/<s
 | YS-12599 | BE - Google Authenticator setup, change, recovery codes and reset | PR pending | [log](jt-ecr-tms-api/ys-12599/log.md) |
 | YS-12595 | Sign in with password and Google Authenticator code | PR #22 pending (skip code check until YS-12599) | [log](jt-ecr-tms-api/ys-12595/log.md) |
 | YS-12592 | Add CSharpier config to dev | PR #7 open | [log](jt-ecr-tms-api/ys-12592/log.md) |
-| YS-12600 | Admins: first admin script, invite and remove | PR 27 open (first admin script) | [log](jt-ecr-tms-api/ys-12600/log.md) |
+| YS-12600 | Admins: first admin script, invite and remove | Email links changed, uncommitted | [log](jt-ecr-tms-api/ys-12600/log.md) |
 | YS-12596 | Send emails through SendGrid | Merged dev into PR 10 refactor branch | [log](jt-ecr-tms-api/ys-12596/log.md) |
 | YS-12591 | ECR TMS API and admin portal (phase 1) | mới tạo log, chưa làm gì | [log](jt-ecr-tms-api/ys-12591/log.md) |
 | YS-12472 | Ability to swap the primary account holder | mới tạo log, chưa làm gì | [log](jt-Membership/ys-12472/log.md) |
