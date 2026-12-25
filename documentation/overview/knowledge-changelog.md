@@ -2,6 +2,14 @@
 
 Nhật ký do routine `daily-knowledge-distill` ghi sau mỗi lượt (mới nhất ở trên): thẻ mới, thẻ sửa, thẻ gỡ và mục bị loại ở cả hai tầng kiến thức. Đây là chỗ người dùng review; muốn đổi cách hệ thống học thì sửa `ai-project/routines/daily-knowledge-distill/SKILL.md` hoặc skill `knowledge-capture`. Thiết kế: [plan 084](../ai-plans/084-knowledge-tiers.md).
 
+## 2026-12-25
+
+- Thẻ mới, tổng quát: `K-playwright-003`, `K-playwright-004` (`knowledge/playwright.md`): checkbox Angular Material, profile trình duyệt bị khóa; `K-pytest-001` (`knowledge/pytest.md`): lỗi teardown của fixture báo ERROR.
+- Thẻ mới, dự án: `K-uat-testing-004` (`documentation/overview/knowledge/uat-testing.md`): bộ test `tests/uat-web`.
+- Thẻ sửa, dự án: `K-uat-testing-002`: thêm Country là trường bắt buộc.
+- Thẻ gỡ, mục bị loại: không có.
+- Session đã đọc: 2 (995c0e03, f3ba05d4; nội dung gần trùng nhau).
+
 ## 2026-12-24
 
 - Thẻ mới, dự án: `K-renewal-008` (`documentation/membership/knowledge/renewal.md`): luồng `CancelSubscription` tắt `AutoRenewal`, khác `CancelMember` và `CancelMemberByChargeId`.

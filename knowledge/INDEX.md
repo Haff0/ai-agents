@@ -39,6 +39,12 @@ Mỗi thẻ một dòng: chỉ mở file chủ đề của thẻ liên quan đ�
 
 - `K-playwright-001` ng-select và mat-select không dùng được selectOption: Tự động điền form Angular bằng Playwright, `selectOption` báo lỗi phần tử không phải select, dropdown không chọn được.
 - `K-playwright-002` Lưu trang đã render để xem offline bằng MHTML: Lưu trang web đã render để xem offline, HTML lưu ra mất giao diện.
+- `K-playwright-003` Checkbox Angular Material: bấm khung bao thay vì input: Playwright không tick được checkbox Angular Material hoặc checkbox tùy biến.
+- `K-playwright-004` Profile trình duyệt đang mở thì không launch thêm được: `launch_persistent_context` lỗi, exit code 21, profile bị khóa.
+
+## [pytest](pytest.md)
+
+- `K-pytest-001` Lỗi ở teardown của fixture được báo là ERROR: Fixture tự kiểm tra lỗi (5xx, JS error) sau `yield`, test hiện ERROR thay vì FAILED.
 
 ## [search](search.md)
 
