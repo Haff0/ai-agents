@@ -12,6 +12,7 @@
 *.pem
 *.pfx
 *.key
+secrets/
 
 # --- Per-machine AI tool settings ---
 .claude/settings.local.json
