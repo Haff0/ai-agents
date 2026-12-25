@@ -68,6 +68,16 @@ try {
     $count = (& git -C $f.Ws rev-list --count HEAD 2>&1)
     Assert 'secret: no commit' ("$count".Trim() -eq '1') "count=$count"
 
+    # 3b. A secret in an unpushed commit stops the push, even when nothing secret is pending
+    $f = New-Fixture 'unpushed'
+    New-Item -ItemType Directory -Path (Join-Path $f.Ws 'secrets') | Out-Null
+    Set-Content (Join-Path $f.Ws 'secrets/db.uat.json') 'x'
+    G $f.Ws add -A; G $f.Ws commit -m 'Add secret'
+    Set-Content (Join-Path $f.Ws 'ok.txt') 'ok'
+    $r = Invoke-Publish $f.Ws
+    Assert 'unpushed secret: stopped' ($r.Code -eq 1 -and $r.Json.line -match 'secrets/db\.uat\.json') $r.Raw
+    Assert 'unpushed secret: not pushed' ("$(& git -C $f.Bare rev-list --count test-main 2>&1)".Trim() -eq '1')
+
     # 4. Dry run changes nothing
     $f = New-Fixture 'dry'
     Set-Content (Join-Path $f.Ws 'docs.md') 'doc'

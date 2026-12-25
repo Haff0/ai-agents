@@ -46,3 +46,4 @@ _Chưa có mục nào._
 - **P-009** [minor] Nhãn phân biệt môi trường test/UAT trên email (`EnvironmentLabel`) mặc định rỗng và không kiểm tra theo môi trường chạy: đảm bảo môi trường không phải Production không thể gửi email thiếu dấu hiệu `[UAT]` khi quên gán nhãn. (x1, ecr-tms-api, PR #6)
 - **P-010** [minor] Boundary gửi email nhận `Link` dạng chuỗi đầy đủ từ caller dù đã cấu hình `Portal:BaseUrl`: tạo link từ đường dẫn tương đối hoặc kiểm tra origin khớp `Portal:BaseUrl` tại sender trước khi gửi. (x1, ecr-tms-api, PR #6)
 - **P-011** [minor] Model email cảnh báo nội bộ cho phép caller truyền tự do `To` thay vì gắn cố định với `Alerts:Email`: bỏ tham số `To` tự do hoặc ép đối chiếu khớp `Alerts:Email` tại sender. (x1, ecr-tms-api, PR #6)
+- **P-012** [major] Link gửi qua email đặt token một lần sau `?`: đặt sau `#` để token không vào log load balancer/WAF, và khớp quy tắc đặc tả nếu đặc tả đã nêu. (x1, ecr-tms-api, PR #35)

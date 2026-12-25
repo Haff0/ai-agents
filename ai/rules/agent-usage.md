@@ -15,7 +15,7 @@ Mọi skill và rule khác chỉ trỏ về đây, không tự nêu lại chính
 | Việc | Dùng | Ghi chú |
 |---|---|---|
 | Tìm kiếm rộng, chỉ cần kết luận | agent `repo-explorer` (T1, chỉ đọc) | |
-| Review độc lập diff chưa commit | agent `change-reviewer` (T2, chỉ đọc) | cùng nhà cung cấp với AI chính |
+| Review độc lập diff của task (đã commit, đã stage, file mới) | agent `change-reviewer` (T2, chỉ đọc) | cùng nhà cung cấp với AI chính |
 | Review bằng model khác họ | agent `codex-reviewer`, hoặc `ask-ai.ps1 -Target <ai>` | chỉ target `verified: true` |
 | Đọc file rất lớn | agent `agy-reader` | prompt phải bảo agy dùng công cụ xem file, không dùng shell |
 | Nhiều câu hỏi hoặc review chỉ-đọc độc lập cùng lúc | gateway `fanout` (`ai/tools/agent-gateway/scripts/Invoke-Gateway.ps1`) | xoay tài khoản codex, chỉ nhận chữ; mục "Gateway" dưới đây |

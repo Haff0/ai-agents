@@ -31,6 +31,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'lib/LeakScan.ps1')
 $script:ws = if ($Workspace) { [IO.Path]::GetFullPath($Workspace) } else { [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..\..')) }
 $script:gateway = Join-Path $PSScriptRoot 'git/Invoke-Git.ps1'
 $script:maxSubject = 72
@@ -107,6 +108,17 @@ try {
     # 5. Add and commit
     $add = Invoke-G @('add', '-A')
     if ($add.Code -ne 0) { Stop-Run "add failed: $(Get-FirstLine $add)" }
+
+    # Secrets in the staged change and in every commit that is not on the remote yet.
+    $range = "origin/$Branch..HEAD"
+    $names = @((Invoke-G @('diff', '--cached', '--name-only')).Lines) + @((Invoke-G @('log', '--format=', '--name-only', '--diff-filter=AMR', $range)).Lines)
+    $patch = @((Invoke-G @('diff', '--cached', '--no-color')).Lines) + @((Invoke-G @('log', '--format=', '-p', '--no-color', $range)).Lines)
+    $found = @(@(Find-SecretPaths $names) + @(Find-SecretLines $patch) | Sort-Object -Unique)
+    if ($found.Count -gt 0) {
+        [void](Invoke-G @('reset', '-q'))
+        Stop-Run "secrets found in staged or unpushed changes: $($found -join ', ')" @{ files = $found }
+    }
+
     $commit = Invoke-G @('commit', '-m', $msg)
     if ($commit.Code -ne 0) { Stop-Run "commit failed: $(Get-FirstLine $commit)" }
 
