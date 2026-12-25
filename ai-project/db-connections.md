@@ -10,7 +10,7 @@ pwsh ai/tools/db/Invoke-DbQuery.ps1 -Env <env> -File Sql/ai/<yyyy-MM-dd>/<script
 
 Quy tắc đầy đủ: `ai/rules/database-access.md`.
 
-## 16 môi trường
+## 17 môi trường
 
 | `-Env` | Login chỉ đọc | Ghi chú (client, loại môi trường) |
 |---|---|---|
@@ -19,6 +19,7 @@ Quy tắc đầy đủ: `ai/rules/database-access.md`.
 | `cadw` | chưa | UAT; truy vấn qua `haff` |
 | `cadwpre` | chưa |  |
 | `cadwtmp` | chưa | Bản UAT cũ, dữ liệu đã làm mờ |
+| `dtms` | chưa |  |
 | `gwr` | chưa | UAT; truy vấn qua `haff` |
 | `haff` | có | SQL Server local; cửa truy vấn UAT (`ai-project/db-access.md`) |
 | `hcc` | chưa | UAT; truy vấn qua `haff` |

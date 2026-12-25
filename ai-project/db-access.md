@@ -23,6 +23,7 @@
 | `UAT_Ticketing` (mặc định) | `DbName` | Ticketing |
 | `UAT_Stock` | `DbStockName` | Stock |
 | `UAT_Customer` | `DbCustomerName` | Customer |
+| `UAT_Tms` | `DbTmsName` | ECR TMS (synonym ở schema `DLSPA_dbo`) |
 
 Mỗi bảng là synonym `<CLIENT>_<schema>.<Table>`, ví dụ `HCC_tickets.<Table>`. Cần hai loại database trong một câu thì viết đủ ba phần, ví dụ `[$(DbCustomerName)].HCC_customer.<Table>`.
 
