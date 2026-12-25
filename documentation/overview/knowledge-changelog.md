@@ -2,6 +2,22 @@
 
 Nhật ký do routine `daily-knowledge-distill` ghi sau mỗi lượt (mới nhất ở trên): thẻ mới, thẻ sửa, thẻ gỡ và mục bị loại ở cả hai tầng kiến thức. Đây là chỗ người dùng review; muốn đổi cách hệ thống học thì sửa `ai-project/routines/daily-knowledge-distill/SKILL.md` hoặc skill `knowledge-capture`. Thiết kế: [plan 084](../ai-plans/084-knowledge-tiers.md).
 
+## 2026-12-24
+
+- Thẻ mới, dự án: `K-renewal-008` (`documentation/membership/knowledge/renewal.md`): luồng `CancelSubscription` tắt `AutoRenewal`, khác `CancelMember` và `CancelMemberByChargeId`.
+- Thẻ sửa, gỡ: không có.
+- Mục bị loại: các phát hiện downgrade, renewal, email trong session đã có thẻ (`K-renewal-004` đến `007`, `K-plan-change-007`); quan sát giao diện booking site UAT chưa kiểm chứng đủ; quy định nhập thẻ là hành vi agent.
+- Session đã đọc: 1 (51687135).
+
+## 2026-12-23
+
+- Thẻ mới, tổng quát: `K-playwright-002` (`knowledge/playwright.md`): lưu trang đã render bằng MHTML.
+- Thẻ mới, dự án: `K-customer-auth-001` (`documentation/membership/knowledge/customer-auth.md`): lấy id khách từ token; `K-devices-001` (`documentation/ecr-tms-api/knowledge/devices.md`): luật device nằm trong `DeviceRepository`; `K-errors-001` (`documentation/ecr-tms-api/knowledge/errors.md`, `suy luận`): `PersistenceException` làm lỗi trùng khoá ra 500; `K-uat-testing-003` (`documentation/overview/knowledge/uat-testing.md`): `capture.mjs` cần `--url`.
+- Thẻ sửa: `K-renewal-002` (`documentation/membership/knowledge/renewal.md`): thêm công thức ngày `RenewalDate`, tăng số lần gặp; `K-email-001` (`documentation/ecr-tms-api/knowledge/email.md`): bằng chứng cũ không còn (email đã chuyển sang Infrastructure, hàm là `AddEmail`), thêm `FromAddress`, `FromName`.
+- Thẻ gỡ: không có.
+- Mục bị loại: các quan sát chưa kiểm chứng (lỗi Edge khi mở profile, 400 `checkout_not_active_session`, đường dẫn trang quản lý membership); các phát hiện renewal, downgrade, ng-select trong session đã có thẻ; quy định nhập thẻ và hết ngân sách lượt là hành vi agent.
+- Session đã đọc: 1 (c86545b8).
+
 ## 2026-12-22
 
 - Thẻ sửa, Membership: `K-plan-change-007` (`documentation/Membership/knowledge/plan-change.md`): nâng từ `suy luận` lên `đã xác minh` (đã đọc story YS-12146 phần Email qua Jira và kiểm lại `MembershipStripeService.PlanChange.cs` không có email nào), sửa dòng bằng chứng `:94` thành `:116`/`:130`, tăng số lần gặp.

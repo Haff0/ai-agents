@@ -9,10 +9,11 @@
 
 ## K-renewal-002 · RenewalDate tính ở HandleMemberData
 - Điều cần biết: RenewalDate tính ở HandleMemberData bằng MemberHelper.GetRenewalDate(memberCharge.ValidTo) cho mọi action; nhánh Renew trong MemberSuccessHandler là dead code vì handler chỉ gọi với Purchase.
-- Khi nào dùng: Bug RenewalDate hoặc ExpiryDate khi renew.
-- Bằng chứng: `src/Membership/BoApi/Services/Helper/MemberHelper.cs:35`; `src/Membership/BoApi/Services/Handler/MemberSuccessHandler.cs:53`; phần dead code theo log ys-12503; nguồn jira ys-12503
+- Khi nào dùng: Bug RenewalDate hoặc ExpiryDate khi renew; RenewalDate lệch ExpiryDate, renewal chạy trước khi downgrade áp dụng.
+- Công thức: `GetRenewalDate` đặt ngày `MembershipConfig:MembershipRenewalDay` của tháng `ValidTo` (giá trị không hợp lệ thì lấy ngày cuối tháng), nên RenewalDate có thể đến trước ExpiryDate và `StripeJob` chạy trước khi downgrade đến hạn.
+- Bằng chứng: `src/Membership/BoApi/Services/Helper/MemberHelper.cs:35`; `src/Membership/BoApi/Common/Helpers/Settings.cs:1087`; `src/Membership/BoApi/Services/Handler/MemberSuccessHandler.cs:53`; phần dead code theo log ys-12503; nguồn jira ys-12503, session c86545b8
 - Độ tin cậy: suy luận
-- Số lần gặp: 1 · Kiểm tra lần cuối: 2026-12-15
+- Số lần gặp: 2 · Kiểm tra lần cuối: 2026-12-23
 
 ## K-renewal-003 · Gia hạn bằng thẻ trừ theo PaidTotal của client có chủ ý
 - Điều cần biết: Gia hạn bằng thẻ trừ tiền theo PaidTotal từ client có chủ ý (hỗ trợ voucher Tesco), completeMembership kiểm lại tổng.
@@ -48,3 +49,10 @@
 - Bằng chứng: `src/Membership/BoApi/Services/Jobs/MembershipJob.cs:108`, `:253`; dữ liệu UAT CADW trong session 4807374b
 - Độ tin cậy: đã xác minh
 - Số lần gặp: 1 · Kiểm tra lần cuối: 2026-12-16
+
+## K-renewal-008 · CancelSubscription là luồng tắt AutoRenewal khi hủy
+- Điều cần biết: `CancelSubscription` đặt `CancellationDate` và `AutoRenewal = false` cho lead lẫn joint member; `CancelMember` và `CancelMemberByChargeId` chỉ đặt `CancellationDate`. Theo session, DB không lưu người thao tác nên muốn biết ai hủy phải xem log app.
+- Khi nào dùng: Member bị `AutoRenewal = false` kèm `CancellationDate`, điều tra ai hoặc luồng nào hủy auto renew.
+- Bằng chứng: `src/Membership/BoApi/Services/Implement/MembershipMemberService.cs:753`, `:770`, `:1541`; session 51687135
+- Độ tin cậy: đã xác minh
+- Số lần gặp: 1 · Kiểm tra lần cuối: 2026-12-24

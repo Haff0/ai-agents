@@ -38,6 +38,7 @@ Mỗi thẻ một dòng: chỉ mở file chủ đề của thẻ liên quan đ�
 ## [playwright](playwright.md)
 
 - `K-playwright-001` ng-select và mat-select không dùng được selectOption: Tự động điền form Angular bằng Playwright, `selectOption` báo lỗi phần tử không phải select, dropdown không chọn được.
+- `K-playwright-002` Lưu trang đã render để xem offline bằng MHTML: Lưu trang web đã render để xem offline, HTML lưu ra mất giao diện.
 
 ## [search](search.md)
 

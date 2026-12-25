@@ -4,6 +4,10 @@
 
 Mỗi thẻ một dòng: chỉ mở file chủ đề của thẻ liên quan đến việc đang làm.
 
+## [customer-auth](customer-auth.md)
+
+- `K-customer-auth-001` Lấy id khách từ token, không từ header X-User-Name: Thêm endpoint website cần biết khách đang đăng nhập, dùng `AuthorizeV2`, rà lỗi IDOR.
+
 ## [data-audit](data-audit.md)
 
 - `K-data-audit-001` Đọc cột audit để biết nguồn tạo member và charge: Điều tra nguồn dữ liệu member hoặc charge. _(suy luận)_
@@ -83,12 +87,13 @@ Mỗi thẻ một dòng: chỉ mở file chủ đề của thẻ liên quan đ�
 ## [renewal](renewal.md)
 
 - `K-renewal-001` Đổi payment type khi renewal ghi AMM ngay, không hoàn tác: AMM lệch charge, đổi Card sang DD khi renewal. _(suy luận)_
-- `K-renewal-002` RenewalDate tính ở HandleMemberData: Bug RenewalDate hoặc ExpiryDate khi renew. _(suy luận)_
+- `K-renewal-002` RenewalDate tính ở HandleMemberData: Bug RenewalDate hoặc ExpiryDate khi renew; RenewalDate lệch ExpiryDate, renewal chạy trước khi downgrade áp dụng. _(suy luận)_
 - `K-renewal-003` Gia hạn bằng thẻ trừ theo PaidTotal của client có chủ ý: Review bảo mật giá gia hạn, voucher. _(suy luận)_
 - `K-renewal-004` StripeJob chọn charge theo AutoRenewal, RenewalDate và AccountStatus: Member không được auto renew, không có email renew, renewal chạy trước khi downgrade được áp dụng.
 - `K-renewal-005` ProcessChargeAsync bỏ qua charge mà không email, không log lý do: Auto renew không thu tiền, không có email renew hay email thất bại, sau downgrade hoặc với customer không có payment method mặc định.
 - `K-renewal-006` Renew thành công vẫn cập nhật joint member đã bị loại: Sửa luồng renew joint membership, member đã bị loại khi downgrade vẫn có `ExpiryDate` mới.
 - `K-renewal-007` Member hủy auto renew bị MembershipJob cho hết hạn, StripeJob bỏ qua: Không có email renew sau downgrade, chuẩn bị dữ liệu test renewal (cần `AutoRenewal = true`, payment method mặc định, `ExpiryDate` đã qua).
+- `K-renewal-008` CancelSubscription là luồng tắt AutoRenewal khi hủy: Member bị `AutoRenewal = false` kèm `CancellationDate`, điều tra ai hoặc luồng nào hủy auto renew.
 
 ## [stripe-webhook](stripe-webhook.md)
 

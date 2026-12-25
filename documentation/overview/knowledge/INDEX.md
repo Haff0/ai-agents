@@ -20,3 +20,4 @@ Mỗi thẻ một dòng: chỉ mở file chủ đề của thẻ liên quan đ�
 
 - `K-uat-testing-001` Luồng mua membership trên booking site UAT: Viết script Playwright mua membership trên booking site UAT, nút Continue bị khóa.
 - `K-uat-testing-002` Form Details khi mua membership trên booking site UAT: Viết script Playwright điền form Details khi mua membership trên UAT, nút CONTINUE TO PAYMENT bị khóa.
+- `K-uat-testing-003` capture.mjs cần --url cả ở chế độ steps: Chạy kịch bản steps trên UAT bằng `capture.mjs`.

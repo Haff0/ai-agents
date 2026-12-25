@@ -13,3 +13,10 @@
 - Bằng chứng: HTML trang Details lưu từ booking site UAT CADW ngày 2026-12-15 (`.ai-run/web-capture/html/cadw-details.html`, không nằm trong Git), session ddd11d14
 - Độ tin cậy: đã xác minh
 - Số lần gặp: 1 · Kiểm tra lần cuối: 2026-12-18
+
+## K-uat-testing-003 · capture.mjs cần --url cả ở chế độ steps
+- Điều cần biết: `capture.mjs` bắt buộc có `--url` ở mọi chế độ, kể cả `--mode steps`; thiếu thì dừng ngay lúc khởi động.
+- Khi nào dùng: Chạy kịch bản steps trên UAT bằng `capture.mjs`.
+- Bằng chứng: `ai/tools/web-capture/capture.mjs:34`; session c86545b8
+- Độ tin cậy: đã xác minh
+- Số lần gặp: 1 · Kiểm tra lần cuối: 2026-12-23
