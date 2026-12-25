@@ -12,3 +12,4 @@ documentation/pr-reviews/pr-<Repo>/<số-PR>/
 
 | PR | Tiêu đề | Trạng thái | Log |
 |----|---------|------------|-----|
+| Membership-PR-2315 | Membership #2315 feature: YS-12650 Get and cancel pending downgrade | Changes needed: 1 blocker, 2 minor | [log](pr-Membership/2315/log.md) |
