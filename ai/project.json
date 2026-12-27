@@ -6,7 +6,9 @@
     "Ticketing",
     "Stock",
     "Partner",
-    "ecr-tms-api"
+    "ecr-tms-api",
+    "Haff-Window",
+    "smooth"
   ],
   "paths": {
     "reposDir": "src",

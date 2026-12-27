@@ -28,5 +28,15 @@
     "codeRoot": "src/ecr-tms-api",
     "buildProject": "ECR.TMS.API/ECR.TMS.API.csproj",
     "remote": { "provider": "bitbucket", "repo": "ecr-tms-api" }
+  },
+  "Haff-Window": {
+    "devBranch": "main",
+    "codeRoot": "src/Haff-Window",
+    "remote": { "provider": "github", "repo": "Haff0/Haff-Window" }
+  },
+  "smooth": {
+    "devBranch": "main",
+    "codeRoot": "src/smooth",
+    "remote": { "provider": "github", "repo": "fursonek/smooth", "note": "third-party upstream (GPL-3.0); do not push" }
   }
 }
