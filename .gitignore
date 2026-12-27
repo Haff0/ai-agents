@@ -124,6 +124,7 @@ documentation/**
 # Workspace maintenance (plan 085): weekly report and the backlog of proposed changes, reviewed by the user through git.
 !documentation/overview/maintenance-backlog.md
 !documentation/overview/maintenance-log.md
+!documentation/overview/smooth-distilled.md
 
 # --- Runs dashboard test fixtures: their live/*.log files are sample data, not logs ---
 !ai/tools/runs-dashboard/tests/fixtures/**/*.log
