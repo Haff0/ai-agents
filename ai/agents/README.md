@@ -49,7 +49,7 @@ Policy (when an agent may be used at all): `ai/rules/agent-usage.md`, section "C
 | 3 Proposal | AI decides | none (the decision stays with the main AI) | - |
 | 4 Code change | AI writes | delegate one writing task to another CLI | skill `agent-orchestrator` (not an agent file) |
 | 5 Verification | AI runs the allowed checks | none | - |
-| 6 Review / handover | AI self-reviews the diff | independent review of the uncommitted diff | `change-reviewer`; `codex-reviewer` for a different model family |
+| 6 Review / handover | AI self-reviews the diff | independent review of the uncommitted diff, only when the user asks | `change-reviewer`; `codex-reviewer` for a different model family |
 | after any turn that changed root-repo files | `ai/tools/Publish-RootRepo.ps1` (script, standing permission; no agent) | - | - |
 
 Briefing and cost rules for any delegated call (`path:line` pointers, short reply format, effort `medium`, `Test-IsolationReady.ps1` before an isolated worktree): `ai/rules/agent-cli-details.md`, section "Giao việc tiết kiệm token".

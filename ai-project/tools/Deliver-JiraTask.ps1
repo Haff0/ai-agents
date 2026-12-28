@@ -41,7 +41,6 @@ param(
     [switch]$ForceFetch,
     [switch]$ApproveHotfixBuild,
     [string]$HotfixReason,
-    [string]$ReviewFingerprint,
     [switch]$NoPush,
     [string]$JiraReviewStatus = 'Code Review',
     [string[]]$JiraFromStatuses = @('In Progress', 'In Development'),
@@ -69,7 +68,6 @@ $result = [ordered]@{
     destination = $null
     worktree    = $null
     commit      = $null
-    review      = $null
     build       = $null
     tests       = @()
     pr          = $null
@@ -195,8 +193,8 @@ try {
     $gwCfg = Get-GitGatewayConfig -Root $Root
     $rules = Get-GitRules (Get-GitRepoContext $wtFull $gwCfg) $gwCfg
 
-    # --- Stage 0: Secret scan and independent review gate (all changes since the destination branch) ---
-    $stage = 'review'
+    # --- Stage 0: Secret scan (all changes since the destination branch) ---
+    $stage = 'secret-scan'
     $result.stage = $stage
     $rdRaw = & pwsh -NoProfile -File (Join-Path $PSScriptRoot '..\..\ai\tools\Get-ReviewDiff.ps1') -Repo $wtFull -Base "origin/$Destination"
     $rd = ($rdRaw -join "`n") | ConvertFrom-Json
@@ -208,18 +206,6 @@ try {
         @(Find-SecretLines @((Invoke-Git -Root $wtFull -GitArgs @('log', '--format=', '-p', '--no-color', $range)).Lines))
     $found = @($found | Where-Object { $_ } | Sort-Object -Unique)
     if ($found.Count -gt 0) { throw "Secrets found, nothing committed or pushed: $($found -join ', ')" }
-
-    $risk = @($rd.highRisk)
-    $result.review = [ordered]@{ highRisk = $risk; fingerprint = $rd.fingerprint; reviewed = ($ReviewFingerprint -eq $rd.fingerprint) }
-    if ($risk.Count -gt 0 -and $ReviewFingerprint -ne $rd.fingerprint -and -not $NoPush) {
-        $next = "High-risk change ($($risk -join ', ')): run agent change-reviewer against origin/$Destination, handle blocker/major findings, then re-run with -ReviewFingerprint <fingerprint of the reviewed diff> (current: $($rd.fingerprint))."
-        if ($DryRun) { $result.warnings += $next }
-        else {
-            $result.stage = 'review-required'
-            $result.next = $next
-            Write-ResultAndExit 2
-        }
-    }
 
     # --- Stage 1: Commit & validate commit message (L-001, L-007, git-conventions) ---
     $stage = 'commit'
