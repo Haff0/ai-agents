@@ -217,6 +217,21 @@ try {
     Set-Content "$wt/new.txt" 'x'
     No $project @('worktree', 'remove', '--force', $wt)
 
+    # Per-repo rules of the project (optional script).
+    $context = @{ Kind = 'project'; Name = 'custom-repo' }
+    $base = Get-GitRules $context $config
+    New-Item -ItemType Directory -Force "$ws/ai-project/tools/git" | Out-Null
+    Set-Content "$ws/ai-project/tools/git/GitGateway.ps1" @'
+param([string]$Repo, [hashtable]$Rules)
+if ($Repo -eq 'custom-repo') { @{ CommitPattern = '^custom: '; Protected = @() } }
+'@
+    $custom = Get-GitRules $context $config
+    Assert 'project script replaces a naming rule' ($custom.CommitPattern -eq '^custom: ')
+    Assert 'project script cannot drop protected branches' (($custom.Protected -join ',') -eq ($base.Protected -join ','))
+    $other = Get-GitRules @{ Kind = 'project'; Name = 'other-repo' } $config
+    Assert 'project script leaves other repos alone' ($other.CommitPattern -eq $base.CommitPattern)
+    Remove-Item -LiteralPath "$ws/ai-project/tools/git/GitGateway.ps1"
+
     # Workspace repo.
     G -C $ws add -A
     Ok $ws @('commit', '-m', 'docs: update rules')

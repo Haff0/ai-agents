@@ -17,6 +17,8 @@
 
 Chỉ lệnh và tùy chọn trong danh sách cho phép mới chạy; tùy chọn lạ hoặc viết tắt bị từ chối. Chi tiết dự án (định dạng nhánh và commit, nhánh được bảo vệ, file cấm) nằm ở file `gitPolicyFile` trong `ai/project.json`; phần chung ở `ai/rules/git-guard-policy.json`.
 
+Quy tắc đặt tên riêng cho từng repo (không bắt buộc) nằm ở `ai-project/tools/git/GitGateway.ps1`. Gateway chỉ chạy script này khi file tồn tại, và chỉ lấy lại định dạng nhánh và commit; nhánh được bảo vệ, file cấm và các lệnh bị từ chối không đổi được. Script lỗi thì lệnh bị chặn.
+
 | Việc | Quy tắc |
 |---|---|
 | Luôn bị từ chối | push `--force`, `--delete`, `--mirror`, `--tags`, `--no-verify`; `reset --hard`; `clean`; `restore`/`checkout` file; `stash drop`/`clear`; tạo, xóa tag; sửa `config`, `remote`; `init`, `clone`, `gc`, `update-ref`, `submodule`; rebase tương tác |

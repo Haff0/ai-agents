@@ -95,7 +95,21 @@ function Get-GitRules {
     $rules.MaxSubject = [int]$p.maxSubject
     $rules.Forbidden = @($p.forbiddenFiles)
     $rules.Ignorable = @($p.ignorableStatus)
+    if ($Context.Kind -eq 'project') { Merge-ProjectGitRules $rules $Context.Name $Config.Root }
     return $rules
+}
+
+# Optional per-repo naming rules of the project. The script gets a copy and only its naming keys are taken back,
+# so protected branches, forbidden files and the denied commands cannot be changed by it. A broken script throws.
+function Merge-ProjectGitRules {
+    param([hashtable]$Rules, [string]$Repo, [string]$Root)
+    $path = Join-Path $Root 'ai-project\tools\git\GitGateway.ps1'
+    if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { return }
+    $custom = & $path -Repo $Repo -Rules $Rules.Clone()
+    if (-not $custom) { return }
+    foreach ($key in 'NewBranch', 'NewBranchHint', 'CommitPattern', 'CommitHint') {
+        if ($custom.ContainsKey($key)) { $Rules[$key] = $custom[$key] }
+    }
 }
 
 # Parses the options of one subcommand against an allowlist, so abbreviated or unknown options are refused.
