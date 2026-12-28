@@ -17,7 +17,7 @@ Task lớn nhiều workstream vẫn dùng `documentation/engineering-director/<s
 
 | Key | Tiêu đề | Status | Log |
 | --- | --- | --- | --- |
-| YS-12530 | FE - Show Direct Debit details and allow members to change their bank account | Researched comment 119902: date follows DD job schedule; awaiting reply | [log](jt-Membership/ys-12530/log.md) |
+| YS-12530 | FE - Show Direct Debit details and allow members to change their bank account | Comment 119902: need RenewalDate/ValidTo of UAT member to explain date | [log](jt-Membership/ys-12530/log.md) |
 | YS-12658 | Job creating 2 active digital card records | PR 2317 to dev in review; cadw hotfix pending | [log](jt-Membership/ys-12658/log.md) |
 | YS-12652 | BE - Support downgrade data in UpgradeMembership API | mới tạo log, chưa làm gì | [log](jt-Membership/ys-12652/log.md) |
 | YS-12650 | BE - Get and cancel current downgrade for user | PR created, waiting review | [log](jt-Membership/ys-12650/log.md) |
