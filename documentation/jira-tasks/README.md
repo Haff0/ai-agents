@@ -17,6 +17,7 @@ Task lớn nhiều workstream vẫn dùng `documentation/engineering-director/<s
 
 | Key | Tiêu đề | Status | Log |
 | --- | --- | --- | --- |
+| HW-2 | Cau hinh ghim, an/hien thanh tren va duoi, muc pin | code xong, chua commit | [log](jt-Haff-Window/hw-2/log.md) |
 | YS-12530 | FE - Show Direct Debit details and allow members to change their bank account | Comment 119902: need RenewalDate/ValidTo of UAT member to explain date | [log](jt-Membership/ys-12530/log.md) |
 | YS-12658 | Job creating 2 active digital card records | PR pending | [log](jt-Membership/ys-12658/log.md) |
 | YS-12652 | BE - Support downgrade data in UpgradeMembership API | PR 2322 (e4ed592d), Code Review | [log](jt-Membership/ys-12652/log.md) |
