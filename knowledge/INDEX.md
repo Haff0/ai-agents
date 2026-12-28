@@ -30,6 +30,10 @@ Mỗi thẻ một dòng: chỉ mở file chủ đề của thẻ liên quan đ�
 
 - `K-dotnet-http-001` HttpClient hết Timeout ném TaskCanceledException, không phải HttpRequestException: Viết wrapper gọi dịch vụ ngoài qua HttpClient hoặc SDK; hợp đồng nói chỉ ném một loại exception khi gửi lỗi; timeout lọt ra ngoài `catch (HttpRequestException)`.
 
+## [ef-core](ef-core.md)
+
+- `K-ef-core-001` Query không thấy entity mới Add khi chưa SaveChanges: tạo dòng còn thiếu rồi đồng bộ sang bản ghi liên quan trước SaveChanges; query trả null dù vừa Add.
+
 ## [git](git.md)
 
 - `K-git-001` Stash dùng chung giữa các worktree: làm nhiều worktree hoặc nhiều session trên cùng repo và cần cất tạm thay đổi.
