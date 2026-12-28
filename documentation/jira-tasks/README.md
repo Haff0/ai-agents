@@ -19,7 +19,7 @@ Task lớn nhiều workstream vẫn dùng `documentation/engineering-director/<s
 | --- | --- | --- | --- |
 | YS-12530 | FE - Show Direct Debit details and allow members to change their bank account | Comment 119902: need RenewalDate/ValidTo of UAT member to explain date | [log](jt-Membership/ys-12530/log.md) |
 | YS-12658 | Job creating 2 active digital card records | PR 2317 to dev in review; cadw hotfix pending | [log](jt-Membership/ys-12658/log.md) |
-| YS-12652 | BE - Support downgrade data in UpgradeMembership API | PR 2322 vào dev, Code Review | [log](jt-Membership/ys-12652/log.md) |
+| YS-12652 | BE - Support downgrade data in UpgradeMembership API | PR 2322 (f5a24788), Code Review | [log](jt-Membership/ys-12652/log.md) |
 | YS-12650 | BE - Get and cancel current downgrade for user | PR created, waiting review | [log](jt-Membership/ys-12650/log.md) |
 | YS-12636 | BE - Send a downgrade email | PR #2316 created into dev; waiting for user review | [log](jt-Membership/ys-12636/log.md) |
 | YS-12599 | BE - Google Authenticator setup, change, recovery codes and reset | PR pending | [log](jt-ecr-tms-api/ys-12599/log.md) |
