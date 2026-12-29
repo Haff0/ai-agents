@@ -4,6 +4,15 @@
 
 Đây là dự án cá nhân, không thuộc công việc Jira: không thêm repo này vào skill hay quy ước của task Jira (`git-conventions`, phần Jira của `workspace.md`).
 
+## Tránh chép logic
+
+Đã xảy ra (người dùng review ngày 2026-12-29): cờ tắt hiệu ứng, hẹn giờ, cắt tiêu đề, thư mục `CODEX_HOME` bị chép nhiều bản rồi lệch nhau.
+
+- Trước khi viết tính năng: tìm logic sẵn có trong cả `crates/`, theo cả hằng số, hàm Windows và biến môi trường chứ không chỉ theo tên hàm; có rồi thì gọi lại.
+- Cần cùng logic lần thứ hai: tách thành một hàm chung cho cả hai chỗ gọi. Phần không gọi Windows đặt ở `crates/core`.
+- Sửa một lỗi: tìm mọi chỗ cùng logic và sửa hết; chỗ không sửa thì nêu `path:line` và lý do trong câu trả lời và log.
+- `crates/core/tests/single_source.rs` (chạy cùng `cargo test --workspace`) đỏ: gom logic về một chỗ. Không thêm ngoại lệ hay nới test khi người dùng chưa đồng ý.
+
 ## Ghi log
 
 Mọi thay đổi code đều có log, kể cả sửa nhỏ giao thẳng trong chat. Log không cần ticket Jira: key `HW-<n>` là key đang dùng trong commit của repo này.
