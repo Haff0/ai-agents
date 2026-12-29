@@ -16,7 +16,7 @@ function New-Workspace {
 $temp = (Join-Path ([IO.Path]::GetTempPath()) "doc-read-guard-test-$([guid]::NewGuid().ToString('N'))") -replace '\\', '/'
 $ws = "$temp/ws"
 $open = "$temp/open"
-$deny = @('Read(./docs/plans/done-verified/**)', 'Read(./docs/temp/**)', 'Read(./docs/archive/**)', 'Read(./Sql/connect/**)', 'Bash(sqlcmd *)')
+$deny = @('Read(./docs/plans/done-verified/**)', 'Read(./docs/temp/**)', 'Read(./docs/archive/**)', 'Read(./Sql/connect/**)', 'Bash(some-tool *)')
 New-Workspace $ws $deny
 New-Workspace $open @()
 
