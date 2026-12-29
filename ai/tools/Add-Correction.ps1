@@ -6,7 +6,8 @@
     ## COR-YYYYMMDD-NNN / - Status: recorded; occurrence: N; severity: S. / - Scope / - User correction /
     - Agent error / - Impact / - Corrective action [/ - Recurrence of: COR-...]
   NNN = next free number for today. With -RecurrenceOf the occurrence count is the highest count seen for that
-  COR plus one. Never edits old records. Refuses text that looks like a secret. Then commit with Publish-Docs.ps1.
+  COR plus one. Never edits old records. Refuses text that looks like a secret. Creates the log when it is missing.
+  A git-ignored log stays local: there is nothing to publish.
 .EXAMPLE
   pwsh ai/tools/Add-Correction.ps1 -Scope "workspace git" -UserCorrection "..." -AgentError "..." -Impact "..." -Corrective "..." -Severity low
 #>
@@ -25,14 +26,17 @@ param(
 $Root = Get-RepoRoot $Root
 $cfg = Get-ProjectConfig $Root
 $file = Join-Path $Root "$($cfg.paths.lessonsDir)/corrections.log.md"
-if (-not (Test-Path -LiteralPath $file)) { throw "Missing $file" }
-
 $all = "$Scope $UserCorrection $AgentError $Impact $Corrective"
 if ($all -match '(?i)(password|passwd|secret|token|api[_-]?key|bearer)\s*[:=]\s*\S{6,}' -or $all -match '(sk-[A-Za-z0-9]{16,}|ghp_[A-Za-z0-9]{20,}|AKIA[0-9A-Z]{16})') {
     throw 'Text looks like it contains a credential; lessons must not hold secrets. Remove it and retry.'
 }
 foreach ($v in @($Scope, $UserCorrection, $AgentError, $Impact, $Corrective)) { if ($v -match '[\r\n]') { throw 'Each field must be a single line.' } }
 
+# The log is usually git-ignored (local to one machine), so a new machine starts without it.
+if (-not (Test-Path -LiteralPath $file)) {
+    [void](New-Item -ItemType Directory -Force -Path (Split-Path -Parent $file))
+    Write-TextFile -Path $file -Text "# Correction and event log (append-only, see README.md)`n"
+}
 $text = Read-TextFile $file
 $nl = Get-Newline $text
 $date = (Get-Date).ToString('yyyyMMdd')

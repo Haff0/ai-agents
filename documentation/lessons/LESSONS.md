@@ -1,6 +1,6 @@
 # LESSONS: rule đang có hiệu lực
 
-> Mỗi rule một dòng, chỉ áp dụng đúng phạm vi ở đầu dòng. Chi tiết và quy trình: [`details.md`](details.md).
+> Mỗi rule một dòng, chỉ áp dụng đúng phạm vi ở đầu dòng. Quy trình: [`README.md`](README.md).
 
 - **L-001** `src/**`, `worktree/**`: tên branch, commit message, tiêu đề và mô tả PR chỉ dùng tiếng Anh ASCII.
 - **L-005** `src/**`, `worktree/**`: base branch của worktree và PR là `devBranch` của đúng repo trong `ai-project/repos.json`, không giả định `origin/dev`.

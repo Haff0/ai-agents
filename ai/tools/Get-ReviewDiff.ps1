@@ -6,7 +6,7 @@ Prints one JSON line: { ok, base, files, changedLines, highRisk, fingerprint, se
 fingerprint covers the changed paths and their current content, so it is the same before and after a commit
 and changes when any file changes. Secret-like files are listed in `secrets` and never written to OutFile.
 .EXAMPLE
-pwsh -NoProfile -File ai/tools/Get-ReviewDiff.ps1 -Repo worktree/wt-Stock/abc-1 -Base origin/dev -OutFile <temp>/diff.patch
+pwsh -NoProfile -File ai/tools/Get-ReviewDiff.ps1 -Repo worktree/wt-<Repo>/abc-1 -Base origin/dev -OutFile <temp>/diff.patch
 #>
 param(
     [Parameter(Mandatory)][string]$Repo,
