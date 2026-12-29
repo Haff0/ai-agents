@@ -37,6 +37,6 @@ The user does not read subagent messages. When one finishes, send one normal-tex
 # Học từ chỉnh sửa
 
 - Trước khi làm việc, đọc `documentation/lessons/LESSONS.md` của workspace và của repo đang thao tác (nếu có); chỉ áp dụng rule đúng phạm vi. Đường dẫn tương đối với thư mục chứa `AGENTS.md`.
-- Người dùng chỉ ra lỗi cụ thể của agent, hoặc việc là chắt lọc lessons: đọc và làm theo `documentation/lessons/README.md` (log append-only, điều kiện nâng rule). Yêu cầu mới hay đổi sở thích không phải lỗi của agent.
-- Chỉ tác vụ chắt lọc lessons hằng ngày được tự cập nhật `LESSONS.md` và `archive.md` không cần duyệt từng lần; ngoài tác vụ này, đề xuất để người dùng duyệt trước.
+- Người dùng phàn nàn cách agent làm, chỉ ra lỗi, yêu cầu từ nay làm khác, hoặc khi chắt lọc lessons: làm theo `documentation/lessons/README.md`, không đợi nhắc; chỉ ghi correction log là chưa đủ.
+- Chỉ tác vụ chắt lọc lessons hằng ngày và mục "Sửa harness" của README đó được sửa `LESSONS.md`, `archive.md` không cần duyệt; còn lại đề xuất trước.
 - Không ghi credentials, tokens, mật khẩu hoặc dữ liệu cá nhân vào lessons.
