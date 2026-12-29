@@ -31,6 +31,7 @@ switch ($env:STUB_MODE) {
     'agyjson' { [Console]::Out.Write('{"status":"SUCCESS","response":"agy says hi\n"}') }
     'eventsjson' { [Console]::Out.WriteLine('{"type":"step_start","part":{}}'); [Console]::Out.WriteLine('{"type":"text","part":{"text":"first"}}'); [Console]::Out.WriteLine('{"type":"text","part":{"text":"second"}}'); [Console]::Out.WriteLine('{"type":"step_finish","part":{}}') }
     'cursorjson' { [Console]::Out.Write('{"type":"result","result":"cursor says hi"}') }
+    'refusaljson' { [Console]::Out.Write('{"type":"result","subtype":"success","is_error":false,"result":"partial","stop_reason":"refusal","modelUsage":{"model-new":{},"model-old":{}}}') }
     'nest-scrubbed' {
         # Same chain, but this CLI drops AI_CALL_DEPTH from its environment (what a sandboxed shell might do).
         Remove-Item Env:\AI_CALL_DEPTH -ErrorAction SilentlyContinue
@@ -195,6 +196,9 @@ Assert 'json: agy response field is the answer' ($r.Env.ok -and $r.Env.summary -
 $env:STUB_MODE = 'cursorjson'
 $r = Invoke-Ask $jsonReg $prompt
 Assert 'json: result field is the answer' ($r.Env.ok -and $r.Env.summary -eq 'cursor says hi') $r.Raw
+$env:STUB_MODE = 'refusaljson'
+$r = Invoke-Ask $jsonReg $prompt
+Assert 'json: stop_reason refusal is error=model-declined, not an answer' ($r.Code -eq 1 -and $r.Env.ok -eq $false -and $r.Env.error -eq 'model-declined') $r.Raw
 $env:STUB_MODE = 'eventsjson'
 $r = Invoke-Ask $jsonReg $prompt
 Assert 'json: line-per-event output (opencode) joins the text events' ($r.Env.ok -and $r.Env.summary -eq "first`nsecond") $r.Raw

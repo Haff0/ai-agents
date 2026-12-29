@@ -242,6 +242,7 @@ function Complete-Call {
         model      = $(if ($Model) { $Model } else { $null })
         effort     = $(if ($Effort) { $Effort } else { $null })
         usage      = $Audit.Usage   # plan 082: { inputTokens, cachedInputTokens, outputTokens, totalTokens, costUsd } or $null
+        servedModels = $Audit.ServedModels   # claude only: the models that really ran; $null for the other CLIs
     }
     Write-CallAudit -Record $record
     Write-GatewayActivity -Category 'invoke' -Tool 'ask-ai' -Target "$Target$(if ($Model) { "/$Model" })" -DurationMs $DurationMs -ExitCode $Audit.ExitCode -Status $(if ($Ok) { 'ok' } elseif ($ErrorCode -match 'blocked|refus|denied') { 'blocked' } else { 'error' }) -Verdict $(if (-not $Ok -and $ErrorCode -match 'blocked|refus|denied') { 'blocked' } else { 'allowed' }) -Cwd (Get-Location).Path -HintPath $PromptFile
@@ -403,6 +404,8 @@ function Invoke-AskAi {
             if ($texts.Count -gt 0) { $body = ($texts -join "`n") }
             else { try {
                 $j = $r.StdOut | ConvertFrom-Json
+                $facts = Get-ClaudeRunFacts -Json $j
+                $audit.StopReason = $facts.StopReason; $audit.ServedModels = $facts.ServedModels
                 if ($null -ne $j.result) { $body = [string]$j.result; $audit.Usage = Get-ClaudeJsonUsage -Json $j }   # claude, cursor-agent (usage: plan 082; $null when the object has none)
                 elseif ($j.subtype -eq 'error_max_turns') { $body = 'Stopped at the --max-turns limit (registry leanFlags.readOnly) before a final answer; narrow the question.'; $audit.Usage = Get-ClaudeJsonUsage -Json $j }  # claude
                 elseif ($null -ne $j.response) { $body = [string]$j.response }  # agy
@@ -422,6 +425,9 @@ function Invoke-AskAi {
         $tail = Hide-Secret (($r.StdErr, $body) -join "`n").Trim()
         if ($tail.Length -gt 2000) { $tail = $tail.Substring($tail.Length - 2000) }
         Complete-Call -Ok $false -Summary $tail -Truncated $false -ErrorCode ("exit-" + $r.ExitCode) -Verified $verified -DurationMs $r.DurationMs -Audit $audit
+    }
+    if ($audit.StopReason -eq 'refusal') {
+        Complete-Call -Ok $false -Summary "The model's safety filter stopped the answer. Do not resend the same prompt to this model." -Truncated $false -ErrorCode 'model-declined' -Verified $verified -DurationMs $r.DurationMs -Audit $audit
     }
     $summary = (Hide-Secret $body).Trim()
     if ($summary.Length -eq 0) {

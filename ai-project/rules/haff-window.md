@@ -2,6 +2,8 @@
 
 Áp dụng cho `src/Haff-Window` và `worktree/wt-Haff-Window/`. Đọc trước khi sửa code (L-013).
 
+Đây là dự án cá nhân, không thuộc công việc Jira: không thêm repo này vào skill hay quy ước của task Jira (`git-conventions`, phần Jira của `workspace.md`).
+
 ## Ghi log
 
 Mọi thay đổi code đều có log, kể cả sửa nhỏ giao thẳng trong chat. Log không cần ticket Jira: key `HW-<n>` là key đang dùng trong commit của repo này.
@@ -18,7 +20,7 @@ Mọi thay đổi code đều có log, kể cả sửa nhỏ giao thẳng trong 
 
 ## Commit và branch
 
-Theo skill `git-conventions`, gateway kiểm: `bugfix: HW-1 <mô tả>`, branch `bugfix/HW-1-<mo-ta>`. `fix:` bị từ chối. Base là `main` (`repos.json`).
+Git gateway kiểm định dạng ở mọi repo trong `src/` (`ai-project/git-policy.json`), kể cả repo cá nhân: `bugfix: HW-1 <mô tả>`, branch `bugfix/HW-1-<mo-ta>`. `fix:` bị từ chối. Base là `main` (`repos.json`).
 
 ## Build và test
 

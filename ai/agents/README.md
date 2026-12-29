@@ -59,6 +59,14 @@ At step 6 the AI offers the review in one line only when the change is non-trivi
 ## Accounts on one machine (`registry.local.json`)
 
 A second account of a CLI (for example `codex-work`) is not another agent file. It is a target in `ai/agents/registry.local.json` (git-ignored; schema `registry.local.schema.json`, example `registry.local.example.json`) that `extends` an entry of `registry.json` and may change only `command` and `env`. `ask-ai.ps1 -Target <name>` and `Invoke-AiWorker.ps1 -Target <name>` accept it; read-only flags always come from the entry it extends. `routes` (ordered target lists) are read by the orchestrator skill, not by scripts.
+
+## Claude model generations
+
+- **New generation:** the `claude` tiers use the aliases `haiku`, `sonnet`, `opus`, which the CLI resolves to its latest models. Keep aliases in `registry.json` and the profiles; never write a version such as `claude-sonnet-5-6` there.
+- **Older generation (for example 5.5, to compare or to go back):** pin the alias with `ANTHROPIC_DEFAULT_OPUS_MODEL`, `ANTHROPIC_DEFAULT_SONNET_MODEL` or `ANTHROPIC_DEFAULT_HAIKU_MODEL`. For delegated calls add a target to `registry.local.json`: `"claude-prev": { "extends": "claude", "env": { "ANTHROPIC_DEFAULT_SONNET_MODEL": "claude-sonnet-5-5", "ANTHROPIC_DEFAULT_OPUS_MODEL": "claude-opus-5-5" } }`, then call it with `-Target claude-prev`.
+- **What ran:** the audit record of `ask-ai.ps1` and `Invoke-AiWorker.ps1` has `servedModels` (Claude only): every model of the run, subagents included. An older Opus or Sonnet there that nobody asked for is a sign that the CLI switched models. A stop by the model's safety filter is reported as `ok: false`, error `model-declined`.
+- **After each model release:** the same effort name can mean a different amount of thinking, so `effortByTier`, `effortByPhase`, `maxTurnsByTier` and the turn budget are values to measure again, not to guess. With the user's OK (it costs money), run `ai/tools/bench/Invoke-BehaviorEval.ps1` once per model (`-Model`, `-Effort`), and run `/claude-api harness-audit` and `/claude-api prompt-audit`.
+
 ## Commands
 
 ```

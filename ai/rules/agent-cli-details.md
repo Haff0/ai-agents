@@ -22,8 +22,8 @@ CLI nào đã chạy thật, bằng chứng và giới hạn đã biết của t
 Mỗi lượt giao việc phải trả chi phí khởi động; giảm bằng brief tốt, không bằng cách bỏ kiểm chứng.
 
 1. **Brief nêu sẵn chỗ cần đọc hoặc sửa bằng `path:line`**, đầu vào, tiêu chí xong; không để subagent tự khám phá 30 đến 50 lần gọi công cụ để tìm mã.
-2. **Nói trước dạng kết quả ngắn**: ví dụ "tối đa 15 dòng, mỗi ý có `file:dòng`". Không yêu cầu agent dán nguyên file hoặc diff.
-3. **Effort mặc định `medium`**; `high` chỉ khi brief nêu lý do (thiết kế, an toàn, lỗi khó tái hiện).
+2. **Nói trước dạng kết quả ngắn**: ví dụ "tối đa 15 dòng, mỗi ý có `file:dòng`". Không yêu cầu agent dán nguyên file hoặc diff. Giới hạn dòng không được làm mất ý: brief ghi rõ phải nêu đủ thay đổi đã làm, việc hỏng, điều giả định và phần chưa đọc hay chưa kiểm.
+3. **Effort:** worker có tier tự lấy `effortByTier` của `ai/agents/registry.json`. Tự truyền `-Effort` thì bắt đầu từ `medium`; `high` chỉ khi brief nêu lý do (thiết kế, an toàn, lỗi khó tái hiện). Lỗi `model-declined` nghĩa là bộ lọc an toàn của model chặn: không gửi lại cùng brief cho model đó, báo người dùng.
 4. **Trước khi mở worktree cô lập** (cắt từ `origin/main`), chạy `pwsh -NoProfile -File ai/tools/Test-IsolationReady.ps1 -Commit <sha> [-Repo <dir>]`. Exit 1 thì commit chưa nằm trên `origin/main`: push nó trước (hoặc xin phép người dùng), không mở worktree, tránh lượt bỏ phí.
 5. **Tóm tắt, không dán lại**: ghi vào log task phần tóm tắt kết quả của agent (kết luận, `file:dòng`), không dán nguyên output hay diff.
 6. **Đẩy việc sửa code nhỏ sang AI rẻ hoặc miễn phí, Claude giữ điều phối và kiểm tra:**

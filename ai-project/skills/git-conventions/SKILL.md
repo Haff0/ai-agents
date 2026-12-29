@@ -40,7 +40,6 @@ Order is the same in both: type, target, task, higher-level task, description. T
 | `Stock` | `dev-generic-mobile` |
 | `Partner` | `develop` |
 | `ecr-tms-api` | `dev` |
-| `Haff-Window` | `main` |
 
 Everywhere this skill says `dev`, read it as the dev branch of the repo in the table. Fetch `origin/<dev branch>` before branching or checking a merge. If the repo is not in the table, ask the user instead of guessing from `origin/HEAD`.
 

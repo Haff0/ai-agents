@@ -84,6 +84,27 @@ try {
     $msr = Get-ClaudeStreamResult -Text $maxTurnsStream
     Check 'stream result at the turn limit: subtype, assistant text, usage with cost' ($msr.Subtype -eq 'error_max_turns' -and $msr.Reply -eq 'half done' -and $msr.Usage.outputTokens -eq 7 -and $msr.Usage.costUsd -eq 0.5) ($msr | ConvertTo-Json -Compress -Depth 4)
 
+    # Claude worker end to end with a fake claude: a refusal is a failure, and the audit names the models that ran.
+    Set-Content -LiteralPath (Join-Path $fakeDir 'claude.cmd') -Encoding ASCII -Value ('@pwsh -NoProfile -File "' + (Join-Path $testRoot 'fake-claude.ps1') + '" %*')
+    Set-Content -LiteralPath (Join-Path $testRoot 'fake-claude.ps1') -Encoding UTF8 -Value @'
+$null = [Console]::In.ReadToEnd()
+[Console]::Out.WriteLine('{"type":"result","subtype":"success","is_error":false,"result":"partial","stop_reason":"' + $env:FAKE_CLAUDE_STOP + '","modelUsage":{"model-new":{},"model-old":{}},"usage":{"input_tokens":1,"output_tokens":1}}')
+'@
+    $env:PATH = "$fakeDir;$oldPath"; $env:AI_CALLER = 'test-ai'
+    Remove-Item Env:AI_CALL_DEPTH -ErrorAction SilentlyContinue
+    if ((Get-Command claude).Source -ne (Join-Path $fakeDir 'claude.cmd')) { throw 'claude does not resolve to the fake CLI; stopping before a paid call' }
+    foreach ($stop in 'end_turn', 'refusal') {
+        $env:FAKE_CLAUDE_STOP = $stop
+        $env:AI_SHELL_AUDIT_DIR = Join-Path $auditRoot "claude-$stop"
+        $run = (& pwsh -NoProfile -File $worker -Target claude -Worktree $worktree -PromptFile $promptFile -TimeoutSec 120 | Out-String) | ConvertFrom-Json
+        $recs = @(Get-AuditRecords $env:AI_SHELL_AUDIT_DIR)
+        $wantOk = $stop -eq 'end_turn'
+        $wantError = if ($wantOk) { $null } else { 'model-declined' }
+        Check "claude worker: stop_reason $stop gives ok=$wantOk and the audit lists the served models" ($run.ok -eq $wantOk -and $recs.Count -eq 1 -and $recs[0].error -eq $wantError -and ($recs[0].servedModels -join ',') -eq 'model-new,model-old') ($run | ConvertTo-Json -Compress)
+        if ($run.lastMessageFile) { Remove-Item -LiteralPath $run.lastMessageFile -ErrorAction SilentlyContinue }   # it would block the worktree cleanup
+    }
+    Remove-Item Env:FAKE_CLAUDE_STOP -ErrorAction SilentlyContinue
+
     # Plan 082 phase 10: vibe worker. Fake vibe.cmd -> fake-vibe.ps1 writes export.json into --output-dir and prints a JSON answer.
     $vibeDry = (& pwsh -NoProfile -File $worker -Target vibe -Worktree $worktree -PromptFile $promptFile -DryRun | Out-String) | ConvertFrom-Json
     $va = $vibeDry.args -join ' '

@@ -393,12 +393,15 @@ if ($isCodex -and $taskRunId -and [int]$res.codexActivities -eq 0) {
 }
 $usage = $null
 $vibeNote = $null
+$servedModels = $null
 $hitMaxTurns = $false
+$declined = $false
 if ($family -eq 'claude') {
     # stream-json: the reply and usage come from the final `result` event; without one the assistant text is kept and usage stays null.
     $reply = $res.out
-    try { $sr = Get-ClaudeStreamResult -Text $res.out; $reply = $sr.Reply; $usage = $sr.Usage; if ($sr.Subtype -eq 'error_max_turns') { $hitMaxTurns = $true } } catch { }
+    try { $sr = Get-ClaudeStreamResult -Text $res.out; $reply = $sr.Reply; $usage = $sr.Usage; $servedModels = $sr.ServedModels; $hitMaxTurns = $sr.Subtype -eq 'error_max_turns'; $declined = $sr.StopReason -eq 'refusal' } catch { }
     if ($hitMaxTurns) { $reply = "[worker note: stopped at the turn limit ($maxTurns turns); the work may be unfinished, check the diff]`n`n$reply" }
+    elseif ($declined) { $reply = "[worker note: the model's safety filter stopped the answer; the work may be unfinished, check the diff]`n`n$reply" }
     Set-Content -LiteralPath $lastFile -Value $reply -Encoding UTF8
 }
 elseif ($family -eq 'vibe') {
@@ -496,9 +499,10 @@ elseif ($family -eq 'opencode') {
 $diff = $null
 try { $diff = (Invoke-GatedGit -Root $wt -GitArgs 'diff', '--stat', 'HEAD' 2>$null) -join "`n" } catch { $diff = "diff unavailable: $($_.Exception.Message)" }   # git can fail without a console when run in the background
 if ($isCodex) { $usage = ConvertTo-UsageRecordOrNull $res.codexUsage }
-$workerOk = $res.exit -eq 0 -and -not $hitMaxTurns
+$workerOk = $res.exit -eq 0 -and -not $hitMaxTurns -and -not $declined
 $failText = if ($hitMaxTurns) { "stopped at the turn limit ($maxTurns turns): partial work, check diffStat and lastMessageFile" }
+elseif ($declined) { "stopped by the model's safety filter: do not resend the same brief to this model; check diffStat and lastMessageFile" }
 elseif ($res.exit -ne 0) { 'CLI exited non-zero, see lastMessageFile' + $(if ($vibeNote) { " ($vibeNote)" } else { '' }) } else { $null }
-$auditError = if ($hitMaxTurns) { 'max-turns' } elseif ($res.exit -ne 0) { 'cli-exit-nonzero' } else { $null }
+$auditError = if ($hitMaxTurns) { 'max-turns' } elseif ($declined) { 'model-declined' } elseif ($res.exit -ne 0) { 'cli-exit-nonzero' } else { $null }
 Write-WorkerAudit $workerOk $res.exit $sw.ElapsedMilliseconds $auditError $brief $usage
 Out-Result $workerOk $res.exit $sw.ElapsedMilliseconds $lastFile $diff $failText
