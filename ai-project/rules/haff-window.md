@@ -4,6 +4,14 @@
 
 Đây là dự án cá nhân, không thuộc công việc Jira: không thêm repo này vào skill hay quy ước của task Jira (`git-conventions`, phần Jira của `workspace.md`).
 
+## Vẽ và chuyển động: Windows Composition
+
+Quy tắc của người dùng (2026-12-29): "Dự án này sau này nếu sử dụng được windows composition thì dùng, không dùng được phải báo tôi".
+
+- Vẽ hoặc làm chuyển động bất cứ thứ gì (cửa sổ, thẻ, lớp kéo thả, hiệu ứng): dùng `Windows.UI.Composition` khi dùng được. Xem `crates/compose` trước và mở rộng ở đó.
+- Không dùng được: báo người dùng và nói rõ vì sao. Không im lặng chọn cách khác (GDI, `UpdateLayeredWindow`, `WM_TIMER`...).
+- Đã xảy ra (2026-12-29): lớp kéo thả mới (`crates/platform/src/grab.rs`) làm bằng cửa sổ layered GDI và `WM_TIMER` mà không báo.
+
 ## Tránh chép logic
 
 Đã xảy ra (người dùng review ngày 2026-12-29): cờ tắt hiệu ứng, hẹn giờ, cắt tiêu đề, thư mục `CODEX_HOME` bị chép nhiều bản rồi lệch nhau.

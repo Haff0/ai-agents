@@ -8,3 +8,10 @@ Hàng đợi do `ai/tools/Add-Knowledge.ps1` ghi; routine `daily-knowledge-disti
 - When: hộp thoại 'Allow Claude to run a command in your terminal', muốn auto allow lệnh terminal
 - Evidence: https://github.com/anthropics/claude-code/issues/107177 (báo trên macOS; một comment báo trên Windows)
 - Source: thread
+
+## KI-20261229-002
+- Tier: general; Repo: -; Topic: windows-ui
+- Fact: BitBlt từ DC màn hình với SRCCOPY|CAPTUREBLT chụp được cả bề mặt vẽ bằng DirectComposition; cửa sổ topmost khác gọi SetWindowPos(HWND_TOPMOST) khi vẽ lại sẽ đè lên lớp phủ topmost của mình, nên lớp phủ phải được nâng lại định kỳ.
+- When: drag ghost, chụp ảnh cửa sổ overlay, layered window bị che, DirectComposition screenshot
+- Evidence: Thử thật trên Windows 11 ngày 2026-12-29: ảnh chụp lớp kéo đúng nội dung; bóng mờ bị cửa sổ vẽ lại đè lên cho tới khi nâng lại theo timer
+- Source: thread
