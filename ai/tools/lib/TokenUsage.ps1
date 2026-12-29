@@ -183,9 +183,19 @@ function ConvertFrom-ClaudeStreamLine {
     return ($parts -join "`n")
 }
 
-# Final answer of a stream: @{ Reply; Usage; Subtype } from the last `result` event whose `result` is a string; Usage is $null when absent.
-# Without such an event Reply is the text of the assistant events (or the raw output when there is none). A `result` event without
-# a string (for example subtype error_max_turns) still gives Usage and Subtype.
+# What a claude `result` object says about the run: @{ StopReason; ServedModels }. ServedModels are the keys of modelUsage (every model
+# that ran, subagents included), so a run that a safety filter moved to an older model can be told apart from the requested model.
+function Get-ClaudeRunFacts {
+    [CmdletBinding()]
+    param($Json)
+    $stop = if ($Json -and $Json.PSObject.Properties['stop_reason']) { [string]$Json.stop_reason } else { $null }
+    $models = if ($Json -and $Json.PSObject.Properties['modelUsage'] -and $Json.modelUsage) { @($Json.modelUsage.PSObject.Properties | ForEach-Object { $_.Name }) } else { $null }
+    return @{ StopReason = $stop; ServedModels = $models }
+}
+
+# Final answer of a stream: @{ Reply; Usage; Subtype; StopReason; ServedModels } from the last `result` event whose `result` is a string;
+# Usage is $null when absent. Without such an event Reply is the text of the assistant events (or the raw output when there is none).
+# A `result` event without a string (for example subtype error_max_turns) still gives the other fields.
 function Get-ClaudeStreamResult {
     [CmdletBinding()]
     param([string]$Text)
@@ -202,11 +212,12 @@ function Get-ClaudeStreamResult {
         }
     }
     $subtype = if ($lastAny -and $lastAny.PSObject.Properties['subtype']) { [string]$lastAny.subtype } else { $null }
-    if ($last) { return @{ Reply = [string]$last.result; Usage = (Get-ClaudeJsonUsage -Json $last); Subtype = $subtype } }
+    $facts = Get-ClaudeRunFacts -Json $lastAny
+    if ($last) { return @{ Reply = [string]$last.result; Usage = (Get-ClaudeJsonUsage -Json $last); Subtype = $subtype } + $facts }
     return @{
         Reply = $(if ($assistant.Count) { $assistant -join "`n" } else { $Text })
         Usage = $(if ($lastAny) { Get-ClaudeJsonUsage -Json $lastAny } else { $null }); Subtype = $subtype
-    }
+    } + $facts
 }
 
 # --- vibe --output-dir export.json (plan 082 phase 10) ---------------------------------------------------------------------

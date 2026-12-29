@@ -54,6 +54,7 @@ function Write-WorkerAudit([bool]$Ok, $Exit, [long]$Ms, $Err, [string]$PromptTex
                 durationMs = $Ms; model = $model; effort = $(if ($Effort) { $Effort } else { $null }); promptChars = $PromptText.Length
                 promptSha256 = ([BitConverter]::ToString([Security.Cryptography.SHA256]::HashData($bytes)) -replace '-', '').ToLowerInvariant()
                 usage = $Usage   # plan 082: { inputTokens, cachedInputTokens, outputTokens, totalTokens, costUsd } or null when the CLI did not report it
+                servedModels = $servedModels   # claude only: the models that really ran; null for the other CLIs
             })
     }
     catch { [Console]::Error.WriteLine("Invoke-AiWorker: audit record not written: $($_.Exception.Message)") }

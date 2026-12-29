@@ -1,0 +1,70 @@
+# Haff-Window: ghi log, kiểm chứng và lỗi đã gặp
+
+Áp dụng cho `src/Haff-Window` và `worktree/wt-Haff-Window/`. Đọc trước khi sửa code (L-013).
+
+## Ghi log
+
+Mọi thay đổi code đều có log, kể cả sửa nhỏ giao thẳng trong chat. Log không cần ticket Jira: key `HW-<n>` là key đang dùng trong commit của repo này.
+
+| Loại việc | Thư mục log | Tạo bằng |
+|---|---|---|
+| Có key `HW-<n>` | `documentation/jira-tasks/jt-Haff-Window/hw-<n>/log.md` | `ai/tools/New-TaskLog.ps1 -Source jira -Id hw-<n> -Repo Haff-Window -Title "..."` |
+| Theo plan | `documentation/plan-tasks/jt-Haff-Window/<plan-id>/log.md` | xem mục dưới |
+
+- Đã có `log.md` thì ghi nối vào cuối. Định dạng entry theo skill `task-workflow`.
+- Log plan: ghi vào thư mục đã có (plan 080). `New-TaskLog.ps1 -Source plan` tạo log mới dưới `jt-<project>` của workspace, không phải `jt-Haff-Window`.
+- Kết thúc mốc việc: `ai/tools/Finish-Task.ps1 -Source jira -Id hw-<n> -Repo Haff-Window ...`.
+- Sửa một lỗi thì log ghi đủ nguyên nhân, test tái hiện và chỗ đã sửa. Lỗi có thể lặp lại thì thêm một mục vào "Lỗi đã gặp" bên dưới.
+
+## Commit và branch
+
+Theo skill `git-conventions`, gateway kiểm: `bugfix: HW-1 <mô tả>`, branch `bugfix/HW-1-<mo-ta>`. `fix:` bị từ chối. Base là `main` (`repos.json`).
+
+## Build và test
+
+Repo Rust, không dùng `fast-build`: chạy trong worktree của task (`ai/rules/build-test.md`), qua `ai/tools/Invoke-Quiet.ps1`.
+
+```powershell
+cargo test --workspace
+```
+
+```powershell
+cargo clippy --workspace --all-targets -- -D warnings
+```
+
+```powershell
+cargo fmt --check
+```
+
+Bản chạy hằng ngày là `target\release\haff.exe` (`cargo build --release -p haff-shell`). Chạy hoặc khởi động lại app phải hỏi trước.
+
+## Lỗi đã gặp
+
+### Chuột không tới được các dòng cuối của menu Start (2026-12-29, `0c3e50f`)
+
+`choosing()` trong `crates/shell/src/state.rs` chỉ nhận `VISIBLE` dòng, trong khi lưới app ghim đứng phía trên các dòng đó. Bàn phím vẫn chạy nên lỗi khó thấy.
+
+Khi đổi bố cục panel: `view()` (dòng được vẽ), `View::choice_line` (toạ độ ra dòng) và `choosing()` (dòng được nhận) phải khớp nhau. Có test cho chuột ở dòng cuối: `pointing_reaches_the_last_row_of_start_below_the_pins`.
+
+### Sửa xong nhưng app đang chạy không đổi (2026-12-29)
+
+`haff.exe` đang chạy được build từ một worktree khác có thay đổi chưa commit, nên bản sửa đã merge vào `main` không xuất hiện.
+
+Trước khi báo "đã sửa" hoặc nhờ người dùng thử, xem exe nào đang chạy:
+
+```powershell
+Get-Process haff -ErrorAction SilentlyContinue | Select-Object Id, Path, StartTime
+```
+
+Đường dẫn không chứa bản sửa thì nói rõ trong câu trả lời. Không đụng worktree đó, không dừng app khi chưa được đồng ý.
+
+### `clippy` và `fmt` đỏ sẵn (tạm thời, kiểm lại trước)
+
+Tại `0c3e50f` (2026-12-29):
+
+- `cargo clippy ... -D warnings`: lỗi `type_complexity` ở `crates/platform/src/dock.rs:32`. Cargo dừng ở lỗi đầu nên có thể còn lỗi khác.
+- `cargo fmt --check`: lệch ở `compose/src/arc.rs`; `platform/src/dock.rs`, `keys.rs`, `switcher.rs`, `system.rs`, `window.rs`; `shell/src/main.rs`, `state.rs`, `switcher.rs`.
+
+Không tự sửa các chỗ này khi task không yêu cầu. So với base để chắc thay đổi của mình không thêm lỗi, và không chạy `cargo fmt` cho cả repo trong một task sửa lỗi.
+
+**Recheck:** chạy hai lệnh trên ở worktree mới cắt từ `main`; sạch thì xoá mục này.

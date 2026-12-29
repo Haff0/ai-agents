@@ -2,6 +2,14 @@
 
 Read by step 6 of `task-workflow`. A repo not listed here has no extra step.
 
+## Haff-Window: log and running app
+
+Rules: `ai-project/rules/haff-window.md`.
+
+1. Write the task log, also for a small fix asked in chat.
+2. A fixed bug that can happen again: add it to "Lỗi đã gặp" in that file.
+3. Check which `haff.exe` is running and say whether the change shows in it.
+
 ## ecr-tms-api: check CodeRabbit comments
 
 When the task has an open PR, after it is created or pushed to:
