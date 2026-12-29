@@ -28,6 +28,8 @@
 
 **Phạm vi search.** Chỉ search file hoặc nội dung trong thư mục gốc của workspace đang mở, gồm `<repos-dir>/` và `<worktrees-dir>/`; không search thư mục cha, ngang cấp, home hay ổ đĩa khác. Không thấy thì báo người dùng và hỏi đường dẫn. Mở đúng file theo đường dẫn người dùng đưa hoặc công cụ của phiên cung cấp (scratchpad, memory, output của tool, skill) thì được. Giao việc cho subagent thì ghi giới hạn này vào brief. Hook `ai/hooks/search-guard-hook.ps1` chặn (chỉ Claude); bị chặn thì dừng và hỏi, không lách.
 
+**Bị chặn hoặc vướng.** Khi hộp thoại xin quyền, hook hay giới hạn công cụ cản người dùng hoặc việc đang làm: ngay trong câu trả lời, đề xuất cách giải quyết và chủ động tra cách làm, không chỉ báo "không được". Mỗi cách nêu rủi ro, người dùng quyết định. Đề xuất không phải là phép lách: không tự nới quyền hay đi vòng rule chặn.
+
 **Git.** Không gọi `git` trực tiếp, kể cả lệnh chỉ đọc: `pwsh -NoProfile -File <workspace>/ai/tools/git/Invoke-Git.ps1 -C <repo> <lệnh>` (rule hay skill viết `git ...` cũng hiểu như vậy). Gateway hoặc hook từ chối thì dừng và báo người dùng, không lách.
 
 **Worktree.** Task sửa code làm trong `<worktrees-dir>/wt-<Repo>/<slug>`, không sửa ở checkout chính; base là `devBranch` của đúng repo (`L-005`). Không commit hoặc push code khi người dùng chưa cho phép.

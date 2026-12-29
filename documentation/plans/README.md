@@ -91,6 +91,7 @@ Quy tắc:
 | 053 | [DEP-308: backend cherry-pick 17 ticket](053-dep-308-backend-cherry-pick.md) | in-progress — dừng ở YS-12311 chờ quyết định | — |
 | 054 | [Dọn database customer AWC trên UAT](054-awc-uat-customer-database-cleanup.md) | draft | repo AWC; inventory từ Data |
 | 079 | [Cải thiện deploy UAT cho tag all-mem-uat, all-ticketing-uat và all-mobile-uat](not-done/079-bitbucket-deploy-pipeline-improvement/079-bitbucket-deploy-pipeline-improvement.md) | in-progress — đã sửa script và yml ở local (chưa commit, chưa chạy trên server); chờ người dùng triển khai và thử UAT | — (liên quan: repo Membership, Ticketing, Stock) |
+| 080 | [Haff-Window bản 1: shell thay thế Windows kèm trợ lý AI Haff](not-done/080-haff-window-shell-v1/080-haff-window-shell-v1.md) | in-progress — code phase 1–8, chạy thử một phần | HW-1 (repo Haff-Window) |
 
 ## Quy ước đóng plan theo quyết định người dùng (2026-10-14)
 
