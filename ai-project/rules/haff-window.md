@@ -8,14 +8,15 @@
 
 Mọi thay đổi code đều có log, kể cả sửa nhỏ giao thẳng trong chat. Log không cần ticket Jira: key `HW-<n>` là key đang dùng trong commit của repo này.
 
-| Loại việc | Thư mục log | Tạo bằng |
-|---|---|---|
-| Có key `HW-<n>` | `documentation/jira-tasks/jt-Haff-Window/hw-<n>/log.md` | `ai/tools/New-TaskLog.ps1 -Source jira -Id hw-<n> -Repo Haff-Window -Title "..."` |
-| Theo plan | `documentation/plan-tasks/jt-Haff-Window/<plan-id>/log.md` | xem mục dưới |
+| Loại việc | Thư mục log |
+|---|---|
+| Có key `HW-<n>` | `documentation/haff-window/tasks/hw-<n>/log.md` |
+| Theo plan | `documentation/plan-tasks/jt-Haff-Window/<plan-id>/log.md` |
 
+- Script log của workspace chỉ có loại `plan`, `jira`, `review`, nên log `HW-<n>` viết tay: chép mẫu `ai/tools/templates/task-log.md`, thêm một dòng vào `documentation/haff-window/tasks/README.md`. Không dùng `New-TaskLog.ps1 -Source jira` hay `Finish-Task.ps1` cho log này.
 - Đã có `log.md` thì ghi nối vào cuối. Định dạng entry theo skill `task-workflow`.
 - Log plan: ghi vào thư mục đã có (plan 080). `New-TaskLog.ps1 -Source plan` tạo log mới dưới `jt-<project>` của workspace, không phải `jt-Haff-Window`.
-- Kết thúc mốc việc: `ai/tools/Finish-Task.ps1 -Source jira -Id hw-<n> -Repo Haff-Window ...`.
+- Kết thúc mốc việc: cập nhật `Status` trong README, rồi `ai/tools/Publish-Docs.ps1 -Paths documentation/haff-window/tasks -Message "docs(haff): HW-<n> ..."`. File `log.md` nằm trong `.gitignore` nên chỉ ở máy này; README thì được push.
 - Sửa một lỗi thì log ghi đủ nguyên nhân, test tái hiện và chỗ đã sửa. Lỗi có thể lặp lại thì thêm một mục vào "Lỗi đã gặp" bên dưới.
 
 ## Commit và branch
