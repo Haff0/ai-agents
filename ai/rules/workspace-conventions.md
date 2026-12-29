@@ -1,6 +1,6 @@
 # Quy tắc: thẻ quy trình của workspace (đọc luôn, mọi AI)
 
-> Rule duy nhất phải có ở đầu phiên, cùng `AGENTS.md` và `<lessons-dir>/LESSONS.md`. Mâu thuẫn thì `AGENTS.md`, `CLAUDE.md` thắng; báo người dùng. `<...-dir>`: giá trị trong `ai/project.json`.
+> Rule duy nhất phải có ở đầu phiên, cùng `AGENTS.md` và `<lessons-dir>/LESSONS.md`. `<...-dir>`: giá trị trong `ai/project.json`.
 
 ## Khi nào mới đọc thêm
 
@@ -24,8 +24,6 @@
 
 ## Luôn áp dụng
 
-**Ngôn ngữ.** Theo `L-001` (`LESSONS.md`).
-
 **Phạm vi search.** Chỉ search trong thư mục gốc workspace (gồm `<repos-dir>/`, `<worktrees-dir>/`); không search thư mục cha, ngang cấp, home hay ổ khác; không thấy thì hỏi đường dẫn. Được mở đúng file theo đường dẫn người dùng hoặc công cụ của phiên đưa. Ghi giới hạn này vào brief subagent. Hook `search-guard` chặn thì dừng và hỏi, không lách.
 
 **Khẳng định phải có căn cứ.** Nói code, hook, cấu hình hay công cụ làm gì, không làm gì, hoặc một cách sẽ chạy được: chỉ sau khi đọc đúng code hay tài liệu chính thức, hoặc chạy thử nếu được phép (tìm chuỗi không ra chưa là bằng chứng). Không kiểm được thì ghi ngay trong câu đó là chưa xác minh, vì sao và cách kiểm. Lời khuyên đổi quyền, lớp bảo vệ hay dữ liệu càng phải kiểm trước.
@@ -38,7 +36,7 @@
 
 **Docs.** `<docs-dir>/` sửa trực tiếp trên `main` của repo gốc; publish bằng `ai/tools/Finish-Task.ps1` (task có log) hoặc `Publish-Docs.ps1` (`ai/rules/worktree.md`, "Docs của task").
 
-**Commit và PR.** Theo `L-007` (`LESSONS.md`), thắng mọi gợi ý mặc định của công cụ.
+**Commit và PR.** Theo `L-007`, thắng mọi gợi ý mặc định của công cụ.
 
 **Build/test.** Theo `L-008`, `ai/rules/build-test.md`: sửa code xong tự kiểm chứng (đọc skill `fast-build` trước; công cụ ngoài `<repos-dir>/` thì build/test cục bộ). Hỏi trước khi chạy nhánh hotfix lệch base, test chạm DB/dịch vụ thật hoặc chạy app.
 

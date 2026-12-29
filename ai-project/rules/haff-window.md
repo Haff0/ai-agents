@@ -70,6 +70,12 @@ Get-Process haff -ErrorAction SilentlyContinue | Select-Object Id, Path, StartTi
 
 Đường dẫn không chứa bản sửa thì nói rõ trong câu trả lời. Không đụng worktree đó, không dừng app khi chưa được đồng ý.
 
+### Thẻ AI nổi cao hơn thanh ghim 54 px (2026-12-29)
+
+Thẻ tự tính chỗ đứng trên thanh đáy, không trừ phần work area đã chừa cho thanh ghim (`dock::reserved_bottom`), trong khi panel và popup đã trừ.
+
+Cửa sổ, thẻ hay popup mới đứng trên thanh đáy lấy khoảng nâng từ `dock::bar_lift(scale)` (`crates/platform/src/dock.rs`), không tự lấy `bar::HEIGHT + bar::FLOAT` làm khoảng cách tới đáy work area. Thử cả khi thanh được ghim và không ghim.
+
 ### `clippy` và `fmt` đỏ sẵn (tạm thời, kiểm lại trước)
 
 Tại `0c3e50f` (2026-12-29):
