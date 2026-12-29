@@ -1,0 +1,8 @@
+# Haff-Window: log task
+
+Dự án cá nhân, không thuộc công việc Jira. Cách ghi: [`haff-window.md`](../../../ai-project/rules/haff-window.md).
+
+| Key | Tiêu đề | Status | Log |
+| --- | --- | --- | --- |
+| HW-2 | Cau hinh ghim, an/hien thanh tren va duoi, muc pin | da merge main o may, chua push | không có file log trên máy này |
+| HW-1 | Haff shell: thay đổi theo key HW-1 | menu Start: da sua, merge main o may, chua push | [log](hw-1/log.md) |
