@@ -78,9 +78,9 @@ Tắt chuyển động theo `animations_enabled()` và cờ `no_motion`.
 
 - Hơn 4 phiên: đề xuất lăn chuột để xoay cung, chưa vẽ.
 - Kiểu cung tròn (E): **giữ** (quyết 2026-12-30), và khung trạm phải dùng được cho nhiều kiểu khác về sau.
-- Kết quả của `Ctrl+Alt+T`, `Ctrl+Alt+C` khi bỏ thẻ góc dưới trái: hiện ở khung kết quả kéo chữ (đề xuất đã nêu, người dùng không phản đối).
+- `Ctrl+Alt+T`, `Ctrl+Alt+C`: không đổi. Đọc code thấy kết quả hiện trong ô AI chứ không ở thẻ góc dưới, nên bỏ thẻ không ảnh hưởng (đề xuất trước đó, chuyển sang khung kết quả, dựa trên hiểu nhầm và không làm).
 
-## Hướng 1: đảo trung tâm (chốt 2026-12-30, đang viết theo lát)
+## Hướng 1: đảo trung tâm (chốt 2026-12-30, đã viết)
 
 Gom phân mảnh AI. Bản vẽ cùng bảng thiết kế trên: ba khung "ĐÃ CHỐT · Hướng 1". Chỗ mục này khác các mục trên thì theo mục này.
 
@@ -104,8 +104,8 @@ Gom phân mảnh AI. Bản vẽ cùng bảng thiết kế trên: ba khung "ĐÃ 
 | Viên đảo lúc nghỉ | Tại (6,3), cao 28, trong thanh trên: ô H tím, chấm mỗi phiên, câu tóm tắt ("1 chờ bạn", "2 đang chạy", "3 xong", "AI") |
 | Đảo mở | 580×610, bo 30: hàng tab (tab chọn nền trắng) và "+ Mới"; dòng phụ với nút Ghim nhỏ; khung chat; hàng nút; ô nhắn |
 | Khung chat | Câu của bạn bên phải màu tím, AI bên trái, dòng lệnh là thẻ nhỏ; 12 dòng trả lời, lăn chuột để xem tiếp |
-| Hàng nút | Luôn có Chép, Dán đè, Dịch, Tóm tắt, Viết lại, Dừng (mờ khi chưa dùng được), thêm Ẩn phiên hoặc Chạy lại khi có |
-| Ô nhắn | Nút tên AI và Gửi; bấm chỗ nào cũng mở ô AI để gõ |
+| Hàng nút | Luôn có Chép, Dán đè, Dịch, Tóm tắt, Sửa lỗi, Viết lại, Dừng (mờ khi chưa dùng được), thêm Ẩn phiên hoặc Chạy lại khi có |
+| Ô nhắn | Gõ thẳng; nút tên AI đổi Claude/Codex; **Gửi** hoặc Enter |
 | Thanh trên đang ẩn | Viên đảo ẩn; chạm mép trên góc trái thì mở |
 
 | Hiệu ứng | Lúc nào |
@@ -114,20 +114,22 @@ Gom phân mảnh AI. Bản vẽ cùng bảng thiết kế trên: ba khung "ĐÃ 
 | Content fade | Nội dung hiện sau, mờ đi khi đóng, đổi khi chọn phiên khác |
 | Dot pulse | Chấm của phiên đang chạy co giãn mỗi 1 giây |
 
-Chưa có so với bản vẽ: đổ bóng, gõ thẳng trong đảo, nhiều thẻ bước công cụ.
+Chưa có so với bản vẽ: đổ bóng, nhiều thẻ bước công cụ.
 
-### Đã viết và còn lại (2026-12-30, nhánh `feature/HW-3-ai-station`, chưa commit)
+### Đã viết (2026-12-30, nhánh `feature/HW-3-ai-station`, chưa commit, chưa xem trên màn hình)
 
-| Lát | Trạng thái |
+| Phần | Cách chạy |
 |---|---|
-| Khung chung cho các kiểu trạm | Xong |
-| Trạm tự hé ra (cả hai kiểu) | Xong, chưa xem trên màn hình |
-| Bộ nút chung (thêm Dịch, Sửa lỗi) | Xong |
-| Gỡ nút Dịch trên thanh, dòng "Haff đang làm…", logo xoay | Xong; câu "Haff đã xong" ở đảo giữa vẫn còn |
-| Khung kết quả kéo chữ | Chưa |
-| Gỡ thẻ góc dưới trái, tab Lịch sử trong trạm | Chưa (làm sau khung kết quả, để kết quả không mất chỗ hiện) |
-| Gõ thẳng trong trạm, đổi Claude/Codex, hỏi tiếp | Chưa |
-| Nút AI thanh dưới mở trạm | Chưa (làm sau khi trạm gõ được) |
+| Khung kết quả kéo chữ | Giữa, trên thanh dưới; đóng bằng ✕ hoặc Esc; Chép, Dán đè xong tự đóng; bấm nút làm tiếp thì kết quả mới hiện ngay trên khung |
+| Gõ trong trạm | Bấm ô nhắn để lấy bàn phím; Esc đóng trạm và trả bàn phím; bấm sang cửa sổ khác thì trạm đóng (trừ khi ghim), chữ đang gõ được giữ |
+| Hỏi tiếp một phiên | Gửi kèm câu trả lời trước làm ngữ cảnh, vì AI ở đây không giữ cuộc trò chuyện; thành một phiên mới |
+| Phiên mới | **Hỏi** (câu hỏi), **Ra lệnh cho máy** (ra lệnh), **Giao việc cho Codex** (mở ô AI để xác nhận), **Dọn Downloads** |
+| Nút AI thanh dưới | Mở trạm và gõ ngay; bấm lần nữa thì đóng |
+| Lịch sử | Tab trong trạm (9 dòng mới nhất, Chạy lại, Hoàn tác, Xoá lịch sử); chuột phải nút AI mở thẳng tab này |
+
+Khác bản chốt: ô "Hỏi tiếp về đoạn này…" trên khung kết quả mở ô AI, chưa gõ ngay trên khung; lúc khung đang hiện, phím Esc thuộc về Haff.
+
+Mất theo thẻ góc dưới: vuốt thẻ để bỏ; kéo thẻ thả vào nút AI để hỏi về nó; khung đọc toàn văn có lật trang (nay lăn chuột trong trạm); lọc lịch sử theo trạng thái; lịch sử cũ hơn 9 dòng.
 
 ### Thêm một kiểu trạm mới
 
