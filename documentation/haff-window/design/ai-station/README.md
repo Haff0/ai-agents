@@ -78,3 +78,21 @@ Tắt chuyển động theo `animations_enabled()` và cờ `no_motion`.
 
 - Thẻ AI góc dưới trái: giữ hay gộp vào trạm. Chưa quyết thì giữ nguyên.
 - Hơn 4 phiên: đề xuất lăn chuột để xoay cung, chưa vẽ.
+
+## Kiểu thứ hai: C, đảo biến hình (thêm 30/12)
+
+Đổi trong Haff: Cài đặt Haff → "Kiểu trạm AI" (`cung tròn` mặc định, `đảo biến hình`); trong `config.toml` là `station = "island"`. Màu và nội dung khung giống kiểu E.
+
+| Phần | Vị trí và cỡ |
+|---|---|
+| Viên đảo lúc nghỉ | Tại (6,3), cao 28, trong thanh trên: ô H, chấm mỗi phiên, câu tóm tắt ("1 chờ bạn", "2 đang chạy", "3 xong", "AI") |
+| Đảo mở | 580×658: hàng tab phiên và "+ Mới" (48), dưới là khung như kiểu E |
+| Thanh trên đang ẩn | Viên đảo ẩn; chạm mép trên góc trái thì mở |
+
+| Hiệu ứng | Lúc nào |
+|---|---|
+| Shape morph | Viên đảo nở lò xo thành khung (clip bo góc của Composition) |
+| Content fade | Nội dung hiện sau, hoặc khi đổi phiên |
+| Dot pulse | Chấm của phiên đang chạy co giãn mỗi 1 giây |
+
+Khác bản vẽ: đóng là tắt ngay, chưa co ngược về viên đảo.
