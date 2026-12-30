@@ -10,8 +10,8 @@ Chốt ngày 2026-12-30: bản **E** (vòng cung của B, nội dung của C), m
 
 | Phần | Số đo |
 |---|---|
-| Nút H | Một phần tư hình tròn 58×58 tại (0,0) |
-| Chấm lúc nghỉ | Mỗi phiên một chấm 12, tâm (79,14) (68,42) (42,68) (14,79) |
+| Nút H | Một phần tư hình tròn tại (0,0): 34×34 lúc nghỉ, 58×58 khi mở |
+| Chấm lúc nghỉ | Mỗi phiên một chấm 12, nằm ngang trong thanh trên, tâm (46,17) (62,17) (78,17) (94,17) |
 | Nút phiên | Tròn 58, góc trên trái tại (194,10) (171,77) (128,134) (70,174); nút **+** tại (2,195) |
 | Đường cung | Bán kính 226, 2 px, độ mờ 45% |
 | Khung nội dung | Tại (276,12), 580×610, bo góc 26, viền 1 px |
@@ -22,7 +22,8 @@ Trên màn hẹp, khung lúc mở đè lên đảo giữa ở cạnh trên (`top
 
 | Lúc | Thấy gì |
 |---|---|
-| Nghỉ | Nút H và các chấm trạng thái |
+| Nghỉ | Nút H và các chấm trạng thái, gọn trong thanh trên (cao 34), không đè lên cửa sổ (đổi 30/12 theo yêu cầu sau khi chạy thử) |
+| Thanh trên đang ẩn | Trạm cũng ẩn; chạm mép trên ở góc trái (34×2) thì mở |
 | Rê chuột vào nút H hoặc chấm | Các nút bung theo cung, khung nội dung nở ra |
 | Rê vào nút phiên | Sau 160 ms khung đổi sang phiên đó; bấm thì đổi ngay |
 | Chuột rời ra | Đóng sau 600 ms; không đóng khi đã **Ghim** hoặc đang gõ trong ô nhắn |
