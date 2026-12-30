@@ -84,6 +84,10 @@ Thẻ tự tính chỗ đứng trên thanh đáy, không trừ phần work area 
 
 Cửa sổ, thẻ hay popup mới đứng trên thanh đáy lấy khoảng nâng từ `dock::bar_lift(scale)` (`crates/platform/src/dock.rs`), không tự lấy `bar::HEIGHT + bar::FLOAT` làm khoảng cách tới đáy work area. Thử cả khi thanh được ghim và không ghim.
 
+### Khởi động hiện bảng đen (2026-12-30, HW-4)
+
+`haff.exe` từng là chương trình console. Giờ nó không có console riêng (`windows_subsystem = "windows"`): `println!` khi chạy shell không hiện ở đâu, điều cần giữ lại thì ghi `journal.log`; chương trình console Haff gọi (`shutdown.exe`, `taskkill`, CLI của AI) phải có `NO_WINDOW`, không thì nó tự mở bảng đen.
+
 ### `clippy` và `fmt` đỏ sẵn (tạm thời, kiểm lại trước)
 
 Tại `0c3e50f` (2026-12-29):
