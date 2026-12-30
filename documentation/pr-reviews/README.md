@@ -12,5 +12,5 @@ documentation/pr-reviews/pr-<Repo>/<số-PR>/
 
 | PR | Tiêu đề | Trạng thái | Log |
 |----|---------|------------|-----|
-| Membership-PR-2323 | Membership #2323 feature: YS-12636 (Story YS-12146) Send downgrade scheduled email | Minor only, 2 findings | [log](pr-Membership/2323/log.md) |
+| Membership-PR-2323 | Membership #2323 feature: YS-12636 (Story YS-12146) Send downgrade scheduled email | Minor only, so sánh template đã báo | [log](pr-Membership/2323/log.md) |
 | Membership-PR-2315 | Membership #2315 feature: YS-12650 Get and cancel pending downgrade | Changes needed: 1 blocker, 2 minor | [log](pr-Membership/2315/log.md) |
