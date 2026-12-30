@@ -79,20 +79,23 @@ Tắt chuyển động theo `animations_enabled()` và cờ `no_motion`.
 - Thẻ AI góc dưới trái: giữ hay gộp vào trạm. Chưa quyết thì giữ nguyên.
 - Hơn 4 phiên: đề xuất lăn chuột để xoay cung, chưa vẽ.
 
-## Kiểu thứ hai: C, đảo biến hình (thêm 30/12)
+## Kiểu thứ hai: C, đảo biến hình (thêm 30/12, dựng đúng bản vẽ cùng ngày)
 
-Đổi trong Haff: Cài đặt Haff → "Kiểu trạm AI" (`cung tròn` mặc định, `đảo biến hình`); trong `config.toml` là `station = "island"`. Màu và nội dung khung giống kiểu E.
+Đổi trong Haff: Cài đặt Haff → "Kiểu trạm AI" (`cung tròn` mặc định, `đảo biến hình`); trong `config.toml` là `station = "island"`. Theo bản vẽ C: nền đen ở cả hai giao diện.
 
 | Phần | Vị trí và cỡ |
 |---|---|
-| Viên đảo lúc nghỉ | Tại (6,3), cao 28, trong thanh trên: ô H, chấm mỗi phiên, câu tóm tắt ("1 chờ bạn", "2 đang chạy", "3 xong", "AI") |
-| Đảo mở | 580×658: hàng tab phiên và "+ Mới" (48), dưới là khung như kiểu E |
+| Viên đảo lúc nghỉ | Tại (6,3), cao 28, trong thanh trên: ô H tím, chấm mỗi phiên, câu tóm tắt ("1 chờ bạn", "2 đang chạy", "3 xong", "AI") |
+| Đảo mở | 580×610, bo 30: hàng tab (tab chọn nền trắng) và "+ Mới"; dòng phụ với nút Ghim nhỏ; khung chat; hàng nút; ô nhắn |
+| Khung chat | Câu của bạn bên phải màu tím, AI bên trái, dòng lệnh là thẻ nhỏ; 12 dòng trả lời, lăn chuột để xem tiếp |
+| Hàng nút | Luôn có Chép, Dán đè, Dịch, Tóm tắt, Viết lại, Dừng (mờ khi chưa dùng được), thêm Ẩn phiên hoặc Chạy lại khi có |
+| Ô nhắn | Nút tên AI và Gửi; bấm chỗ nào cũng mở ô AI để gõ |
 | Thanh trên đang ẩn | Viên đảo ẩn; chạm mép trên góc trái thì mở |
 
 | Hiệu ứng | Lúc nào |
 |---|---|
-| Shape morph | Viên đảo nở lò xo thành khung (clip bo góc của Composition) |
-| Content fade | Nội dung hiện sau, hoặc khi đổi phiên |
+| Shape morph | Viên đảo nở lò xo thành khung, và co ngược lại khi đóng (360 ms) |
+| Content fade | Nội dung hiện sau, mờ đi khi đóng, đổi khi chọn phiên khác |
 | Dot pulse | Chấm của phiên đang chạy co giãn mỗi 1 giây |
 
-Khác bản vẽ: đóng là tắt ngay, chưa co ngược về viên đảo.
+Chưa có so với bản vẽ: đổ bóng, gõ thẳng trong đảo, nhiều thẻ bước công cụ.
