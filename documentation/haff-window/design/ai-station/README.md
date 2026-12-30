@@ -77,10 +77,10 @@ Tắt chuyển động theo `animations_enabled()` và cờ `no_motion`.
 ## Chưa quyết
 
 - Hơn 4 phiên: đề xuất lăn chuột để xoay cung, chưa vẽ.
-- Giữ kiểu cung tròn (E) hay bỏ: bản vẽ hướng 1 chỉ có đảo.
-- Kết quả của `Ctrl+Alt+T`, `Ctrl+Alt+C` hiện ở đâu khi bỏ thẻ góc dưới trái: chưa bàn.
+- Kiểu cung tròn (E): **giữ** (quyết 2026-12-30), và khung trạm phải dùng được cho nhiều kiểu khác về sau.
+- Kết quả của `Ctrl+Alt+T`, `Ctrl+Alt+C` khi bỏ thẻ góc dưới trái: hiện ở khung kết quả kéo chữ (đề xuất đã nêu, người dùng không phản đối).
 
-## Hướng 1: đảo trung tâm (chốt 2026-12-30, chưa viết code)
+## Hướng 1: đảo trung tâm (chốt 2026-12-30, đang viết theo lát)
 
 Gom phân mảnh AI. Bản vẽ cùng bảng thiết kế trên: ba khung "ĐÃ CHỐT · Hướng 1". Chỗ mục này khác các mục trên thì theo mục này.
 
@@ -115,3 +115,25 @@ Gom phân mảnh AI. Bản vẽ cùng bảng thiết kế trên: ba khung "ĐÃ 
 | Dot pulse | Chấm của phiên đang chạy co giãn mỗi 1 giây |
 
 Chưa có so với bản vẽ: đổ bóng, gõ thẳng trong đảo, nhiều thẻ bước công cụ.
+
+### Đã viết và còn lại (2026-12-30, nhánh `feature/HW-3-ai-station`, chưa commit)
+
+| Lát | Trạng thái |
+|---|---|
+| Khung chung cho các kiểu trạm | Xong |
+| Trạm tự hé ra (cả hai kiểu) | Xong, chưa xem trên màn hình |
+| Bộ nút chung (thêm Dịch, Sửa lỗi) | Xong |
+| Gỡ nút Dịch trên thanh, dòng "Haff đang làm…", logo xoay | Xong; câu "Haff đã xong" ở đảo giữa vẫn còn |
+| Khung kết quả kéo chữ | Chưa |
+| Gỡ thẻ góc dưới trái, tab Lịch sử trong trạm | Chưa (làm sau khung kết quả, để kết quả không mất chỗ hiện) |
+| Gõ thẳng trong trạm, đổi Claude/Codex, hỏi tiếp | Chưa |
+| Nút AI thanh dưới mở trạm | Chưa (làm sau khi trạm gõ được) |
+
+### Thêm một kiểu trạm mới
+
+1. Thêm biến thể vào `StationLook` và `ALL`, `name`, `label` (`crates/core/src/config.rs`).
+2. Số đo của kiểu đó: `crates/core/src/station/<tên>.rs`.
+3. Phần vẽ: `crates/shell/src/station/<tên>.rs`, cài `Face` (`rows`, `paint`, `hide`; `fold` nếu có chuyển động đóng), vẽ trên lớp riêng của nó.
+4. Thêm `mod` và một dòng trong `build` (`crates/shell/src/station.rs`).
+
+Mở, đóng, rê chuột, ghim, tin mới và nội dung phiên nằm ở `crates/core/src/station.rs`; thẻ tin mới dùng chung (`station/news.rs`), kiểu mới chỉ đưa màu.
