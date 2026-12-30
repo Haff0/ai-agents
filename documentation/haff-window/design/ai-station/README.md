@@ -1,0 +1,79 @@
+# Trạm AI góc trên trái: UI đã chốt
+
+Chốt ngày 2026-12-30: bản **E** (vòng cung của B, nội dung của C), màu giống thẻ AI hiện tại. Chưa viết code.
+
+- Bản vẽ: <https://claude.ai/artifact/21ayfoq5VeXq1J7LDZr7no> (riêng tư), khung "E · ĐÃ CHỐT". A đến D là các bản đã loại.
+- Bản sao trên máy này (không vào Git): `mockup-e.html` cạnh file này. Chỉ để đọc số đo, mở thẳng trong trình duyệt không chạy.
+- Dự án: `src/Haff-Window`. Vẽ và chuyển động bằng Windows Composition; chỗ nào không được thì báo người dùng.
+
+## Hình dạng (đơn vị DIP, gốc ở góc trên trái màn hình)
+
+| Phần | Số đo |
+|---|---|
+| Nút H | Một phần tư hình tròn 58×58 tại (0,0) |
+| Chấm lúc nghỉ | Mỗi phiên một chấm 12, tâm (79,14) (68,42) (42,68) (14,79) |
+| Nút phiên | Tròn 58, góc trên trái tại (194,10) (171,77) (128,134) (70,174); nút **+** tại (2,195) |
+| Đường cung | Bán kính 226, 2 px, độ mờ 45% |
+| Khung nội dung | Tại (276,12), 580×610, bo góc 26, viền 1 px |
+
+Trên màn hẹp, khung lúc mở đè lên đảo giữa ở cạnh trên (`top.rs` canh giữa, rộng tối đa 720): vẽ khung ở lớp trên.
+
+## Hành vi
+
+| Lúc | Thấy gì |
+|---|---|
+| Nghỉ | Nút H và các chấm trạng thái |
+| Rê chuột vào nút H hoặc chấm | Các nút bung theo cung, khung nội dung nở ra |
+| Rê vào nút phiên | Sau 160 ms khung đổi sang phiên đó; bấm thì đổi ngay |
+| Chuột rời ra | Đóng sau 600 ms; không đóng khi đã **Ghim** hoặc đang gõ trong ô nhắn |
+| Bấm ✕ | Đóng và bỏ ghim |
+| Bấm **+** | "Bạn muốn làm gì?": Hỏi Claude, Giao việc cho Codex, Ra lệnh cho máy, Dọn Downloads |
+
+Khung nội dung từ trên xuống:
+
+1. Đầu khung: chấm trạng thái, tên phiên, dòng phụ (AI, nguồn, thời gian), **Ghim**, **✕**.
+2. Hội thoại: lời người dùng (phải), các bước AI đã làm, câu trả lời (trái). Phiên chờ đồng ý có nút làm và **Huỷ** ngay dưới câu hỏi.
+3. Hàng nút: đang chạy có **Dừng**, **Chép**, **Ẩn phiên**; đã xong có **Chép**, **Dán đè**, **Chạy lại**; phiên kéo chữ thêm **Tóm tắt**, **Viết lại**.
+4. Ô nhắn: gõ, đổi **Claude**/**Codex**, **Gửi**.
+
+## Màu (`theme::CARDS_DARK` trong `crates/compose/src/theme.rs`)
+
+| Dùng cho | Màu | Trường |
+|---|---|---|
+| Nền nút và khung | `#0c151b` | `card[0]` |
+| Nền câu trả lời, ô nhắn | `#090f13` | `card[2]` |
+| Nền lời người dùng | `#12222b` | `lit` |
+| Viền | `#1d3542` | `line` |
+| Chữ, đường cung | `#43c7d0` | `text` |
+| Chữ phụ | `#327f87` | `older` |
+| Xong, nút chính | `#00ffcc` | `done` |
+| Đang chạy (viền nét đứt quay) | `#fb93e8` | `busy` |
+| Chờ bạn | `#d0af43` | `ask` |
+| Lỗi (chưa vẽ) | `#f5516a` | `failed` |
+| Đã huỷ | `#6f8a94` | `off` |
+| Chữ trên nút tô đầy | `#14151d` | `button` |
+
+Giao diện sáng: dùng `CARDS_LIGHT` như thẻ hiện tại (suy ra, chưa vẽ).
+
+## Hiệu ứng
+
+| Tên | Thông số |
+|---|---|
+| Radial fan-out | 500 ms, `cubic-bezier(.34,1.56,.64,1)`, mỗi nút trễ thêm 40 ms |
+| Spring pop (khung) | 500 ms, `cubic-bezier(.34,1.3,.64,1)`, trễ 80 ms, từ tỉ lệ 0,5 |
+| Hover intent | 160 ms |
+| Content fade | 250 ms |
+
+Tắt chuyển động theo `animations_enabled()` và cờ `no_motion`.
+
+## Haff chưa có, phải viết thêm
+
+- **Gửi / hỏi tiếp:** Claude chạy `--no-session-persistence`, Codex `--ephemeral` (`crates/core/src/agent.rs`), mỗi lần một lượt.
+- **Các bước AI đã làm:** phiên Claude Code ngoài Haff gửi `tool_name` qua `PostToolUse` (`outside.rs`), nhưng `Feed::outside` chỉ giữ lời mới nhất. Việc Haff tự chạy: chưa kiểm CLI trả được gì.
+- **Lời người dùng:** `Item` (`crates/core/src/assist.rs`) giữ `request` làm tên, chưa giữ riêng đoạn chữ đầu vào.
+- **Phiên ngoài Haff:** không đồng ý được từ Haff; Codex mở ngoài Haff không hiện.
+
+## Chưa quyết
+
+- Thẻ AI góc dưới trái: giữ hay gộp vào trạm. Chưa quyết thì giữ nguyên.
+- Hơn 4 phiên: đề xuất lăn chuột để xoay cung, chưa vẽ.
