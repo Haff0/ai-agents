@@ -1,6 +1,6 @@
 # Trạm AI góc trên trái: UI đã chốt
 
-Chốt ngày 2026-12-30: bản **E** (vòng cung của B, nội dung của C), màu giống thẻ AI hiện tại. Chưa viết code.
+Chốt ngày 2026-12-30: bản **E** (vòng cung của B, nội dung của C), màu giống thẻ AI hiện tại. Bản đầu đã viết ở nhánh `feature/HW-3-ai-station` (chưa commit, chưa chạy thử); chỗ khác bản vẽ ghi ở [log HW-3](../../tasks/hw-3/log.md).
 
 - Bản vẽ: <https://claude.ai/artifact/21ayfoq5VeXq1J7LDZr7no> (riêng tư), khung "E · ĐÃ CHỐT". A đến D là các bản đã loại.
 - Bản sao trên máy này (không vào Git): `mockup-e.html` cạnh file này. Chỉ để đọc số đo, mở thẳng trong trình duyệt không chạy.
