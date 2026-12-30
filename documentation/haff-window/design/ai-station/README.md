@@ -76,8 +76,24 @@ Tắt chuyển động theo `animations_enabled()` và cờ `no_motion`.
 
 ## Chưa quyết
 
-- Thẻ AI góc dưới trái: giữ hay gộp vào trạm. Chưa quyết thì giữ nguyên.
 - Hơn 4 phiên: đề xuất lăn chuột để xoay cung, chưa vẽ.
+- Giữ kiểu cung tròn (E) hay bỏ: bản vẽ hướng 1 chỉ có đảo.
+- Kết quả của `Ctrl+Alt+T`, `Ctrl+Alt+C` hiện ở đâu khi bỏ thẻ góc dưới trái: chưa bàn.
+
+## Hướng 1: đảo trung tâm (chốt 2026-12-30, chưa viết code)
+
+Gom phân mảnh AI. Bản vẽ cùng bảng thiết kế trên: ba khung "ĐÃ CHỐT · Hướng 1". Chỗ mục này khác các mục trên thì theo mục này.
+
+| Phần | Quyết định |
+|---|---|
+| Đảo góc trên trái | Nơi xem và thao tác phiên AI; gõ thẳng trong đảo, đổi Claude/Codex, **Gửi**; **Lịch sử** là một tab |
+| Đảo tự hé ra | Việc xong: hé ra, thu lại sau 6 giây. Chờ đồng ý: ở lại tới khi trả lời, kể cả khi thanh trên đang ẩn |
+| Bộ nút dưới câu trả lời | Chép, Dán đè, Dịch, Tóm tắt, Sửa lỗi, Viết lại; đang chạy có **Dừng** |
+| Kéo chữ | Giữ nguyên như hiện tại: cử chỉ, bốn ô, màu, hiệu ứng; **Hỏi AI** vẫn mở ô hỏi AI |
+| Kết quả kéo chữ | Khung nhảy ra ở giữa, ngay trên thanh dưới (không hiện ở đảo): đoạn chữ gốc, kết quả, Dán đè, Chép, Tóm tắt, Sửa lỗi, Viết lại, ô "Hỏi tiếp về đoạn này…", **Esc** đóng |
+| Gỡ | Thẻ AI góc dưới trái, nút Dịch cạnh logo, dòng "Haff đang làm…" ở đảo giữa trên, logo xoay khi AI chạy |
+| Nút AI thanh dưới | Giữ, mở chính đảo |
+| Mức dùng Claude, Codex | Vẫn ở thanh dưới |
 
 ## Kiểu thứ hai: C, đảo biến hình (thêm 30/12, dựng đúng bản vẽ cùng ngày)
 
