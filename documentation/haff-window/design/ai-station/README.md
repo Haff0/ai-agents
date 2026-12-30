@@ -116,7 +116,7 @@ Gom phân mảnh AI. Bản vẽ cùng bảng thiết kế trên: ba khung "ĐÃ 
 
 Chưa có so với bản vẽ: đổ bóng, nhiều thẻ bước công cụ.
 
-### Đã viết (2026-12-30, nhánh `feature/HW-3-ai-station`, chưa commit, chưa xem trên màn hình)
+### Đã viết (2026-12-30, đã merge `main` ở máy, chưa push, chưa xem trên màn hình)
 
 | Phần | Cách chạy |
 |---|---|
