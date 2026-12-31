@@ -20,3 +20,10 @@
 - Bằng chứng: kết quả tool `create_scheduled_task` trong session eab3748e; chưa đối chiếu doc chính thức.
 - Độ tin cậy: suy luận
 - Số lần gặp: 1 · Kiểm tra lần cuối: 2026-12-14
+
+## K-claude-code-004 · Rule ask/deny cho Bash làm run_in_terminal hỏi quyền mọi lệnh
+- Điều cần biết: Trên Claude desktop (tab Code, auto mode), chỉ cần project settings có một rule ask hoặc deny cho Bash thì `run_in_terminal` hỏi quyền với mọi lệnh, kể cả lệnh không khớp; thêm allow không tắt được (theo issue còn mở lúc ghi).
+- Khi nào dùng: hộp thoại "Allow Claude to run a command in your terminal", muốn auto allow lệnh terminal.
+- Bằng chứng: https://github.com/anthropics/claude-code/issues/107177 (báo trên macOS; một comment báo trên Windows); routine chưa mở lại issue.
+- Độ tin cậy: suy luận
+- Số lần gặp: 1 · Kiểm tra lần cuối: 2026-12-31

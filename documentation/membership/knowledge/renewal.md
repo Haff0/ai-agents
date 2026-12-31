@@ -8,12 +8,12 @@
 - Số lần gặp: 1 · Kiểm tra lần cuối: 2026-12-15
 
 ## K-renewal-002 · RenewalDate tính ở HandleMemberData
-- Điều cần biết: RenewalDate tính ở HandleMemberData bằng MemberHelper.GetRenewalDate(memberCharge.ValidTo) cho mọi action; nhánh Renew trong MemberSuccessHandler là dead code vì handler chỉ gọi với Purchase.
-- Khi nào dùng: Bug RenewalDate hoặc ExpiryDate khi renew; RenewalDate lệch ExpiryDate, renewal chạy trước khi downgrade áp dụng.
+- Điều cần biết: `RenewalDate` là giá trị lưu trong DB, đổi config không tự tính lại. Luồng thanh toán tính ở `MembershipStripeService.HandleMemberData` bằng `MemberHelper.GetRenewalDate(memberCharge.ValidTo)` cho mọi action, kể cả `Renew`. Nhánh `Renew` cộng 1 năm trong `MemberSuccessHandler` là dead code vì handler đó chỉ được gọi với `Purchase`. Một số luồng upgrade và pay on arrival đặt cố định ngày 1 của tháng `ValidTo`.
+- Khi nào dùng: Bug RenewalDate hoặc ExpiryDate khi renew; RenewalDate lệch ExpiryDate, renewal chạy trước khi downgrade áp dụng; member có ngày renewal khác nhau (ngày 1 hay ngày theo config).
 - Công thức: `GetRenewalDate` đặt ngày `MembershipConfig:MembershipRenewalDay` của tháng `ValidTo` (giá trị không hợp lệ thì lấy ngày cuối tháng), nên RenewalDate có thể đến trước ExpiryDate và `StripeJob` chạy trước khi downgrade đến hạn.
-- Bằng chứng: `src/Membership/BoApi/Services/Helper/MemberHelper.cs:35`; `src/Membership/BoApi/Common/Helpers/Settings.cs:1087`; `src/Membership/BoApi/Services/Handler/MemberSuccessHandler.cs:53`; phần dead code theo log ys-12503; nguồn jira ys-12503, session c86545b8
-- Độ tin cậy: suy luận
-- Số lần gặp: 2 · Kiểm tra lần cuối: 2026-12-23
+- Bằng chứng: `src/Membership/BoApi/Services/Helper/MemberHelper.cs:35`; `src/Membership/BoApi/Services/Implement/MembershipStripeService.cs:3255`, `:959`, `:2950`; `src/Membership/BoApi/Services/Implement/MembershipMemberService.cs:455`, `:3401`; `src/Membership/BoApi/Services/Handler/MemberSuccessHandler.cs:53`; nguồn jira ys-12503, session c86545b8, dea52c41
+- Độ tin cậy: đã xác minh
+- Số lần gặp: 3 · Kiểm tra lần cuối: 2026-12-31
 
 ## K-renewal-003 · Gia hạn bằng thẻ trừ theo PaidTotal của client có chủ ý
 - Điều cần biết: Gia hạn bằng thẻ trừ tiền theo PaidTotal từ client có chủ ý (hỗ trợ voucher Tesco), completeMembership kiểm lại tổng.
@@ -56,3 +56,10 @@
 - Bằng chứng: `src/Membership/BoApi/Services/Implement/MembershipMemberService.cs:753`, `:770`, `:1541`; session 51687135
 - Độ tin cậy: đã xác minh
 - Số lần gặp: 1 · Kiểm tra lần cuối: 2026-12-24
+
+## K-renewal-009 · Ngày thu Direct Debit tiếp theo khác RenewalDate
+- Điều cần biết: Ngày thu hiển thị cho Direct Debit là ngày đầu tiên có ngày trong tháng bằng `StripeJob:FirstScheduleDate` kể từ `RenewalDate` trở đi; ngày retry tính sau đó theo `SecondScheduleDate`. Vì vậy `RenewalDate` sau ngày chạy trong tháng thì bị thu ở tháng kế tiếp.
+- Khi nào dùng: QA hỏi vì sao next payment date khác renewal date, hoặc ngày thu rơi sang tháng sau.
+- Bằng chứng: `src/Membership/BoApi/Services/Helper/DirectDebitChangeEligibility.cs:92`, `:218`; `src/Membership/BoApi/Services/Jobs/InitDailyJob.cs:43`; session dea52c41
+- Độ tin cậy: đã xác minh
+- Số lần gặp: 1 · Kiểm tra lần cuối: 2026-12-31

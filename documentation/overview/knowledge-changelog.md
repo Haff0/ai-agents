@@ -2,6 +2,15 @@
 
 Nhật ký do routine `daily-knowledge-distill` ghi sau mỗi lượt (mới nhất ở trên): thẻ mới, thẻ sửa, thẻ gỡ và mục bị loại ở cả hai tầng kiến thức. Đây là chỗ người dùng review; muốn đổi cách hệ thống học thì sửa `ai-project/routines/daily-knowledge-distill/SKILL.md` hoặc skill `knowledge-capture`. Thiết kế: [plan 084](../ai-plans/084-knowledge-tiers.md).
 
+## 2026-12-31
+
+- Thẻ mới, tổng quát: `K-git-003` (`knowledge/git.md`): đổi chỗ thư mục repo làm hỏng liên kết worktree; `K-claude-code-004` (`knowledge/claude-code.md`): rule Bash làm `run_in_terminal` luôn hỏi quyền; `K-windows-ui-001` (`knowledge/windows-ui.md`): chụp và giữ lớp phủ topmost; `K-ui-automation-001`, `002` (`knowledge/ui-automation.md`): Esc toàn cục, `TextPattern`.
+- Thẻ mới, dự án (`documentation/membership/knowledge/`): `K-renewal-009` (ngày thu DD khác RenewalDate), `K-direct-debit-002` (cửa sổ chặn đổi tài khoản), `K-email-003` (số tiền email thất bại lệch 100 lần ở đường token).
+- Thẻ sửa: `K-renewal-002`: xác minh lại, thêm luồng đặt ngày 1 và đính chính rằng gia hạn không giữ ngày cũ (nhánh cộng 1 năm là dead code); session dea52c41 đã trả lời ngược lại.
+- Thẻ gỡ: không có.
+- Mục bị loại: lỗi upgrade lưu gói trước khi thu tiền (YS-12652, chưa xác minh trong lượt này); thay đổi quy trình review (sở thích người dùng).
+- Session đã đọc: 3 (ebef3179, dea52c41, eaba88be).
+
 ## 2026-12-28
 
 - Thẻ mới, tổng quát: `K-ef-core-001` (`knowledge/ef-core.md`): query trên DbSet không thấy entity mới Add khi chưa SaveChanges.

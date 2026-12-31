@@ -13,3 +13,10 @@
 - Bằng chứng: `src/Membership/BoApi/Services/Implement/MembershipStripeService.cs:2412`, `:3142`, `:935`; `src/Membership/BoApi/Services/Implement/TransactionService.cs:185`; `src/Membership/BoApi/Services/Implement/TescoService.cs:316`; `src/Membership/BoApi/Services/Jobs/StripeJob.cs:398`
 - Độ tin cậy: đã xác minh
 - Số lần gặp: 1 · Kiểm tra lần cuối: 2026-12-16
+
+## K-email-003 · Email thanh toán DD thất bại lệch đơn vị số tiền theo đường gọi
+- Điều cần biết: `SendPaymentFailureNotificationAsync` chia `Amount` cho 100 (chờ đơn vị pence). Đường webhook truyền `intent.Amount` (pence), còn đường token `CancelMembership` → `HandleSendMailRepay` truyền `tokenData.PaidTotal` (bảng Anh), nên email từ đường này hiện số tiền nhỏ đi 100 lần.
+- Khi nào dùng: Đổi hoặc test email thanh toán Direct Debit thất bại, số tiền trong email sai.
+- Bằng chứng: `src/Membership/BoApi/Services/Common/Implement/MembershipEmailService.cs:97`; `src/Membership/BoApi/Services/Implement/MembershipStripeService.cs:3503`, `:3580`; `src/Membership/BoApi/Services/Implement/MembershipWebhookService.cs:615`; đọc code, chưa chạy; nguồn jira YS-12680
+- Độ tin cậy: đã xác minh
+- Số lần gặp: 1 · Kiểm tra lần cuối: 2026-12-31

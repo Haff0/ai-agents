@@ -13,3 +13,10 @@
 - Bằng chứng: https://git-scm.com/docs/git-worktree ; https://git-scm.com/docs/git-branch
 - Độ tin cậy: đã xác minh
 - Số lần gặp: 1 · Kiểm tra lần cuối: 2026-12-14
+
+## K-git-003 · Đổi chỗ thư mục repo làm hỏng liên kết worktree
+- Điều cần biết: Di chuyển hoặc đổi tên thư mục chứa repo chính làm linked worktree trỏ đường dẫn cũ và Git không dùng được ở đó. Chạy `git worktree repair` từ repo chính (kèm đường dẫn mới của worktree nếu chúng cũng bị chuyển) và không `git worktree prune` trước khi sửa.
+- Khi nào dùng: vừa đổi tên hoặc chuyển thư mục dự án, worktree báo "not a git repository".
+- Bằng chứng: https://git-scm.com/docs/git-worktree
+- Độ tin cậy: đã xác minh
+- Số lần gặp: 1 · Kiểm tra lần cuối: 2026-12-31

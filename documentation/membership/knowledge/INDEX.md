@@ -28,11 +28,13 @@ Mỗi thẻ một dòng: chỉ mở file chủ đề của thẻ liên quan đ�
 ## [direct-debit](direct-debit.md)
 
 - `K-direct-debit-001` Đổi DD là tạo payment method mới, không chuyển mandate: đổi phương thức DD, đổi lead của nhóm đang trả DD, mandate cũ còn hiệu lực.
+- `K-direct-debit-002` Cửa sổ chặn đổi tài khoản DD quanh ngày thu: Member không đổi được bank details, kiểm ngày được đổi lại, đọc config lịch thu trên UAT.
 
 ## [email](email.md)
 
 - `K-email-001` Email xác nhận đổi DD lỗi khi thiếu cấu hình: Không nhận email sau khi đổi Direct Debit.
 - `K-email-002` Email gia hạn thành công gửi ở nơi khác nhau theo phương thức: Không nhận email renew, tìm nơi gửi email gia hạn.
+- `K-email-003` Email thanh toán DD thất bại lệch đơn vị số tiền theo đường gọi: Đổi hoặc test email thanh toán Direct Debit thất bại, số tiền trong email sai.
 
 ## [gift-aid](gift-aid.md)
 
@@ -87,13 +89,14 @@ Mỗi thẻ một dòng: chỉ mở file chủ đề của thẻ liên quan đ�
 ## [renewal](renewal.md)
 
 - `K-renewal-001` Đổi payment type khi renewal ghi AMM ngay, không hoàn tác: AMM lệch charge, đổi Card sang DD khi renewal. _(suy luận)_
-- `K-renewal-002` RenewalDate tính ở HandleMemberData: Bug RenewalDate hoặc ExpiryDate khi renew; RenewalDate lệch ExpiryDate, renewal chạy trước khi downgrade áp dụng. _(suy luận)_
+- `K-renewal-002` RenewalDate tính ở HandleMemberData: Bug RenewalDate hoặc ExpiryDate khi renew; RenewalDate lệch ExpiryDate, renewal chạy trước khi downgrade áp dụng; member có ngày renewal khác nhau (ngày 1 hay ngày theo config).
 - `K-renewal-003` Gia hạn bằng thẻ trừ theo PaidTotal của client có chủ ý: Review bảo mật giá gia hạn, voucher. _(suy luận)_
 - `K-renewal-004` StripeJob chọn charge theo AutoRenewal, RenewalDate và AccountStatus: Member không được auto renew, không có email renew, renewal chạy trước khi downgrade được áp dụng.
 - `K-renewal-005` ProcessChargeAsync bỏ qua charge mà không email, không log lý do: Auto renew không thu tiền, không có email renew hay email thất bại, sau downgrade hoặc với customer không có payment method mặc định.
 - `K-renewal-006` Renew thành công vẫn cập nhật joint member đã bị loại: Sửa luồng renew joint membership, member đã bị loại khi downgrade vẫn có `ExpiryDate` mới.
 - `K-renewal-007` Member hủy auto renew bị MembershipJob cho hết hạn, StripeJob bỏ qua: Không có email renew sau downgrade, chuẩn bị dữ liệu test renewal (cần `AutoRenewal = true`, payment method mặc định, `ExpiryDate` đã qua).
 - `K-renewal-008` CancelSubscription là luồng tắt AutoRenewal khi hủy: Member bị `AutoRenewal = false` kèm `CancellationDate`, điều tra ai hoặc luồng nào hủy auto renew.
+- `K-renewal-009` Ngày thu Direct Debit tiếp theo khác RenewalDate: QA hỏi vì sao next payment date khác renewal date, hoặc ngày thu rơi sang tháng sau.
 
 ## [stripe-webhook](stripe-webhook.md)
 
