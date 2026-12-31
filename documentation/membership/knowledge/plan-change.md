@@ -22,7 +22,7 @@
 - Số lần gặp: 1 · Kiểm tra lần cuối: 2026-12-15
 
 ## K-plan-change-004 · Kiểm giá upgrade phía server
-- Điều cần biết: ValidateUpgradePrice và ValidatePaidTotal so số tiền client gửi với giá server tính, lệch thì PlanChangePriceMismatch; CalcNewPriceforUpgrade chỉ dùng để báo giá.
+- Điều cần biết: ValidateUpgradePrice và ValidatePaidTotal so số tiền client gửi với giá server tính, lệch thì PlanChangePriceMismatch; CalcNewPriceforUpgrade chỉ dùng để báo giá. Việc kiểm này chỉ nằm trên luồng Booking Website, không có ở `UpgradeMembership` của Back Office (`K-plan-change-009`).
 - Khi nào dùng: Nâng cấp gói, số tiền từ client, PaidTotal.
 - Bằng chứng: `src/Membership/BoApi/Services/Implement/MembershipMemberService.PlanChange.cs:200`; `src/Membership/BoApi/Services/Implement/MembershipStripeService.PlanChange.cs:75`; nguồn jira yc-966
 - Độ tin cậy: đã xác minh
@@ -48,3 +48,24 @@
 - Bằng chứng: `src/Membership/BoApi/Services/Implement/MembershipStripeService.PlanChange.cs:116` (gọi `ScheduleDowngrade`, định nghĩa ở `:130`; file không có chữ Email nào); `src/Membership/BoApi/Services/Jobs/MemberPlanChangeJob.cs`; git grep origin/dev ngày 2026-12-16; story YS-12146 phần Email đọc qua Jira (session 4a0e540a). Người dùng có nhắc đã nhận một email sau downgrade, nguồn chưa rõ.
 - Độ tin cậy: đã xác minh
 - Số lần gặp: 2 · Kiểm tra lần cuối: 2026-12-22
+
+## K-plan-change-008 · UpgradeMembership của Back Office xử lý cả ba chiều đổi gói
+- Điều cần biết: Downgrade chỉ đặt lịch (`ScheduleDowngradeResponse`, `IsDowngrade`); neutral áp dụng ngay, không thu tiền và gỡ thành viên bị bỏ; response là `MembershipStripeCreditModel` thay cho `Guid`, kể cả upgrade. Story YS-12146 ghi giá bằng nhau coi là downgrade, còn code xử lý neutral riêng.
+- Khi nào dùng: đổi gói từ Back Office, FE gọi `UpgradeMembership`, QA hỏi đổi gói ngang giá.
+- Bằng chứng: `src/Membership/BoApi/Services/Implement/MembershipMemberService.cs:4093`; PR 2322 đã merge vào dev
+- Độ tin cậy: đã xác minh
+- Số lần gặp: 1 · Kiểm tra lần cuối: 2026-12-31
+
+## K-plan-change-009 · Upgrade qua Back Office thiếu các bước bảo vệ của Booking Website
+- Điều cần biết: Nhánh upgrade của `UpgradeMembership` không kiểm lại giá client gửi và không gỡ thành viên bị bỏ. Khi tạo giao dịch thu tiền (Direct Debit) không được, gói đã đổi vẫn được lưu và API chỉ trả lỗi (`PaymentFailed`), trong khi Booking Website khôi phục gói cũ.
+- Khi nào dùng: upgrade qua Back Office, thu tiền lỗi, so Back Office với Booking Website.
+- Bằng chứng: `src/Membership/BoApi/Services/Implement/MembershipMemberService.cs:4197`; `src/Membership/BoApi/Services/Implement/MembershipStripeService.cs:1069`
+- Độ tin cậy: đã xác minh
+- Số lần gặp: 1 · Kiểm tra lần cuối: 2026-12-31
+
+## K-plan-change-010 · Neutral đặt giao dịch về 0 và Success
+- Điều cần biết: Đổi gói neutral ở cả Back Office và Booking Website gọi `SettleWithoutPayment`, đặt số tiền của giao dịch về 0 và trạng thái `Success`. Nếu member còn khoản upgrade chưa trả thì khoản đó có thể mất (chưa chạy thử).
+- Khi nào dùng: đổi gói ngang giá khi còn khoản chưa trả.
+- Bằng chứng: `src/Membership/BoApi/Services/Implement/MembershipMemberService.PlanChange.cs:257`
+- Độ tin cậy: suy luận
+- Số lần gặp: 1 · Kiểm tra lần cuối: 2026-12-31

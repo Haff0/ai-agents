@@ -4,6 +4,15 @@ Nhật ký do routine `daily-knowledge-distill` ghi sau mỗi lượt (mới nh�
 
 ## 2026-12-31
 
+Lượt sau (cùng ngày):
+
+- Thẻ mới, dự án (`documentation/membership/knowledge/plan-change.md`): `K-plan-change-008` (Back Office xử lý ba chiều đổi gói), `009` (upgrade Back Office thiếu bước bảo vệ; lỗi đã bị loại ở lượt trước nay đã xác minh bằng code), `010` (neutral đặt giao dịch về 0, suy luận).
+- Thẻ sửa: `K-plan-change-004`: ghi rõ kiểm giá phía server chỉ có ở Booking Website.
+- Thẻ gỡ, mục bị loại: không có.
+- Session đã đọc: 1 (38275697).
+
+Lượt trước:
+
 - Thẻ mới, tổng quát: `K-git-003` (`knowledge/git.md`): đổi chỗ thư mục repo làm hỏng liên kết worktree; `K-claude-code-004` (`knowledge/claude-code.md`): rule Bash làm `run_in_terminal` luôn hỏi quyền; `K-windows-ui-001` (`knowledge/windows-ui.md`): chụp và giữ lớp phủ topmost; `K-ui-automation-001`, `002` (`knowledge/ui-automation.md`): Esc toàn cục, `TextPattern`.
 - Thẻ mới, dự án (`documentation/membership/knowledge/`): `K-renewal-009` (ngày thu DD khác RenewalDate), `K-direct-debit-002` (cửa sổ chặn đổi tài khoản), `K-email-003` (số tiền email thất bại lệch 100 lần ở đường token).
 - Thẻ sửa: `K-renewal-002`: xác minh lại, thêm luồng đặt ngày 1 và đính chính rằng gia hạn không giữ ngày cũ (nhánh cộng 1 năm là dead code); session dea52c41 đã trả lời ngược lại.

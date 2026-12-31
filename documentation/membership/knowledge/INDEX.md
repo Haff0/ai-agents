@@ -76,6 +76,9 @@ Mỗi thẻ một dòng: chỉ mở file chủ đề của thẻ liên quan đ�
 - `K-plan-change-005` MemberPlanChangeJob áp dụng thay đổi sau ngày hết hạn: Lịch áp dụng đổi gói, attribute sau khi đổi plan.
 - `K-plan-change-006` Được phép đổi gói tách khỏi chiều thay đổi giá: Hiển thị hoặc submit đổi gói, xác định upgrade hay downgrade.
 - `K-plan-change-007` Backend đổi gói không gửi email nào: QA hỏi email downgrade hay upgrade, thiếu email xác nhận đổi gói.
+- `K-plan-change-008` UpgradeMembership của Back Office xử lý cả ba chiều đổi gói: đổi gói từ Back Office, FE gọi `UpgradeMembership`, QA hỏi đổi gói ngang giá.
+- `K-plan-change-009` Upgrade qua Back Office thiếu các bước bảo vệ của Booking Website: upgrade qua Back Office, thu tiền lỗi, so Back Office với Booking Website.
+- `K-plan-change-010` Neutral đặt giao dịch về 0 và Success: đổi gói ngang giá khi còn khoản chưa trả. _(suy luận)_
 
 ## [price-matrix](price-matrix.md)
 
