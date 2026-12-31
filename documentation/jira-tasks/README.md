@@ -22,7 +22,7 @@ Task lớn nhiều workstream vẫn dùng `documentation/engineering-director/<s
 | YS-12658 | Job creating 2 active digital card records | PR pending | [log](jt-Membership/ys-12658/log.md) |
 | YS-12652 | BE - Support downgrade data in UpgradeMembership API | PR 2322 (e4ed592d), Code Review | [log](jt-Membership/ys-12652/log.md) |
 | YS-12650 | BE - Get and cancel current downgrade for user | PR created, waiting review | [log](jt-Membership/ys-12650/log.md) |
-| YS-12636 | BE - Send a downgrade email | Đã sửa view email theo EmailLayout, chưa commit | [log](jt-Membership/ys-12636/log.md) |
+| YS-12636 | BE - Send a downgrade email | Đã push c4990910 vào PR #2323 | [log](jt-Membership/ys-12636/log.md) |
 | YS-12599 | BE - Google Authenticator setup, change, recovery codes and reset | PR pending | [log](jt-ecr-tms-api/ys-12599/log.md) |
 | YS-12595 | Sign in with password and Google Authenticator code | PR #22 pending (skip code check until YS-12599) | [log](jt-ecr-tms-api/ys-12595/log.md) |
 | YS-12592 | Add CSharpier config to dev | PR #7 open | [log](jt-ecr-tms-api/ys-12592/log.md) |
