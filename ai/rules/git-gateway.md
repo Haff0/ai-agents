@@ -13,6 +13,10 @@
 - Script trong workspace không gọi `git`: dot-source `ai/tools/git/lib/GitGateway.ps1` (hoặc `ai/tools/lib/Common.ps1`) rồi dùng `Invoke-GatedGit -Root <repo> -GitArgs ...`; Python dùng `lib.plans.git(...)`.
 - Gateway từ chối (exit 3, `[git-gateway] DENIED`) hoặc hook chặn (`[git-guard] BLOCKED`) thì **dừng và báo người dùng**. Không đổi cách viết lệnh để lách, không sửa gateway, hook, policy hay cấu hình git. Cần nới quy tắc thì nêu đúng thay đổi để người dùng tự sửa.
 
+## Repo gốc theo yêu cầu ("push ai")
+
+Explicit root request: a Git action (`pull`, `push`, `merge`, `commit`, `rebase`, `checkout`, `branch`, `status`, `fetch`, ...) combined with the word `ai` (e.g. "push ai") targets the workspace root repo, never `src/` or `worktree/`. Only then is the root-repo ignore rule of `AGENTS.md` lifted: run it with `git -C <ws>` (`<ws>` = the workspace root) through the gateway. Same safety as `Publish-RootRepo.ps1`: stay on `main`, no `--force`/`--no-verify`, no secret-like files, no attribution or body in commit messages; stop and report on conflict or failure.
+
 ## Gateway kiểm gì
 
 Chỉ lệnh và tùy chọn trong danh sách cho phép mới chạy; tùy chọn lạ hoặc viết tắt bị từ chối. Chi tiết dự án (định dạng nhánh và commit, nhánh được bảo vệ, file cấm) nằm ở file `gitPolicyFile` trong `ai/project.json`; phần chung ở `ai/rules/git-guard-policy.json`.

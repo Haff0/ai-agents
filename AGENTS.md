@@ -6,13 +6,13 @@
 - Before code work, confirm the target path with `Test-Path`; run `git -C <repo> rev-parse --show-toplevel` and `git -C <repo> status --short`. Preserve unrelated changes. This applies to the repos under `src/`, not to the workspace root repo.
 - In PowerShell, assign paths to variables (or use `$()`) before passing them to native tools like `rg`; never pass raw `(Join-Path ...)`. Search only directories confirmed with `Test-Path`. Wrap piped `foreach` output in `@(...)` or assign it to a variable first.
 - If optional discovery finds no repo or matches, correct the path or query and continue. Stop for blocking errors or explicit user instructions. End with one short error line stating the error, impact, and whether workspace state changed.
-- Shared rules live in `ai/rules/`; always read `ai/rules/workspace-conventions.md` (the workflow card), which says which other rule to read and when. `ai/README.md` (full index) is needed only when changing `ai/`. If a rule conflicts with this file or `CLAUDE.md`, this file wins; tell the user.
+- Shared rules live in `ai/rules/`; always read `ai/rules/workspace-conventions.md` (the workflow card), which says which other rule to read and when. If a rule conflicts with this file or `CLAUDE.md`, this file wins; tell the user.
 
 # Workspace root Git repo
 
 - Ignore Git checks, branch/worktree rules and Git conventions for the root repo itself: do not run `status`, `branch`, `commit` or `push` on it, do not report its Git state, do not let it block the task. All Git work targets the repos under `src/` (and their worktrees), which keep every rule in this file, `ai/rules/` and `git-conventions`.
 - Files tracked by the root repo are published by a script, not an agent: when a turn changed them, run `pwsh -NoProfile -File ai/tools/Publish-RootRepo.ps1 [-Message "<one line, max 72 chars>"]` as the last step (standing permission, this script only; it commits and pushes to `main`, never forces, stops on conflict or secret-like files) and relay the `line` field of its JSON output. Never push root changes by hand. Task docs under `documentation/` go through `Finish-Task.ps1` or `Publish-Docs.ps1` (`ai/rules/worktree.md`). If it stops, tell the user in one line; do not fix the root repo's Git state unless asked.
-- Explicit root request: a Git action (`pull`, `push`, `merge`, `commit`, `rebase`, `checkout`, `branch`, `status`, `fetch`, ...) combined with the word `ai` (e.g. "push ai") targets the workspace root repo, never `src/` or `worktree/`. Only then is the ignore rule above lifted: run it with `git -C <ws>` (`<ws>` = the workspace root) through the gateway. Same safety as the script: stay on `main`, no `--force`/`--no-verify`, no secret-like files, no attribution or body in commit messages; stop and report on conflict or failure. Without `ai`, Git actions target the repos under `src/`.
+- Explicit root request: a Git action combined with the word `ai` (e.g. "push ai") targets the workspace root repo; read "Repo gốc theo yêu cầu" in `ai/rules/git-gateway.md` first. Without `ai`, Git actions target the repos under `src/`.
 
 # Repository instructions
 

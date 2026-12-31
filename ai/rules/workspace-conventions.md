@@ -1,6 +1,6 @@
 # Quy tắc: thẻ quy trình của workspace (đọc luôn, mọi AI)
 
-> Rule duy nhất phải có ở đầu phiên, cùng `AGENTS.md` và `<lessons-dir>/LESSONS.md`. `<...-dir>`: giá trị trong `ai/project.json`.
+> `<...-dir>`: giá trị trong `ai/project.json`.
 
 ## Khi nào mới đọc thêm
 
@@ -11,7 +11,7 @@
 | Có Jira key hoặc link Jira | Skill `jira-task` (kèm `task-workflow`) |
 | Có số hoặc tên plan | Skill `plan-task` (kèm `task-workflow`) |
 | Sắp viết hoặc sửa code | `ai/rules/clean-code-solid.md` |
-| Đặt tên branch, commit, tạo PR, backport, hotfix | Skill `git-conventions` nếu dự án có |
+| Đặt tên branch, commit, tạo PR (`commit build push pr`, `pr`), backport, hotfix | Skill `git-conventions` nếu dự án có |
 | Người dùng gửi PR (hỏi trước: review, check comment hay việc khác), nhờ review code change hoặc check comment PR | Skill `pr-review`, `pr-comments` nếu dự án có |
 | Sắp build, test hoặc chạy app (kể cả nối UAT) | `ai/rules/build-test.md`, rồi skill `fast-build` nếu dự án có |
 | Task đổi entity/model, cần EF migration | Skill `add-migration` nếu dự án có |
@@ -40,12 +40,9 @@
 
 **Build/test.** Theo `L-008`, `ai/rules/build-test.md`: sửa code xong tự kiểm chứng (đọc skill `fast-build` trước; công cụ ngoài `<repos-dir>/` thì build/test cục bộ). Hỏi trước khi chạy nhánh hotfix lệch base, test chạm DB/dịch vụ thật hoặc chạy app.
 
-**Quy trình `commit build push pr`** (hoặc `commit push pr` / `pr`): chạy `ai-project/tools/Deliver-JiraTask.ps1 -Worktree <path>` (`-DryRun` trước; tham số và việc chuyển Jira sang `Code Review` ở skill `git-conventions`; `L-006`), rồi ghi log và chạy `Finish-Task.ps1`.
-
-**Kiến thức** (tự động, không hỏi). Bắt đầu việc: xem `INDEX.md` ở `<docs-dir>/<repo>/knowledge/`, `<knowledge-dir>/`. Fact mới: skill `knowledge-capture`. Routine `daily-knowledge-distill` tự duyệt cả hai tầng.
-
+**Kiến thức** (tự động, không hỏi). Bắt đầu việc: xem `INDEX.md` ở `<docs-dir>/<repo>/knowledge/`, `<knowledge-dir>/`. Fact mới: skill `knowledge-capture`.
 **Database.** Chỉ SELECT, chỉ qua `ai/tools/db/Invoke-DbQuery.ps1`; script lưu ở `paths.sqlScriptsDir`; không đọc file trong thư mục connect.
 
-**Jira task.** Bắt đầu và kết thúc bằng script: `ai/tools/Start-JiraTask.ps1` (log, worktree) và `ai/tools/Finish-Task.ps1` (status, link, publish). Không đổi Jira khi người dùng chưa yêu cầu.
+**Jira và bàn giao.** Không đổi Jira khi người dùng chưa yêu cầu. Sau PR: ghi log, chạy `ai/tools/Finish-Task.ps1`.
 
 **Nút commit/"Create PR" của app** chạy theo repo gốc: không dùng cho thay đổi trong `<repos-dir>/` hay worktree.
