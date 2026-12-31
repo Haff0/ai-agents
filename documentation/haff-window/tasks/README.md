@@ -4,6 +4,7 @@ Dự án cá nhân, không thuộc công việc Jira. Cách ghi: [`haff-window.m
 
 | Key | Tiêu đề | Status | Log |
 | --- | --- | --- | --- |
+| HW-7 | Báo tin chưa đọc của Rocket.Chat: số, thanh trồi lên, icon nảy | đã code và build trong worktree, chưa commit, chưa chạy thử | [log](hw-7/log.md) |
 | HW-6 | Tên app đang chạy là "Haff" (không còn "haff.exe") | đã merge main ở máy, chưa push, chưa chạy thử | [log](hw-6/log.md) |
 | HW-5 | Hai ngôn ngữ Anh và Việt | đã merge main ở máy, chưa push, bản mới đang chạy, chưa xem trên màn hình | [log](hw-5/log.md) |
 | HW-4 | Ẩn console, mục "Tắt hẳn Haff", icon haff.exe | đã merge main ở máy, chưa push, chưa chạy thử | [log](hw-4/log.md) |
