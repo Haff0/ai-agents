@@ -4,7 +4,7 @@ Dự án cá nhân, không thuộc công việc Jira. Cách ghi: [`haff-window.m
 
 | Key | Tiêu đề | Status | Log |
 | --- | --- | --- | --- |
-| HW-6 | Tên app đang chạy là "Haff" (không còn "haff.exe") | trong worktree, build/test đạt, chưa chạy thử, chưa commit | [log](hw-6/log.md) |
+| HW-6 | Tên app đang chạy là "Haff" (không còn "haff.exe") | đã merge main ở máy, chưa push, chưa chạy thử | [log](hw-6/log.md) |
 | HW-5 | Hai ngôn ngữ Anh và Việt | đã merge main ở máy, chưa push, bản mới đang chạy, chưa xem trên màn hình | [log](hw-5/log.md) |
 | HW-4 | Ẩn console, mục "Tắt hẳn Haff", icon haff.exe | đã merge main ở máy, chưa push, chưa chạy thử | [log](hw-4/log.md) |
 | HW-3 | Trạm AI góc trên trái (hướng 1, kiểu cung tròn và đảo) | hai kiểu trạm và hướng 1: đã merge main ở máy, chưa push, chưa xem trên màn hình | [log](hw-3/log.md) |
