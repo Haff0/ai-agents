@@ -1,7 +1,5 @@
 # LESSONS: rule đang có hiệu lực
 
-> Rule chỉ áp dụng đúng phạm vi ở đầu dòng. Quy trình: [`README.md`](README.md).
-
 - **L-001** `src/**`, `worktree/**`: tên branch, commit message, tiêu đề và mô tả PR chỉ dùng tiếng Anh ASCII.
 - **L-005** `src/**`, `worktree/**`: base branch của worktree và PR là `devBranch` của đúng repo trong `ai-project/repos.json`, không giả định `origin/dev`.
 - **L-006** `src/**`, `worktree/**`: push và tạo PR chỉ qua `ai-project/tools/Deliver-JiraTask.ps1`, không tạo PR tay hay qua nút của app (COR-0019).
@@ -13,3 +11,4 @@
 - **L-012** `src/**`, `worktree/**`: làm đúng phạm vi yêu cầu của task, dùng chung logic đã có thay vì chép; phần ngoài yêu cầu phải đề xuất và hỏi trước (COR-20261228-001, COR-20261228-002).
 - **L-013** `**/*Haff-Window/**`: đọc `ai-project/rules/haff-window.md` trước khi sửa code.
 - **L-014** `**`: tên hiệu ứng (animation, UI motion) ghi thuật ngữ tiếng Anh chuyên ngành; giải thích theo ngôn ngữ trò chuyện.
+- **L-015** `**`: thứ rõ còn thêm hoặc lặp thì chủ động gom một nơi, không đợi nhắc.
