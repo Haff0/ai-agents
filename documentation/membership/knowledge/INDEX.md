@@ -29,6 +29,8 @@ Mỗi thẻ một dòng: chỉ mở file chủ đề của thẻ liên quan đ�
 
 - `K-direct-debit-001` Đổi DD là tạo payment method mới, không chuyển mandate: đổi phương thức DD, đổi lead của nhóm đang trả DD, mandate cũ còn hiệu lực.
 - `K-direct-debit-002` Cửa sổ chặn đổi tài khoản DD quanh ngày thu: Member không đổi được bank details, kiểm ngày được đổi lại, đọc config lịch thu trên UAT.
+- `K-direct-debit-003` Device sync trả transaction Pending kèm cờ chờ Direct Debit: Lọc transaction Pending, device sync, till thu tiền hai lần, Direct Debit đang processing.
+- `K-direct-debit-004` StripeJob bật cờ chờ Direct Debit cho mọi phương thức: Đọc hoặc lọc theo cờ `AwaitingDirectDebitClearance`, auto renewal bằng thẻ đang chờ kết quả.
 
 ## [email](email.md)
 

@@ -13,3 +13,17 @@
 - Bằng chứng: `src/Membership/BoApi/Common/Helpers/Settings.cs:1300`; `src/Membership/BoApi/Services/Helper/DirectDebitChangeEligibility.cs:154`; session dea52c41
 - Độ tin cậy: đã xác minh
 - Số lần gặp: 1 · Kiểm tra lần cuối: 2026-12-31
+
+## K-direct-debit-003 · Device sync trả transaction Pending kèm cờ chờ Direct Debit
+- Điều cần biết: Hai API tra cứu member cho thiết bị (`DownloadMember`, `FilterMemberDevice`) trả mọi transaction `Pending`, model có `AwaitingDirectDebitClearance` để till biết không cần thu tiền (ý định theo story YS-12150/YS-12238; code till nằm ngoài repo). Lọc bỏ transaction theo cờ này ở đây làm till mất thông tin. Riêng `ListTransactionForDevice` trả `MembershipTransactionModelDeviceSearch` không có cờ.
+- Khi nào dùng: Lọc transaction Pending, device sync, till thu tiền hai lần, Direct Debit đang processing.
+- Bằng chứng: `src/Membership/BoApi/Services/Implement/MembershipDeviceSyncService.cs:96`, `:157`; `src/Membership/BoApi/DTOs/MembershipTransactionModel.cs:30`, `:59`; kiểm trên `dev` ở checkout local (PR 2321 đề xuất thêm lọc, chưa thấy trong code này); nguồn session 5beee32e
+- Độ tin cậy: đã xác minh
+- Số lần gặp: 1 · Kiểm tra lần cuối: 2027-01-01
+
+## K-direct-debit-004 · StripeJob bật cờ chờ Direct Debit cho mọi phương thức
+- Điều cần biết: Auto renewal trong `StripeJob` gọi `SetAwaitingDirectDebitClearance(true)` ngay khi tạo transaction mà không xét phương thức thanh toán, nên tên cờ không bảo đảm đó là Direct Debit. Không có `GatewayAuthCode` thì cờ được hạ ngay.
+- Khi nào dùng: Đọc hoặc lọc theo cờ `AwaitingDirectDebitClearance`, auto renewal bằng thẻ đang chờ kết quả.
+- Bằng chứng: `src/Membership/BoApi/Services/Jobs/StripeJob.cs:254`, `:265`; nguồn session 5beee32e
+- Độ tin cậy: đã xác minh
+- Số lần gặp: 1 · Kiểm tra lần cuối: 2027-01-01

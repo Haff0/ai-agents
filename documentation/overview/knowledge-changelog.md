@@ -2,6 +2,13 @@
 
 Nhật ký do routine `daily-knowledge-distill` ghi sau mỗi lượt (mới nhất ở trên): thẻ mới, thẻ sửa, thẻ gỡ và mục bị loại ở cả hai tầng kiến thức. Đây là chỗ người dùng review; muốn đổi cách hệ thống học thì sửa `ai-project/routines/daily-knowledge-distill/SKILL.md` hoặc skill `knowledge-capture`. Thiết kế: [plan 084](../ai-plans/084-knowledge-tiers.md).
 
+## 2027-01-01
+
+- Thẻ mới, dự án (`documentation/membership/knowledge/direct-debit.md`): `K-direct-debit-003` (device sync trả transaction Pending kèm cờ chờ DD), `K-direct-debit-004` (StripeJob bật cờ cho mọi phương thức).
+- Thẻ sửa, thẻ gỡ: không có.
+- Mục bị loại: lỗi số tiền email thất bại (đã có ở `K-email-003`); worktree lỗi đường dẫn sau khi đổi tên thư mục (đã có ở `K-git-003`).
+- Session đã đọc: 1 (5beee32e).
+
 ## 2026-12-31
 
 Lượt sau (cùng ngày):
